@@ -201,6 +201,39 @@ test.describe('the rarity bar is the rarity filter', () => {
     await expect(page.locator('.rarity-segment[data-tier="consumer"]')).toHaveCSS('opacity', '0.22');
   });
 
+  test('each count is the number of items choosing that colour shows', async ({ page }) => {
+    await openInventory(page);
+
+    // Seventeen of the nineteen grey items are cases, graffiti and the like, hidden by default.
+    await expect(legend(page, 'consumer')).toHaveText('2');
+    await legend(page, 'consumer').click();
+    await expect(cards(page)).toHaveCount(2);
+
+    // Showing them puts them in the count; the twelve identical cases are one card of twelve.
+    await page.locator('#show-no-float').check();
+    await expect(legend(page, 'consumer')).toHaveText('19');
+    await expect(legend(page, 'consumer')).toHaveAttribute('aria-pressed', 'true');
+    const shown = await cards(page).evaluateAll(els => els.reduce((sum, el) => sum + (el.stackCount || 1), 0));
+    expect(shown).toBe(19);
+
+    await page.locator('#clear-filters').click();
+    await expect(legend(page, 'consumer')).toHaveText('2');
+  });
+
+  test('a colour the link holds to and the inventory lacks can still be let go of', async ({ page }) => {
+    // A view shared from an inventory with default-skin items in it, opened on one without.
+    await page.goto('/?q=fixture&rarity=stock');
+
+    await expect(legend(page, 'stock')).toHaveText('0');
+    await expect(legend(page, 'stock')).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards(page)).toHaveCount(0);
+
+    await legend(page, 'stock').click();
+    await expect(cards(page)).toHaveCount(20);
+    await expect(legend(page, 'stock')).toHaveCount(0);
+    await expect(page).toHaveURL(/\?q=fixture$/);
+  });
+
   test('is reachable from the keyboard, and Clear filters lets go of it', async ({ page }) => {
     await openInventory(page);
 

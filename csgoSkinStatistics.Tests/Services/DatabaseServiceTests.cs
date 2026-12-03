@@ -300,6 +300,75 @@ public class DatabaseServiceTests : IDisposable
         Assert.Equal(0.2f, keychain.wear);
     }
 
+    private static CEconItemPreviewDataBlock BatchItem(ulong itemid, int stickers = 0)
+    {
+        var item = new CEconItemPreviewDataBlock
+        {
+            itemid = itemid, defindex = 7, paintindex = 10, rarity = 3, quality = 4,
+            paintwear = 1065353216, paintseed = (uint)(itemid % 1000), inventory = 1, origin = 8
+        };
+        for (var i = 0; i < stickers; i++)
+        {
+            item.stickers.Add(new CEconItemPreviewDataBlock.Sticker { slot = (uint)i, sticker_id = (uint)(100 + i) });
+        }
+        return item;
+    }
+
+    [Fact]
+    public async Task SaveItemsWithExtrasAsync_SavesEveryKeyableItem_AndSaysHowMany()
+    {
+        await _databaseService.InitializeDatabaseAsync();
+
+        var saved = await _databaseService.SaveItemsWithExtrasAsync(
+            [BatchItem(7001, stickers: 2), BatchItem(0), BatchItem(7002), BatchItem(7003, stickers: 1)]);
+
+        // The itemid-0 item is skipped, as it is one at a time, and not counted.
+        Assert.Equal(3, saved);
+        Assert.Equal(2, (await _databaseService.GetItemAsync(7001))!.stickers.Count);
+        Assert.NotNull(await _databaseService.GetItemAsync(7002));
+        Assert.Single((await _databaseService.GetItemAsync(7003))!.stickers);
+        Assert.Null(await _databaseService.GetItemAsync(0));
+    }
+
+    [Fact]
+    public async Task SaveItemsWithExtrasAsync_ReSavingABatch_DoesNotDuplicateExtras()
+    {
+        await _databaseService.InitializeDatabaseAsync();
+
+        await _databaseService.SaveItemsWithExtrasAsync([BatchItem(7101, stickers: 3)]);
+        // The same item twice in one batch, on top of the copy already stored.
+        await _databaseService.SaveItemsWithExtrasAsync([BatchItem(7101, stickers: 3), BatchItem(7101, stickers: 3)]);
+
+        Assert.Equal(3, (await _databaseService.GetItemAsync(7101))!.stickers.Count);
+    }
+
+    [Fact]
+    public async Task SaveItemsWithExtrasAsync_IsOneTransaction_AFailurePartWayLeavesNothing()
+    {
+        await _databaseService.InitializeDatabaseAsync();
+
+        static IEnumerable<CEconItemPreviewDataBlock> TwoThenThrow()
+        {
+            yield return BatchItem(7201);
+            yield return BatchItem(7202);
+            throw new InvalidOperationException("the third item could not be read");
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _databaseService.SaveItemsWithExtrasAsync(TwoThenThrow()));
+
+        Assert.Null(await _databaseService.GetItemAsync(7201));
+        Assert.Null(await _databaseService.GetItemAsync(7202));
+    }
+
+    [Fact]
+    public async Task SaveItemsWithExtrasAsync_EmptyBatch_SavesNothing()
+    {
+        await _databaseService.InitializeDatabaseAsync();
+
+        Assert.Equal(0, await _databaseService.SaveItemsWithExtrasAsync([]));
+    }
+
     [Fact]
     public async Task SaveItemWithExtrasAsync_ShouldSkipZeroItemId()
     {

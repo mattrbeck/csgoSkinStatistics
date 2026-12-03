@@ -50,11 +50,14 @@ public sealed class FixtureModeFactory : WebApplicationFactory<Program>
     {
         var host = base.CreateHost(builder);
 
-        // Prices load on a background task, listings first and then sales. Wait for a price only
-        // the sales fixture carries, so no test sees the half-loaded state.
+        // Prices load on a background task, listings first and then sales, and both feeds name
+        // every item. Wait for a price that has come from a sale, so no test sees the half-loaded
+        // state - in which the same item has a price already, but its asking price. (Waiting for
+        // "a price" let the suite through in that state now and then, and the inventory built in
+        // it was then cached for every test after.)
         var prices = host.Services.GetRequiredService<PriceService>();
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (prices.Resolve("Sticker | Fnatic | Katowice 2014") == null)
+        while (prices.Resolve("Sticker | Fnatic | Katowice 2014")?.Basis != PriceBasis.Sale)
         {
             if (DateTime.UtcNow > deadline)
             {
@@ -131,7 +134,7 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
     {
         var response = await _factory.CreateClient().GetAsync("/api/inventory?steamid=76561198000000002");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
@@ -174,6 +177,120 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
         var stickers = (await ReadJson(response)).GetProperty("stickers").EnumerateArray().ToArray();
         Assert.Equal("Fnatic | Katowice 2014", stickers[0].GetProperty("name").GetString());
         Assert.Equal(85000, stickers[0].GetProperty("price").GetInt32());
+    }
+
+    private async Task<(string Html, HttpResponseMessage Response)> Page(string query)
+    {
+        var response = await _factory.CreateClient().GetAsync("/?q=" + Uri.EscapeDataString(query));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadAsStringAsync(), response);
+    }
+
+    private static string? Meta(string html, string name) =>
+        System.Text.RegularExpressions.Regex.Match(html, $"(?:property|name)=\"{name}\" content=\"([^\"]*)\"") is { Success: true } m
+            ? WebUtility.HtmlDecode(m.Groups[1].Value)
+            : null;
+
+    private const string GenericTitle = "Item Analyzer - Skin Stats";
+
+    [Fact]
+    public async Task LinkToAnItem_PreviewsAsThatItem()
+    {
+        var link = Named(await Inventory(), "Fire Serpent").GetProperty("inspect_link").GetString()!;
+        var certificate = link[(link.LastIndexOf(' ') + 1)..];
+
+        // As the page writes it (the bare certificate) and as a person pastes it (the whole link).
+        foreach (var query in new[] { certificate, link })
+        {
+            var (html, response) = await Page(query);
+
+            Assert.Equal("StatTrak™ AK-47 | Fire Serpent (Minimal Wear)", Meta(html, "og:title"));
+            var description = Meta(html, "og:description")!;
+            Assert.StartsWith("Float 0.", description);
+            Assert.Contains(" · Pattern ", description);
+            Assert.Contains(" · 4 stickers", description);
+            Assert.EndsWith("$1,900.00", description);
+            Assert.Contains(".steamstatic.com/economy/image/", Meta(html, "og:image"));
+            Assert.Equal("summary_large_image", Meta(html, "twitter:card"));
+            Assert.Equal("https://skinstats.app/?q=" + Uri.EscapeDataString(query), Meta(html, "og:url"));
+            // One set of tags, not the generic ones as well.
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "og:title"));
+            Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
+        }
+    }
+
+    [Fact]
+    public async Task LinkPreview_HasItsOwnValidator_AndRevalidatesAgainstIt()
+    {
+        var link = Named(await Inventory(), "Fire Serpent").GetProperty("inspect_link").GetString()!;
+        var certificate = link[(link.LastIndexOf(' ') + 1)..];
+        var client = _factory.CreateClient();
+
+        var plain = await client.GetAsync("/");
+        var linked = await client.GetAsync("/?q=" + certificate);
+        Assert.NotEqual(plain.Headers.ETag, linked.Headers.ETag);
+
+        var again = new HttpRequestMessage(HttpMethod.Get, "/?q=" + certificate);
+        again.Headers.IfNoneMatch.Add(linked.Headers.ETag!);
+        Assert.Equal(HttpStatusCode.NotModified, (await client.SendAsync(again)).StatusCode);
+
+        // The plain page's validator does not vouch for the linked one.
+        var stale = new HttpRequestMessage(HttpMethod.Get, "/?q=" + certificate);
+        stale.Headers.IfNoneMatch.Add(plain.Headers.ETag!);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(stale)).StatusCode);
+    }
+
+    [Fact]
+    public async Task LinkToAnInventory_IsNamedOnlyOnceTheProfileIsKnown()
+    {
+        // Nobody has looked this profile up, and a preview is never a reason to ask Steam.
+        var (unseen, _) = await Page("nobody-has-looked-me-up");
+        Assert.Equal(GenericTitle, Meta(unseen, "og:title"));
+        Assert.DoesNotContain("nobody-has-looked-me-up", unseen);
+
+        await _factory.CreateClient().GetAsync("/api/profile?steamid=fixture");
+
+        // By the vanity and by the id: one profile, cached under both.
+        foreach (var query in new[] { "fixture", FixtureSteamId, $"https://steamcommunity.com/id/fixture" })
+        {
+            var (html, _) = await Page(query);
+            Assert.Equal("Fixture Player's CS2 inventory", Meta(html, "og:title"));
+            Assert.Equal("summary", Meta(html, "twitter:card"));
+        }
+    }
+
+    [Fact]
+    public async Task LinkToAnItemOnlyTheGameCoordinatorKnows_IsDescribedOnlyFromTheDatabase()
+    {
+        const string query = "S76561198000000001A990001D5";
+        var (before, _) = await Page(query);
+        Assert.Equal(GenericTitle, Meta(before, "og:title"));
+
+        // Once somebody has looked it up, it is in the database, and the link can say what it is.
+        await _factory.Services.GetRequiredService<DatabaseService>().SaveItemWithExtrasAsync(
+            new SteamKit2.GC.CSGO.Internal.CEconItemPreviewDataBlock
+            {
+                itemid = 990001, defindex = 7, paintindex = 282, rarity = 5, quality = 4,
+                paintwear = BitConverter.SingleToUInt32Bits(0.25f), paintseed = 321,
+            });
+
+        var (after, _) = await Page(query);
+        Assert.Equal("AK-47 | Redline (Field-Tested)", Meta(after, "og:title"));
+        Assert.StartsWith("Float 0.25 · Pattern 321", Meta(after, "og:description"));
+    }
+
+    [Theory]
+    [InlineData("<script>alert(1)</script>")]
+    [InlineData("\"><img src=x onerror=alert(1)>")]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789")]  // hex of the right shape, and no certificate
+    [InlineData("S1A0D1")]
+    public async Task LinkToNothing_GetsTheGenericCard_AndIsNotEchoed(string query)
+    {
+        var (html, _) = await Page(query);
+
+        Assert.Equal(GenericTitle, Meta(html, "og:title"));
+        Assert.Equal("https://skinstats.app/", Meta(html, "og:url"));
+        Assert.DoesNotContain(query, html);
     }
 
     [Fact]

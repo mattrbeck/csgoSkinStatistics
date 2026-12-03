@@ -27,6 +27,9 @@ module.exports = defineConfig({
     // Locally, a fixture server already running (npm run dev:fixtures) is used as it is.
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Asked to stop rather than killed, so the server removes its scratch database on the way out.
+    // (One that is killed anyway is cleared up by the next fixture server to start.)
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
     stdout: 'ignore',
     stderr: 'pipe',
   },

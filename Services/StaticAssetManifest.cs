@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Net.Http.Headers;
 
@@ -40,9 +41,18 @@ namespace CSGOSkinAPI.Services
 
         public record RenderedPage(byte[] Body, string ETag);
 
+        // `PreviewStart`/`PreviewLength` locate, in Body, the tags between the page's
+        // <!--link-preview--> markers (-1 when it has none); `SiteUrl` is the og:url found there.
         private sealed record CachedPage(
-            DateTimeOffset Modified, long Length, (string Path, string Version)[] References, byte[] Body, string ETag)
+            DateTimeOffset Modified, long Length, (string Path, string Version)[] References, byte[] Body, string ETag,
+            int PreviewStart, int PreviewLength, string SiteUrl)
             : RenderedPage(Body, ETag);
+
+        private const string PreviewOpen = "<!--link-preview-->";
+        private const string PreviewClose = "<!--/link-preview-->";
+
+        [GeneratedRegex("property=\"og:url\" content=\"(?<url>https://[^\"?#]+)\"")]
+        private static partial Regex SiteUrlTag();
 
         // src="x" / href="x" where x is a path with no scheme, no //host, no query and no fragment.
         // Whether x is actually one of ours is decided by looking for the file, not by the pattern.
@@ -102,10 +112,68 @@ namespace CSGOSkinAPI.Services
 
             var body = Encoding.UTF8.GetBytes(rewritten);
             var etag = $"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 8))}\"";
+
+            // Where the generic preview tags sit, as byte offsets, so a link's own can be swapped
+            // in without re-reading or re-encoding the page.
+            var previewStart = -1;
+            var previewLength = 0;
+            var siteUrl = "";
+            var open = rewritten.IndexOf(PreviewOpen, StringComparison.Ordinal);
+            var close = open < 0 ? -1 : rewritten.IndexOf(PreviewClose, open, StringComparison.Ordinal);
+            if (close > open && SiteUrlTag().Match(rewritten, open, close - open) is { Success: true } site)
+            {
+                var inner = open + PreviewOpen.Length;
+                previewStart = Encoding.UTF8.GetByteCount(rewritten.AsSpan(0, inner));
+                previewLength = Encoding.UTF8.GetByteCount(rewritten.AsSpan(inner, close - inner));
+                siteUrl = site.Groups["url"].Value;
+            }
+
             var page = new CachedPage(file.LastModified, file.Length,
-                [.. references.Select(r => (r.Key, r.Value))], body, etag);
+                [.. references.Select(r => (r.Key, r.Value))], body, etag, previewStart, previewLength, siteUrl);
             _page = page;
             return page;
+        }
+
+        // The page with its generic preview tags replaced by those for one `?q=` link. Everything
+        // that goes into a tag is HTML-encoded here, whatever it is and wherever it came from: a
+        // Steam persona name is text somebody typed, and `query` is the request's own.
+        //
+        // Returns the page unchanged when it has no preview block to replace.
+        public RenderedPage PageWith(RenderedPage page, LinkPreview preview, string query)
+        {
+            if (page is not CachedPage { PreviewStart: >= 0 } cached)
+            {
+                return page;
+            }
+
+            var html = HtmlEncoder.Default;
+            var tags = new StringBuilder("\n");
+            void Tag(string attribute, string name, string? content)
+            {
+                if (!string.IsNullOrEmpty(content))
+                {
+                    tags.Append($"    <meta {attribute}=\"{name}\" content=\"{html.Encode(content)}\" />\n");
+                }
+            }
+            Tag("property", "og:type", "website");
+            Tag("property", "og:site_name", "Skin Stats");
+            Tag("property", "og:title", preview.Title);
+            Tag("property", "og:description", preview.Description);
+            Tag("property", "og:url", $"{cached.SiteUrl}?q={Uri.EscapeDataString(query)}");
+            Tag("property", "og:image", preview.Image);
+            Tag("name", "twitter:card", preview.Image != null && preview.LargeImage ? "summary_large_image" : "summary");
+            tags.Append("    ");
+
+            var insert = Encoding.UTF8.GetBytes(tags.ToString());
+            var tail = cached.PreviewStart + cached.PreviewLength;
+            var body = new byte[cached.Body.Length - cached.PreviewLength + insert.Length];
+            cached.Body.AsSpan(0, cached.PreviewStart).CopyTo(body);
+            insert.CopyTo(body.AsSpan(cached.PreviewStart));
+            cached.Body.AsSpan(tail).CopyTo(body.AsSpan(cached.PreviewStart + insert.Length));
+
+            // Its own validator: the same page with another link's tags is another representation.
+            var etag = $"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 8))}\"";
+            return new RenderedPage(body, etag);
         }
 
         // The Cache-Control a wwwroot file is served with, given the ?v= it was asked for under.
@@ -128,6 +196,8 @@ namespace CSGOSkinAPI.Services
         public static IApplicationBuilder UseFingerprintedStaticFiles(this WebApplication app)
         {
             var manifest = app.Services.GetRequiredService<StaticAssetManifest>();
+            var previews = app.Services.GetRequiredService<LinkPreviewService>();
+            var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("CSGOSkinAPI.LinkPreview");
 
             app.Use(async (context, next) =>
             {
@@ -137,6 +207,25 @@ namespace CSGOSkinAPI.Services
                 {
                     await next();
                     return;
+                }
+
+                // A link to one item or one inventory carries its own preview tags (see
+                // LinkPreviewService for what it will and will not do to find them). A preview is
+                // decoration: whatever goes wrong producing one, the page is still served.
+                var query = request.Query["q"].ToString();
+                if (query.Length > 0)
+                {
+                    try
+                    {
+                        if (await previews.ForQueryAsync(query) is { } preview)
+                        {
+                            page = manifest.PageWith(page, preview, query);
+                        }
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogWarning(ex, "Could not build a link preview; serving the page without one");
+                    }
                 }
 
                 var response = context.Response;

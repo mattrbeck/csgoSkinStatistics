@@ -77,4 +77,17 @@ Example Market Item
 
 ##### Errors
 
-For right now, errors come in many non-conformed shapes and sizes. Hopefully you don't run into any, but if you do, make sure your input exactly matches the examples. If you still have problems, feel free to open an Issue on GitHub.
+Every error, on every endpoint, is a status code and a JSON body of the form `{ "error": "..." }`. The status says whose failure it was:
+
+|Status|Meaning                                                                             |
+|------|------------------------------------------------------------------------------------|
+|400   |The request is malformed: a missing or unparseable parameter                         |
+|403   |The inventory is private                                                            |
+|404   |Nothing by that name: an unknown custom URL, an account with no CS2 items, or an item the Game Coordinator did not return|
+|429   |Too many requests, from you or (for inventories) from this server to Steam          |
+|502   |Steam answered with an error, with something unreadable, or not at all              |
+|503   |This server is holding back from Steam for the moment; try again shortly            |
+|504   |Steam did not answer in time                                                        |
+|500   |A bug here                                                                          |
+
+If you hit one that looks wrong, feel free to open an Issue on GitHub.

@@ -163,6 +163,10 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 builder.Services.AddSingleton<StaticAssetManifest>();
+// Open Graph tags for ?q= links, from what the server already knows - see LinkPreviewService.
+builder.Services.AddSingleton(sp => new LinkPreviewService(
+    sp.GetRequiredService<DatabaseService>(), sp.GetRequiredService<ConstDataService>(),
+    sp.GetRequiredService<PriceService>(), sp.GetRequiredService<SteamProfileService>()));
 // Fixture mode (`Fixtures:Directory`): every answer that would come from Steam or Skinport comes
 // from files in that directory instead, no Steam account is used, and the database is a scratch
 // file. For working on the page, and for the browser smoke test, with nothing real behind it - see
@@ -192,12 +196,15 @@ builder.Services.AddSingleton(sp => SteamService.Create(
     sp.GetRequiredService<ILoggerFactory>(), requireSteamAccounts, useAccounts: !fixtureMode));
 // `Database:Path` moves the SQLite file; the default is searches.db in the working directory.
 // Fixture mode never touches that one: left unset, it gets a scratch file of its own, removed on
-// shutdown, so canned items cannot end up in a real item cache.
+// shutdown, so canned items cannot end up in a real item cache. A fixture server that was killed
+// never got to remove its own, so each one starts by clearing those away - see
+// FixtureScratchDatabase.
 var databasePath = builder.Configuration["Database:Path"];
 var scratchDatabase = fixtureMode && string.IsNullOrWhiteSpace(databasePath);
 if (scratchDatabase)
 {
-    databasePath = Path.Combine(Path.GetTempPath(), $"skinstats-fixtures-{Environment.ProcessId}.db");
+    FixtureScratchDatabase.SweepAbandoned();
+    databasePath = FixtureScratchDatabase.PathFor(Environment.ProcessId);
 }
 builder.Services.AddSingleton(sp => new DatabaseService(
     string.IsNullOrWhiteSpace(databasePath) ? null : databasePath,
@@ -476,10 +483,7 @@ if (scratchDatabase)
     lifetime.ApplicationStopped.Register(() =>
     {
         SqliteConnection.ClearAllPools();
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
-        {
-            try { File.Delete(databasePath + suffix); } catch (IOException) { /* best effort */ }
-        }
+        FixtureScratchDatabase.Delete(databasePath!);
     });
 }
 

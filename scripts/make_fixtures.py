@@ -18,14 +18,32 @@ page has a code path for on screen:
 
 Ids come from the repository's own catalog (const.json, skin-images.json, stickers.json), so what
 the server decodes from each certificate agrees with what Steam's description says about it.
+
+    python3 scripts/make_fixtures.py --large 2000 --out /some/scratch/dir
+
+writes the same inventory padded out to that many items, somewhere else: for measuring what a big
+inventory costs the page (render time, DOM size, scrolling), which 39 items cannot show. Three in
+four of the extra items are skins, each its own card; the rest are cases and the like in stacks.
+It is not committed and nothing tests against it - point a server at it with
+`dotnet run --no-launch-profile -- --Fixtures:Directory=/some/scratch/dir --urls=http://127.0.0.1:5199`.
 """
 
+import argparse
 import json
 import os
+import random
 import struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "fixtures")
+
+_parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+_parser.add_argument("--large", type=int, metavar="N", help="pad the inventory to N items (needs --out)")
+_parser.add_argument("--out", metavar="DIR", help="write here instead of fixtures/")
+ARGS = _parser.parse_args()
+if ARGS.large and not ARGS.out:
+    _parser.error("--large needs --out: the committed fixtures/ are what the tests pin")
+
+OUT = os.path.abspath(ARGS.out) if ARGS.out else os.path.join(ROOT, "fixtures")
 OWNER = "76561198000000001"
 VANITY = "fixture"
 
@@ -156,8 +174,8 @@ def add(description, cert=None, copies=1):
 
 
 def skin(weapon, finish, rarity, kind, wear, seed, price, *, paintindex=None, star=False,
-         stattrak=None, souvenir=False, version=None, stickers=(), keychains=()):
-    defindex = item_id(weapon)
+         stattrak=None, souvenir=False, version=None, stickers=(), keychains=(), defindex=None):
+    defindex = defindex if defindex is not None else item_id(weapon)
     paintindex = paintindex if paintindex is not None else skin_id(finish, defindex)
     prefix = ("★ " if star else "") + ("StatTrak™ " if stattrak is not None else "") \
         + ("Souvenir " if souvenir else "")
@@ -251,6 +269,47 @@ add({"name": "Sticker | Shooter (Foil)", "market_name": "Sticker | Shooter (Foil
               {"category": "Rarity", "localized_tag_name": "High Grade"}]},
     cert=lambda itemid: certificate(itemid, 1209, 0, 3, 4, 0, 0, stickers=[decal(0, SHOOTER_FOIL)]),
     copies=2)
+
+# --- padding, for --large --------------------------------------------------------------------
+
+def pad_to(count):
+    """More of the same kinds of thing until the inventory holds `count` items. Seeded, so two runs
+    measure the same inventory."""
+    rng = random.Random(730)
+    # Every weapon/finish pair the image catalog has a render of and const.json has names for.
+    pairs = []
+    for key in sorted(IMAGES):
+        defindex, paintindex = key.split("_")
+        if defindex in CONST["items"] and CONST["skins"].get(paintindex) and paintindex != "0":
+            pairs.append((int(defindex), int(paintindex)))
+    tiers = ["Consumer Grade", "Industrial Grade", "Mil-Spec Grade", "Restricted", "Classified", "Covert"]
+    pool = [SHOOTER, SHOOTER_FOIL, KATOWICE[1]]
+
+    extra = count - len(assets)
+    stacked = extra // 4
+    for _ in range(extra - stacked):
+        defindex, paintindex = rng.choice(pairs)
+        knife = defindex >= 500
+        stickers = [] if knife or rng.random() > 0.2 else [
+            decal(slot, rng.choice(pool)) for slot in range(rng.randint(1, 4))]
+        skin(CONST["items"][str(defindex)], CONST["skins"][str(paintindex)],
+             "Covert" if knife else rng.choices(tiers, weights=[30, 22, 26, 12, 7, 3])[0],
+             "Knife" if knife else "Rifle",
+             round(rng.uniform(0.001, 0.79), 4), rng.randrange(1000),
+             round(rng.lognormvariate(1.5, 2.0), 2) + 0.03,
+             paintindex=paintindex, defindex=defindex, star=knife,
+             stattrak=None if knife or rng.random() > 0.1 else rng.randrange(5000), stickers=stickers)
+
+    # The rest in stacks of uneven size, the way cases pile up.
+    kind = 0
+    while len(assets) < count:
+        kind += 1
+        copies = min(count - len(assets), rng.choice([1, 2, 3, 5, 8, 20, 40]))
+        plain(f"Measurement Case {kind}", "Base Grade", "Container", round(rng.uniform(0.03, 4), 2), copies=copies)
+
+
+if ARGS.large:
+    pad_to(ARGS.large)
 
 # --- write -----------------------------------------------------------------------------------
 

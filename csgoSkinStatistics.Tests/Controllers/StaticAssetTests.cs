@@ -228,4 +228,86 @@ public sealed class StaticAssetManifestTests : IDisposable
     {
         Assert.Null(Manifest().Page());
     }
+
+    private const string PageWithPreviewBlock = """
+        <head>
+        <meta name="description" content="Kept." />
+        <!--link-preview-->
+        <meta property="og:title" content="Generic title" />
+        <meta property="og:url" content="https://example.test/" />
+        <!--/link-preview-->
+        <title>Página</title>
+        </head><body>after</body>
+        """;
+
+    [Fact]
+    public void PageWith_ReplacesOnlyThePreviewBlock_AndIsItsOwnRepresentation()
+    {
+        Write("index.html", PageWithPreviewBlock);
+        var manifest = Manifest();
+        var page = manifest.Page()!;
+
+        var linked = manifest.PageWith(page,
+            new LinkPreview("AK-47 | Redline (Field-Tested)", "Float 0.25 · Pattern 7", "https://cdn.test/a.png", true), "ABC123");
+        var html = System.Text.Encoding.UTF8.GetString(linked.Body);
+
+        Assert.Contains("""<meta property="og:title" content="AK-47 | Redline (Field-Tested)" />""", html);
+        Assert.Contains("""<meta property="og:url" content="https://example.test/?q=ABC123" />""", html);
+        Assert.Contains("""<meta property="og:image" content="https://cdn.test/a.png" />""", html);
+        Assert.Contains("""<meta name="twitter:card" content="summary_large_image" />""", html);
+        Assert.DoesNotContain("Generic title", html);
+        // Everything outside the block is byte for byte what it was - including the non-ASCII
+        // title after it, which is what a byte offset computed in characters would have torn.
+        Assert.Contains("""<meta name="description" content="Kept." />""", html);
+        Assert.Contains("<title>Página</title>", html);
+        Assert.EndsWith("<body>after</body>", html);
+
+        Assert.NotEqual(page.ETag, linked.ETag);
+        // And the cached page itself is untouched.
+        Assert.Contains("Generic title", System.Text.Encoding.UTF8.GetString(manifest.Page()!.Body));
+    }
+
+    [Fact]
+    public void PageWith_EncodesEverythingItWrites()
+    {
+        Write("index.html", PageWithPreviewBlock);
+        var manifest = Manifest();
+
+        var hostile = "\"><script>alert(1)</script>";
+        var linked = manifest.PageWith(manifest.Page()!,
+            new LinkPreview(hostile + "'s CS2 inventory", hostile, "https://cdn.test/a.png?x=\"y\"", false), hostile);
+        var html = System.Text.Encoding.UTF8.GetString(linked.Body);
+
+        Assert.DoesNotContain("<script>", html);
+        Assert.DoesNotContain("\"y\"", html);
+        Assert.Contains("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&#x27;s CS2 inventory", html);
+        // The query goes into og:url percent-encoded, then HTML-encoded like the rest.
+        Assert.Contains("?q=%22%3E%3Cscript%3Ealert%281%29%3C%2Fscript%3E", html);
+        Assert.Contains("""<meta name="twitter:card" content="summary" />""", html);
+    }
+
+    [Fact]
+    public void PageWith_OmitsTheTagsItHasNothingFor()
+    {
+        Write("index.html", PageWithPreviewBlock);
+        var manifest = Manifest();
+
+        var linked = manifest.PageWith(manifest.Page()!, new LinkPreview("Sticker | Shooter (Foil)", null, null, true), "x");
+        var html = System.Text.Encoding.UTF8.GetString(linked.Body);
+
+        Assert.DoesNotContain("og:description", html);
+        Assert.DoesNotContain("og:image", html);
+        // No image to show large.
+        Assert.Contains("""<meta name="twitter:card" content="summary" />""", html);
+    }
+
+    [Fact]
+    public void PageWith_APageWithNoPreviewBlock_IsServedAsItIs()
+    {
+        Write("index.html", "<head><title>plain</title></head>");
+        var manifest = Manifest();
+        var page = manifest.Page()!;
+
+        Assert.Same(page, manifest.PageWith(page, new LinkPreview("t", "d", null, false), "x"));
+    }
 }

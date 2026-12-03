@@ -80,6 +80,10 @@ Playwright starts the app in fixture mode (`npm run dev:fixtures`, or uses one a
 
 `e2e/inventory.spec.js` also holds the page's budgets: compressed bytes of scripts and stylesheets, bytes of the inventory response, image requests on the first screen, and DOM elements per card. Each is set a little above what was measured, and the measured figure is beside it. Raise one on purpose or not at all.
 
+### Measuring a large inventory
+
+The fixture inventory is 39 items, which says nothing about what 2,000 cost. `python3 scripts/make_fixtures.py --large 2000 --out <dir>` writes a padded copy somewhere outside the repository; start a server on it and run `node scripts/measure_inventory_page.js [cpuSlowdown] [phone]` for load, filter, sort and scroll timings and the size of the DOM. The header of that script has the full commands and what the numbers do not include.
+
 ## Test Categories
 
 ### Backend Tests (.NET/C#)

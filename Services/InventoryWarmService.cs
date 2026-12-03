@@ -131,7 +131,7 @@ namespace CSGOSkinAPI.Services
                 return;
             }
 
-            var cached = 0;
+            var decoded = new List<CEconItemPreviewDataBlock>();
             foreach (var (_, _, inspectLink) in document.InspectableAssets(steamid.ToString()))
             {
                 // Only certificate-bearing items decode locally (directItem != null);
@@ -145,10 +145,13 @@ namespace CSGOSkinAPI.Services
                 var directItem = InspectLink.ParseInspectUrl(inspectLink, logger)?.directItem;
                 if (directItem != null && directItem.itemid != 0)
                 {
-                    await dbService.SaveItemWithExtrasAsync(directItem);
-                    cached++;
+                    decoded.Add(directItem);
                 }
             }
+
+            // Decoded first and written after, in one transaction: the write lock is then held for
+            // the writes alone, not for the parsing in between them.
+            var cached = await dbService.SaveItemsWithExtrasAsync(decoded);
 
             await dbService.RecordWarmAsync(steamid, cached);
             // Single count=2000 page, same as the inventory endpoint: a bigger inventory is warmed

@@ -15,6 +15,7 @@ const {
   getRarityValue,
   sortItems,
   rarityTierOf,
+  rarityCounts,
   viewStateParams,
   viewStateQuery,
   parseViewState,
@@ -453,6 +454,43 @@ describe('rarityTierOf', () => {
     expect(rarityTierOf(undefined)).toBeNull();
     expect(rarityTierOf('')).toBeNull();
     expect(rarityTierOf('Unknown')).toBeNull();
+  });
+});
+
+describe('rarityCounts', () => {
+  const link = 'steam://rungame/730/0/+csgo_econ_action_preview%20ABC';
+  const items = [
+    { steamData: { rarity: 'Covert', inspect_link: link }, detailedData: { paintindex: 44 } },
+    { steamData: { rarity: 'Extraordinary', inspect_link: link }, detailedData: null },  // not yet looked up
+    { steamData: { rarity: 'Base Grade' }, detailedData: null },                          // a case
+    { steamData: { rarity: 'Base Grade' }, detailedData: null },
+    { steamData: { rarity: 'Consumer Grade', inspect_link: link }, detailedData: { paintindex: 0 } },  // a medal
+    { steamData: { rarity: 'Consumer Grade', inspect_link: link }, detailedData: { paintindex: 3 } },
+    { steamData: {}, detailedData: null },                                                // no rarity
+  ];
+  const count = (counts, tier) => counts.get(tier) && counts.get(tier).count;
+
+  test('counts every item while items without a float are shown', () => {
+    const counts = rarityCounts(items, false);
+    expect(count(counts, 'covert')).toBe(2);
+    expect(count(counts, 'consumer')).toBe(4);
+    expect(counts.size).toBe(2);
+  });
+
+  test('leaves out what the no-float toggle is hiding, so a count is what choosing it shows', () => {
+    const counts = rarityCounts(items, true);
+    expect(count(counts, 'covert')).toBe(2);   // an item still being looked up stays counted
+    expect(count(counts, 'consumer')).toBe(1);
+    // The count the grid would show for the same choice.
+    const filters = { hideCommemorative: true, rarities: ['consumer'], search: '', floatMin: null, floatMax: null };
+    expect(filterItems(items, filters)).toHaveLength(1);
+  });
+
+  test('a tier that is hidden entirely is still known, with its names, at zero', () => {
+    const cases = items.filter(i => i.steamData.rarity === 'Base Grade');
+    const counts = rarityCounts(cases, true);
+    expect(count(counts, 'consumer')).toBe(0);
+    expect([...counts.get('consumer').names]).toEqual(['Base Grade']);
   });
 });
 

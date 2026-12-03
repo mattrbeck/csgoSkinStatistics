@@ -148,20 +148,20 @@ public class ProfileEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
-    public async Task UpstreamFailure_Is400CarryingTheStatus()
+    public async Task UpstreamFailure_Is502CarryingTheStatus()
     {
         var steamId = NextSteamId();
         _factory.Http.Respond($"/profiles/{steamId}/", HttpStatusCode.ServiceUnavailable, "");
 
         var response = await _factory.CreateClient().GetAsync($"/api/profile?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.Equal("Failed to fetch profile: ServiceUnavailable",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task FeedWithoutASteamId64_Is400()
+    public async Task FeedWithoutASteamId64_Is404()
     {
         // Steam answers 200 with an error document for a vanity nobody owns.
         const string vanity = "no-such-user";
@@ -170,7 +170,7 @@ public class ProfileEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         var response = await _factory.CreateClient().GetAsync($"/api/profile?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("Unable to resolve Steam profile",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
@@ -229,8 +229,8 @@ public class ProfileEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory
         var profile = await client.GetAsync($"/api/profile?steamid={vanity}");
         var inventory = await client.GetAsync($"/api/inventory?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadRequest, profile.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, inventory.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, profile.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inventory.StatusCode);
         Assert.Equal(1, _factory.Http.RequestsMatching($"/id/{vanity}/"));
     }
 }

@@ -116,15 +116,22 @@ namespace CSGOSkinAPI.Services
         // Deserializes a fetched body into an indexed document, or null when the body is not an
         // inventory we can use: Steam answers a private profile with a bare `null`, and a response
         // missing either array has nothing to stitch. Malformed JSON throws JsonException, which
-        // each caller already handles its own way (the endpoint turns it into a 400, the warmer
+        // each caller already handles its own way (the endpoint turns it into a 502, the warmer
         // lets its drain loop log it), so it is deliberately not swallowed here.
         //
         // Takes the body as UTF-8 bytes, not a string. A page can run to ~6 MB, and reading it with
         // ReadAsStringAsync built a second, UTF-16 copy twice that size on the large object heap -
         // only for the serializer to transcode it straight back to UTF-8.
-        internal static SteamInventoryDocument? TryParse(Stream utf8Json)
+        internal static SteamInventoryDocument? TryParse(Stream utf8Json) => TryParse(utf8Json, out _);
+
+        // `empty` tells the null results apart: true when the page is an object listing no assets
+        // at all, which is how Steam describes an account that owns nothing in this game; false
+        // when it is a bare `null`, or lists assets without the descriptions that say what they
+        // are - neither of which is an answer about the inventory.
+        internal static SteamInventoryDocument? TryParse(Stream utf8Json, out bool empty)
         {
             var response = JsonSerializer.Deserialize<SteamInventoryResponse>(utf8Json);
+            empty = response != null && response.assets == null;
             if (response?.assets == null || response.descriptions == null)
             {
                 return null;

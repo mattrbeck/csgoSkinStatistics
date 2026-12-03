@@ -292,32 +292,51 @@ function rarityTierOf(rarity) {
   return RARITY_TIER_BY_COLOR[rarityColorOf(rarity)] || null;
 }
 
-// Stacked bar + legend showing the rarity makeup of the inventory, and the rarity filter: each
-// segment and each legend entry is a toggle for its tier. Rarity comes from the basic Steam data,
-// so this is fully populated from the first render (no GC lookup needed).
-function renderRarityBar() {
+// How many items each colour tier holds, and the rarity names found in it.
+//
+// It counts what the "Show items without a float" toggle lets onto the page, not the whole
+// inventory: the number beside a colour is the number of items choosing it will show (a stack of
+// twelve cases is twelve). Counting the hidden ones too made "19" stand over two cards. The other
+// filters do not move it - they narrow a view, where this toggle decides what the page is of.
+function rarityCounts(items, hideNoFloat) {
   const byTier = new Map(); // slug -> { count, names }
-  for (const it of inventoryItems) {
+  for (const it of items) {
     const rarity = it.steamData && it.steamData.rarity;
     const tier = rarityTierOf(rarity);
     if (!tier) continue;
     const group = byTier.get(tier) || { count: 0, names: new Set() };
-    group.count += 1;
     group.names.add(rarity);
+    if (!(hideNoFloat && hasNoFloat(it))) group.count += 1;
     byTier.set(tier, group);
   }
+  return byTier;
+}
 
+// Stacked bar + legend showing the rarity makeup of the inventory, and the rarity filter: each
+// segment and each legend entry is a toggle for its tier. Rarity comes from the basic Steam data,
+// so the tiers are all there from the first render; a count can still drop by one as an item's
+// lookup shows it to have no float.
+function renderRarityBar() {
+  if (!elements.rarityBar || !elements.rarityLegend) return;
+  const byTier = rarityCounts(inventoryItems, currentFilters.hideCommemorative);
   const total = [...byTier.values()].reduce((sum, g) => sum + g.count, 0);
 
   elements.rarityBar.replaceChildren();
   elements.rarityLegend.replaceChildren();
-  if (total === 0) return;
+  if (total === 0 && currentFilters.rarities.length === 0) {
+    syncRarityPressed();
+    return;
+  }
 
   // Rarest first so the bar reads rare -> common, left to right.
   for (const { slug, color } of RARITY_TIERS) {
-    const group = byTier.get(slug);
-    if (!group) continue;
-    const tierName = [...group.names].sort((a, b) => getRarityValue(b) - getRarityValue(a)).join(' / ');
+    // A tier with nothing to show is left out - unless it is being filtered to (by a link to
+    // another inventory's view, or because its items have just been hidden), when its entry
+    // stays, reading 0, so that there is still something to press to let go of it.
+    const chosen = currentFilters.rarities.includes(slug);
+    const group = byTier.get(slug) || { count: 0, names: new Set() };
+    if (group.count === 0 && !chosen) continue;
+    const tierName = [...group.names].sort((a, b) => getRarityValue(b) - getRarityValue(a)).join(' / ') || slug;
 
     // The segment is a pointer target only: the legend entry below is the same toggle with a
     // name and a place in the tab order, and a sliver two pixels wide is no use to a keyboard.
@@ -327,7 +346,7 @@ function renderRarityBar() {
     segment.dataset.tier = slug;
     segment.tabIndex = -1;
     segment.setAttribute('aria-hidden', 'true');
-    segment.style.width = `${(group.count / total) * 100}%`;
+    segment.style.width = `${total ? (group.count / total) * 100 : 0}%`;
     segment.style.backgroundColor = color;
     segment.title = `${group.count} ${tierName}`;
     elements.rarityBar.appendChild(segment);
@@ -367,8 +386,13 @@ function syncRarityPressed() {
 
 function toggleRarityTier(slug) {
   const chosen = currentFilters.rarities;
-  currentFilters.rarities = chosen.includes(slug) ? chosen.filter(t => t !== slug) : [...chosen, slug];
-  syncRarityPressed();
+  const letGo = chosen.includes(slug);
+  currentFilters.rarities = letGo ? chosen.filter(t => t !== slug) : [...chosen, slug];
+  // Letting go of a tier that was only listed because it was held (it has nothing to show)
+  // takes its entry away with it. Otherwise the buttons stay as they are, focus and all.
+  const held = letGo && rarityCounts(inventoryItems, currentFilters.hideCommemorative).get(slug);
+  if (letGo && !(held && held.count > 0)) renderRarityBar();
+  else syncRarityPressed();
   applySortAndFilter();
 }
 
@@ -1296,7 +1320,7 @@ function syncControlsFromState() {
   elements.attrChips.forEach(chip =>
     chip.setAttribute('aria-pressed', String(Boolean(currentFilters[chip.dataset.attr]))));
   updateSliderVisual();
-  syncRarityPressed();
+  renderRarityBar();
 }
 
 function cancelAnalysis() {
@@ -1575,6 +1599,7 @@ function initInventory() {
   // the no-paint items, on reveals them. Kept off by default to match the "Show prices" toggle.
   elements.showNoFloat.addEventListener("change", function() {
     currentFilters.hideCommemorative = !this.checked;
+    renderRarityBar();
     applySortAndFilter();
   });
 
@@ -1641,7 +1666,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     uint32ToFloat32, normalizeSearchText, nameSortKey, getItemFloat, matchesSearch,
     getWearFromFloat, getRarityFromNumber, isStarItem, isKnifeOrGlove,
-    sortItems, getRarityValue, rarityTierOf, viewStateParams, viewStateQuery, parseViewState, wearMatchingRange,
+    sortItems, getRarityValue, rarityTierOf, rarityCounts, viewStateParams, viewStateQuery, parseViewState, wearMatchingRange,
     filterItems, hasNoFloat, stackKey, stackItems, validateSteamId, extractSteamIdFromInput,
     // Exposed for the re-search race test: it drives analyzeInventory/cancelAnalysis directly and
     // injects a lightweight `elements` so it can assert a superseded run never touches shared state.

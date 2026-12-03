@@ -142,6 +142,17 @@ namespace CSGOSkinAPI.Services
             }
         }
 
+        // What is already known about an id or a vanity, without asking Steam: the cached profile,
+        // or null when there is none (or only a remembered failure). For a caller that would like
+        // a name to show but must never be the reason a request goes out - a link preview.
+        internal SteamProfile.ProfileInfo? Peek(ulong? steamId64, string? vanity)
+        {
+            var key = steamId64 is ulong id ? IdKey(id) : VanityKey(vanity ?? "");
+            return _cache.TryGetValue(key, out ProfileLookup? cached) && cached?.Status == ProfileLookupStatus.Found
+                ? cached.Profile
+                : null;
+        }
+
         private async Task<ProfileLookup> FetchAsync(string key, string url)
         {
             // Steam said stop. Asking again while it is still refusing is how a short throttle

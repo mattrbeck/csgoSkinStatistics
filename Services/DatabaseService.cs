@@ -28,7 +28,13 @@ namespace CSGOSkinAPI.Services
             var connection = new SqliteConnection(_connectionString);
             await connection.OpenAsync();
             await using var pragma = connection.CreateCommand();
-            pragma.CommandText = "PRAGMA busy_timeout=5000;";
+            // synchronous=NORMAL: in WAL mode a commit then appends to the log without waiting for
+            // the disk to confirm it (the default, FULL, syncs on every commit; the sync moves to
+            // the checkpoint instead). The file cannot be corrupted by it. What can be lost, to a
+            // power cut or a kernel crash and not to this process dying, is the last few commits -
+            // and everything in here is a cache of something Steam or Skinport will tell us again.
+            // Unlike journal_mode it is a property of the connection, so it is set on each one.
+            pragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;";
             await pragma.ExecuteNonQueryAsync();
             return connection;
         }
@@ -561,6 +567,45 @@ namespace CSGOSkinAPI.Services
 
         public async Task SaveItemWithExtrasAsync(CEconItemPreviewDataBlock itemInfo)
         {
+            if (!IsKeyable(itemInfo))
+            {
+                return;
+            }
+
+            using var connection = await OpenConnectionAsync();
+            using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
+            await WriteItemWithExtrasAsync(itemInfo, connection, transaction);
+            await transaction.CommitAsync();
+        }
+
+        // The same, for many items in ONE transaction, and the number saved. This is the warmer's
+        // write: an inventory is up to 2,000 items, and a transaction apiece is 2,000 commits -
+        // each its own append to the log, and its own turn at the write lock that a viewer's
+        // lookup may be waiting behind - where one transaction is a single commit of a few
+        // hundred kilobytes. All or nothing: a failure part-way leaves none of the batch, which is
+        // the right outcome for a cache fill that will simply be attempted again.
+        public async Task<int> SaveItemsWithExtrasAsync(IEnumerable<CEconItemPreviewDataBlock> items)
+        {
+            using var connection = await OpenConnectionAsync();
+            using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
+
+            var saved = 0;
+            foreach (var item in items)
+            {
+                if (!IsKeyable(item))
+                {
+                    continue;
+                }
+                await WriteItemWithExtrasAsync(item, connection, transaction);
+                saved++;
+            }
+
+            await transaction.CommitAsync();
+            return saved;
+        }
+
+        private bool IsKeyable(CEconItemPreviewDataBlock itemInfo)
+        {
             // Music kits, graffiti, passes, standalone stickers, tools, etc. decode
             // with itemid == 0 (it is intrinsic to those defindex types, not a missing
             // value). Since `searches.itemid` is the PRIMARY KEY, persisting any of them
@@ -577,18 +622,20 @@ namespace CSGOSkinAPI.Services
                 _logger.LogDebug(
                     "Skipped caching a non-keyable item (defindex {DefIndex}): itemid is 0.",
                     itemInfo.defindex);
-                return;
+                return false;
             }
+            return true;
+        }
 
+        private static async Task WriteItemWithExtrasAsync(CEconItemPreviewDataBlock itemInfo,
+            SqliteConnection connection, SqliteTransaction transaction)
+        {
             // Persist the row and its extras atomically, and idempotently: re-saving the
             // same itemid must not duplicate sticker/keychain rows. The searches row uses
             // INSERT OR REPLACE, but the extras are plain INSERTs into tables with no
             // unique constraint on (itemid, slot) — slots are deliberately non-unique so
             // stacked stickers can share a slot — so we clear and rewrite the whole set
             // rather than relying on an upsert. (See docs/inventory-endpoint-cert.md 3b.)
-            using var connection = await OpenConnectionAsync();
-            using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
-
             await InsertSearchRowAsync(itemInfo, connection, transaction);
             await ClearExtrasAsync(itemInfo.itemid, connection, transaction);
 
@@ -601,8 +648,6 @@ namespace CSGOSkinAPI.Services
             {
                 await SaveStickersAsync(itemInfo.itemid, itemInfo.keychains, false, connection, transaction);
             }
-
-            await transaction.CommitAsync();
         }
 
         // An optional proto field (see StickerFields) binds as its value when present and as SQL
