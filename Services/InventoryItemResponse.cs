@@ -92,8 +92,10 @@ namespace CSGOSkinAPI.Services
                 {
                     var itemInfo = constDataService.GetItemInformation(decoded);
                     priceVersion = itemInfo.PriceVersion;
+                    // Without its own price: it would be the same nine fields as `price` below,
+                    // priced from the same phase, and the page reads only the outer one.
                     existingItemData = ItemResponse.CreateResponse(
-                        decoded, constDataService, priceService, s, a, d, m, itemInfo);
+                        decoded, constDataService, priceService, s, a, d, m, itemInfo, includePrice: false);
                 }
             }
 
@@ -104,8 +106,8 @@ namespace CSGOSkinAPI.Services
                 // Base price keyed on Steam's own market_hash_name (authoritative,
                 // language-independent), so every item is priced even when it has no
                 // decoded existing_data yet. The decoded phase, when there is one, narrows it to
-                // that phase's own price.
-                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? "", priceVersion),
+                // that phase's own price. Its currency and source are stated once, on the response.
+                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? "", priceVersion, compact: true),
                 type = description.type,
                 inspect_link = inspectLink,
                 wear = wearTag?.localized_tag_name,
@@ -113,12 +115,12 @@ namespace CSGOSkinAPI.Services
                 quality = qualityTag?.localized_tag_name,
                 item_type = typeTag?.localized_tag_name,
                 stattrak_kills = StatTrakKills(description),
-                name_color = description.name_color,
-                icon_url = description.icon_url,
-                icon_url_large = description.icon_url_large,
+                // One image, not Steam's two: the page asks the CDN for the size it draws (see
+                // setSteamImage in decals.js), and either hash resizes. The large render is the
+                // better source when Steam offers it. Steam's classid/instanceid/name_color are
+                // not sent at all - nothing reads them.
+                icon_url = string.IsNullOrEmpty(description.icon_url_large) ? description.icon_url : description.icon_url_large,
                 assetid = asset.assetid,
-                classid = asset.classid,
-                instanceid = asset.instanceid,
                 existing_data = existingItemData
             };
         }

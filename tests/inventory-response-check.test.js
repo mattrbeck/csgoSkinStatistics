@@ -1,15 +1,19 @@
 /**
- * Regression test for the client-side inventory cache accepting a failure body.
+ * What analyzeInventory accepts as an inventory, and where a copy of one is kept.
  *
- * analyzeInventory used to decide "this was a success" by sniffing the parsed body for `.error`.
- * That trusted the server to describe every failure in one shape. Any other error body - MVC's
- * RFC-9110 ProblemDetails for a missing/blank `steamid`, a JSON error page from a proxy - carries
- * no `.error`, so it slipped past the check and was written into sessionStorage as though it were
- * an inventory, then replayed on the next reload (and reported as "No CS2 items found").
+ * It used to decide "this was a success" by sniffing the parsed body for `.error`. That trusted
+ * the server to describe every failure in one shape. Any other error body - MVC's RFC-9110
+ * ProblemDetails for a missing/blank `steamid`, a JSON error page from a proxy - carries no
+ * `.error`, so it slipped past the check and was treated as an inventory (and reported as "No CS2
+ * items found"). The status is what decides now, so the page is right whatever shape the body has.
  *
- * The status is now what decides, so the client is correct whatever shape the body takes. This
- * drives the real analyzeInventory (exported for tests) with an injected `elements` and a fetch
- * mock, and asserts on sessionStorage directly.
+ * The page also used to keep its own copy of each response in sessionStorage. It keeps none now:
+ * the server marks a fresh inventory `Cache-Control: private, max-age=...` and the browser's HTTP
+ * cache does the replaying. That is asserted from the other side, in InventoryEndpointTests; here
+ * we only check that the page asks every time and stores nothing.
+ *
+ * This drives the real analyzeInventory (exported for tests) with an injected `elements` and a
+ * fetch mock.
  */
 
 const inventory = require('../wwwroot/inventory.js');
@@ -53,7 +57,7 @@ function mockFetch(status, body) {
 const cachedKeys = () =>
   Object.keys(sessionStorage).filter(k => k.startsWith('inv:'));
 
-describe('inventory cache only accepts genuine successes', () => {
+describe('what counts as an inventory response', () => {
   let elements;
 
   beforeEach(() => {
@@ -62,7 +66,7 @@ describe('inventory cache only accepts genuine successes', () => {
     inventory.__setElements(elements);
   });
 
-  test('a ProblemDetails 400 is never written to the cache', async () => {
+  test('a ProblemDetails 400 is reported as a failed request', async () => {
     // Exactly what MVC returns for a missing/blank `steamid`: no `error` field anywhere.
     mockFetch(400, {
       type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
@@ -79,7 +83,7 @@ describe('inventory cache only accepts genuine successes', () => {
     expect(elements.errorDisplay.textContent).toBe('Request failed (400)');
   });
 
-  test("the API's own { error } body is surfaced and not cached", async () => {
+  test("the API's own { error } body is surfaced", async () => {
     mockFetch(400, { error: 'Inventory is private or user does not exist' });
 
     await inventory.analyzeInventory('someone-else');
@@ -88,7 +92,7 @@ describe('inventory cache only accepts genuine successes', () => {
     expect(elements.errorDisplay.textContent).toBe('Inventory is private or user does not exist');
   });
 
-  test('a 200 that is not an inventory payload is not cached either', async () => {
+  test('a 200 that is not an inventory payload is rejected', async () => {
     // e.g. an interstitial or login page that happens to parse as JSON.
     mockFetch(200, { some: 'other json' });
 
@@ -98,16 +102,17 @@ describe('inventory cache only accepts genuine successes', () => {
     expect(elements.errorDisplay.textContent).toBe('Invalid response from server');
   });
 
-  test('a genuine success is still cached', async () => {
-    // An empty-but-valid inventory: enough to reach (and pass) the cache write, while stopping
-    // short of the render path. The "no items" message comes after the write.
+  test('the page keeps no copy of its own: every lookup asks, and the HTTP cache decides', async () => {
+    // An empty-but-valid inventory: a genuine success that stops short of the render path.
     mockFetch(200, { success: 1, total: 0, steamid: '76561198000000001', csgo_items: [] });
 
     await inventory.analyzeInventory('fourth');
+    await inventory.analyzeInventory('fourth');
 
-    expect(cachedKeys()).toEqual(['inv:fourth']);
-    const entry = JSON.parse(sessionStorage.getItem('inv:fourth'));
-    expect(entry.data.csgo_items).toEqual([]);
-    expect(entry.data.steamid).toBe('76561198000000001');
+    const asked = global.fetch.mock.calls.filter(([url]) => url.includes('/api/inventory'));
+    expect(asked).toHaveLength(2);
+    // Same URL both times, which is what lets the browser answer the second from its cache.
+    expect(asked[0][0]).toBe(asked[1][0]);
+    expect(cachedKeys()).toEqual([]);
   });
 });

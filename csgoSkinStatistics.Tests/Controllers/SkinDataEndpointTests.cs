@@ -130,6 +130,26 @@ public class SkinDataEndpointTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task ItemInAWearSkinportHasNeverListed_IsPricedOffTheNearestWearAndFlaggedApproximate()
+    {
+        // Only the Field-Tested Fire Serpent is in the feed. A Well-Worn one is priced off it, and
+        // says so, rather than coming back with no price at all.
+        var item = Item(9010);
+        item.paintwear = BitConverter.SingleToUInt32Bits(0.4f); // Well-Worn
+        await _factory.Database.SaveItemWithExtrasAsync(item);
+
+        var json = await ReadJson(await _factory.CreateClient().GetAsync($"/api?s={Owner}&a=9010&d=1"));
+
+        Assert.Equal("Well-Worn", json.GetProperty("wear_name").GetString());
+        var price = json.GetProperty("price");
+        Assert.Equal(125050, price.GetProperty("suggested").GetInt32());
+        Assert.True(price.GetProperty("approximate").GetBoolean());
+        // A single item still states its own currency and source; only the inventory hoists them.
+        Assert.Equal("USD", price.GetProperty("currency").GetString());
+        Assert.Equal("skinport", price.GetProperty("source").GetString());
+    }
+
+    [Fact]
     public async Task ClassicLinkForAnUnknownItem_Is404()
     {
         // The GC returns nothing for a link whose item has been traded away or deleted.

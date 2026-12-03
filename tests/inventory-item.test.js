@@ -30,6 +30,7 @@ const inventory = require('../wwwroot/inventory.js');
 // Real implementations, so a regression in the shared helpers fails here too.
 global.rarityColorOf = decals.rarityColorOf;
 global.buildStickerChips = decals.buildStickerChips;
+global.setSteamImage = decals.setSteamImage;
 global.buildSpecialChip = buildSpecialChip;
 global.uint32ToFloat32 = inventory.uint32ToFloat32;
 global.getWearFromFloat = inventory.getWearFromFloat;
@@ -397,12 +398,29 @@ describe('links and image', () => {
       .toBe('none');
   });
 
-  test('prefers the large economy image, then the small one, then a placeholder', () => {
-    expect(field(makeCard({ name: 'X', icon_url_large: 'BIG', icon_url: 'SMALL' }), 'image').src)
-      .toBe('https://community.cloudflare.steamstatic.com/economy/image/BIG');
-    expect(field(makeCard({ name: 'X', icon_url: 'SMALL' }), 'image').src)
-      .toBe('https://community.cloudflare.steamstatic.com/economy/image/SMALL');
-    expect(field(makeCard({ name: 'X' }), 'image').src).toMatch(/^data:image\/svg\+xml;base64,/);
+  test('asks Steam for the image at the size of its slot, not the full-size render', () => {
+    // The slot is 64x48 (80x60 on a narrow screen). The bare URL is a 512x384 PNG of ~190 KB,
+    // which on a few hundred cards was most of the page's weight.
+    const CDN = 'https://community.cloudflare.steamstatic.com/economy/image';
+    const image = field(makeCard({ name: 'X', icon_url: 'HASH' }), 'image');
+
+    expect(image.getAttribute('srcset')).toBe(
+      `${CDN}/HASH/80fx60f 1x, ${CDN}/HASH/160fx120f 2x, ${CDN}/HASH/240fx180f 3x`);
+    // For a browser with no srcset support: the 2x one.
+    expect(image.src).toBe(`${CDN}/HASH/160fx120f`);
+  });
+
+  test('an inventory cached before the server sent one image field still shows its large one', () => {
+    // The stale-copy path replays responses stored in the old shape, with both hashes.
+    const image = field(makeCard({ name: 'X', icon_url_large: 'BIG', icon_url: 'SMALL' }), 'image');
+    expect(image.src).toBe('https://community.cloudflare.steamstatic.com/economy/image/BIG/160fx120f');
+    expect(image.getAttribute('srcset')).not.toContain('SMALL');
+  });
+
+  test('an item with no image at all gets the placeholder, and no leftover srcset', () => {
+    const image = field(makeCard({ name: 'X' }), 'image');
+    expect(image.src).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(image.hasAttribute('srcset')).toBe(false);
   });
 
   test('the image alt carries the item name, or a generic fallback', () => {

@@ -140,7 +140,9 @@ function recentRow(entry) {
   const src = isProfile ? entry.avatar : entry.image;
   if (src) {
     const img = document.createElement("img");
-    img.src = src; img.alt = ""; img.loading = "lazy";
+    // Item art is a Steam image and is cut to the 46x34 slot; avatars pass through untouched.
+    setSteamImage(img, src, 46, 34);
+    img.alt = ""; img.loading = "lazy";
     thumb.appendChild(img);
   }
   row.appendChild(thumb);
@@ -257,10 +259,12 @@ function populateCard(card, iteminfo, url, loadTime) {
   // the placeholder glyph in the frame instead of an empty box.
   const img = q(".card-image");
   if (iteminfo.image) {
-    img.src = iteminfo.image;
+    // The frame is 150px tall and the art is 4:3.
+    setSteamImage(img, iteminfo.image, 200, 150);
     img.alt = `${iteminfo.weapon} | ${iteminfo.skin}`;
   } else {
     img.removeAttribute("src");
+    img.removeAttribute("srcset");
   }
 
   // Applied stickers / charms / slabs (shared with the inventory card).

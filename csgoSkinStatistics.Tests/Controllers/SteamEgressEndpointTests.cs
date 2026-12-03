@@ -125,6 +125,8 @@ public class SteamEgressPauseTests : IClassFixture<ApiFactory>, IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await EgressFixtures.ReadJson(response);
         Assert.True(body.GetProperty("stale").GetBoolean());
+        // A stale copy is an apology, not an answer: the browser must ask again next time.
+        Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.True(DateTime.TryParse(body.GetProperty("fetched_at").GetString(), out _));
         Assert.Equal("AWP | Asiimov", body.GetProperty("csgo_items")[0].GetProperty("name").GetString());
         Assert.Equal(steamId.ToString(), body.GetProperty("steamid").GetString());

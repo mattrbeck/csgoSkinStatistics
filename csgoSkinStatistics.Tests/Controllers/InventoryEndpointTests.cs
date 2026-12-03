@@ -183,14 +183,17 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var cert = items[0];
         Assert.Equal("1001", cert.GetProperty("assetid").GetString());
-        Assert.Equal("C1", cert.GetProperty("classid").GetString());
-        Assert.Equal("I1", cert.GetProperty("instanceid").GetString());
         Assert.Equal("StatTrak™ AK-47 | Fire Serpent", cert.GetProperty("name").GetString());
         Assert.Equal("StatTrak™ AK-47 | Fire Serpent (Field-Tested)", cert.GetProperty("market_name").GetString());
         Assert.Equal("Covert Rifle", cert.GetProperty("type").GetString());
-        Assert.Equal("EB4B4B", cert.GetProperty("name_color").GetString());
-        Assert.Equal("icon-small", cert.GetProperty("icon_url").GetString());
-        Assert.Equal("icon-large", cert.GetProperty("icon_url_large").GetString());
+        // One image hash, the large render when Steam offers one: the page asks the CDN for the
+        // size it draws. Steam's classid / instanceid / name_color are not passed on - nothing
+        // reads them, and on a 2,000-item inventory they are not free.
+        Assert.Equal("icon-large", cert.GetProperty("icon_url").GetString());
+        foreach (var dropped in new[] { "icon_url_large", "classid", "instanceid", "name_color" })
+        {
+            Assert.False(cert.TryGetProperty(dropped, out _), $"{dropped} should no longer be sent");
+        }
         // Wear/rarity/quality/type come off four differently-categorised tags, not four fields.
         Assert.Equal("Field-Tested", cert.GetProperty("wear").GetString());
         Assert.Equal("Covert", cert.GetProperty("rarity").GetString());
@@ -203,9 +206,12 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         var price = cert.GetProperty("price");
         Assert.Equal(200000, price.GetProperty("min").GetInt32());
         Assert.Equal(240000, price.GetProperty("suggested").GetInt32());
-        Assert.Equal("USD", price.GetProperty("currency").GetString());
-        Assert.Equal("skinport", price.GetProperty("source").GetString());
         Assert.False(price.GetProperty("approximate").GetBoolean());
+        // Currency and source are the same for every price, so the response says them once.
+        Assert.False(price.TryGetProperty("currency", out _));
+        Assert.False(price.TryGetProperty("source", out _));
+        Assert.Equal("USD", json.GetProperty("currency").GetString());
+        Assert.Equal("skinport", json.GetProperty("price_source").GetString());
 
         // %propid:6% was replaced with this asset's certificate, which is what lets the item decode
         // with no Game Coordinator round-trip.
@@ -220,6 +226,8 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal("Covert", decoded.GetProperty("rarity_name").GetString());
         Assert.Equal("Found in Crate", decoded.GetProperty("origin_name").GetString());
         Assert.Equal("AK-47 | Fire Serpent (Field-Tested)", decoded.GetProperty("market_hash_name").GetString());
+        // The decoded item does not repeat the price its card already carries one level up.
+        Assert.Equal(JsonValueKind.Null, decoded.GetProperty("price").ValueKind);
 
         var cached = items[1];
         Assert.Equal("222", cached.GetProperty("assetid").GetString());
@@ -229,11 +237,10 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
             cached.GetProperty("inspect_link").GetString());
         Assert.Equal(222UL, cached.GetProperty("existing_data").GetProperty("itemid").GetUInt64());
         Assert.Equal("Well-Worn", cached.GetProperty("existing_data").GetProperty("wear_name").GetString());
-        // Well-Worn was never listed on Skinport, so the decoded item is priced off the nearest
-        // wear of the same skin and flagged approximate.
-        var approximatePrice = cached.GetProperty("existing_data").GetProperty("price");
-        Assert.Equal(125050, approximatePrice.GetProperty("suggested").GetInt32());
-        Assert.True(approximatePrice.GetProperty("approximate").GetBoolean());
+        // As with the certificate item, the one price is the card's own, keyed on Steam's name for
+        // the copy. (The nearest-wear fallback this line used to reach through the nested price is
+        // asserted on /api, where a decoded item's own price is still sent: SkinDataEndpointTests.)
+        Assert.Equal(JsonValueKind.Null, cached.GetProperty("existing_data").GetProperty("price").ValueKind);
         // The classic link names the owner and the copy, and those travel back on the response.
         Assert.Equal(steamId, cached.GetProperty("existing_data").GetProperty("s").GetUInt64());
         Assert.Equal(999UL, cached.GetProperty("existing_data").GetProperty("d").GetUInt64());
@@ -257,8 +264,6 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var sameClass = items[3];
         Assert.Equal("1005", sameClass.GetProperty("assetid").GetString());
-        Assert.Equal("C1", sameClass.GetProperty("classid").GetString());
-        Assert.Equal("I2", sameClass.GetProperty("instanceid").GetString());
         Assert.Equal("AK-47 | Fire Serpent", sameClass.GetProperty("name").GetString());
         Assert.Equal("Unique", sameClass.GetProperty("quality").GetString());
         Assert.Equal(JsonValueKind.Null, sameClass.GetProperty("stattrak_kills").ValueKind);
@@ -420,15 +425,14 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         var items = json.GetProperty("csgo_items").EnumerateArray().ToArray();
         var (ruby, phase1, undecoded) = (items[0], items[1], items[2]);
 
-        // The card's price and the decoded item's price agree, and each is its own phase's.
+        // Each card's price is its own phase's. (The decoded item no longer repeats it; the one
+        // price a card has is the one priced from the decoded phase.)
         Assert.Equal("Ruby", ruby.GetProperty("existing_data").GetProperty("special").GetString());
         Assert.Equal(1000000, ruby.GetProperty("price").GetProperty("value").GetInt32());
         Assert.False(ruby.GetProperty("price").GetProperty("approximate").GetBoolean());
-        Assert.Equal(1000000, ruby.GetProperty("existing_data").GetProperty("price").GetProperty("value").GetInt32());
 
         Assert.Equal("Phase 1", phase1.GetProperty("existing_data").GetProperty("special").GetString());
         Assert.Equal(150000, phase1.GetProperty("price").GetProperty("value").GetInt32());
-        Assert.Equal(150000, phase1.GetProperty("existing_data").GetProperty("price").GetProperty("value").GetInt32());
 
         // Not decoded, so the phase is unknown and the blend across phases is the honest figure.
         Assert.Equal(JsonValueKind.Null, undecoded.GetProperty("existing_data").ValueKind);
@@ -451,6 +455,55 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         // The cache stores the exact bytes that were returned, so a hit is byte-identical.
         Assert.Equal(await first.Content.ReadAsStringAsync(), await second.Content.ReadAsStringAsync());
         Assert.Equal(1, _factory.Http.RequestsMatching(InventoryUrl(steamId)));
+    }
+
+    // The browser may keep a fresh inventory for exactly as long as this server would go on
+    // answering with the same bytes. This is what replaced the page's own sessionStorage copy.
+    private static int MaxAge(HttpResponseMessage response)
+    {
+        var cacheControl = response.Headers.CacheControl;
+        Assert.NotNull(cacheControl);
+        Assert.True(cacheControl.Private, "an inventory response is for the viewer who asked, not a shared cache");
+        Assert.False(cacheControl.NoStore);
+        Assert.NotNull(cacheControl.MaxAge);
+        return (int)cacheControl.MaxAge.Value.TotalSeconds;
+    }
+
+    [Fact]
+    public async Task FreshInventory_MayBeKeptByTheBrowserForAsLongAsTheServerKeepsIt()
+    {
+        var steamId = NextSteamId();
+        _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.OK, Serialize(FixtureInventory(totalInventoryCount: 5)));
+        var client = _factory.CreateClient();
+
+        var fetched = await client.GetAsync($"/api/inventory?steamid={steamId}");
+        await Task.Delay(1100);
+        var fromMemory = await client.GetAsync($"/api/inventory?steamid={steamId}");
+
+        // Five minutes, less however long the request took.
+        Assert.InRange(MaxAge(fetched), 290, 300);
+        // A later viewer of the same cached copy is given only what is left of it, so no browser
+        // holds a copy past the moment the server itself would have fetched a new one.
+        Assert.InRange(MaxAge(fromMemory), 285, MaxAge(fetched) - 1);
+    }
+
+    [Fact]
+    public async Task Failures_AreNeverKeptByTheBrowser()
+    {
+        var steamId = NextSteamId();
+        _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.Forbidden, "{}");
+        var client = _factory.CreateClient();
+
+        var fetched = await client.GetAsync($"/api/inventory?steamid={steamId}");
+        var fromMemory = await client.GetAsync($"/api/inventory?steamid={steamId}");
+        var invalid = await client.GetAsync("/api/inventory?steamid=garbage!!");
+
+        // The server remembers a failure for thirty seconds; a browser must not remember it at all.
+        Assert.All(new[] { fetched, fromMemory, invalid }, response =>
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+        });
     }
 
     [Fact]

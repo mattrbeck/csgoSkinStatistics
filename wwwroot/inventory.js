@@ -15,46 +15,6 @@ let elements;
 let analysisController = null; // AbortController for canceling requests; its signal.aborted is the
                               // single source of truth for whether the current run was cancelled
 
-// Client-side inventory cache. A reload or a repeat search for the same profile within the TTL
-// replays the last /api/inventory response straight from sessionStorage - zero network, instant
-// render, and one fewer hit on Steam's per-IP rate limit. sessionStorage (not localStorage) so it
-// naturally clears when the tab closes and never outlives the browsing session. Best-effort: any
-// storage/serialisation failure (e.g. quota) silently falls back to the network.
-const INVENTORY_CACHE_TTL_MS = 5 * 60 * 1000;
-function inventoryCacheKey(input) {
-  return 'inv:' + String(input).trim().toLowerCase();
-}
-function readInventoryCache(input) {
-  try {
-    const raw = sessionStorage.getItem(inventoryCacheKey(input));
-    if (!raw) return null;
-    const entry = JSON.parse(raw);
-    if (!entry || typeof entry.t !== 'number' || Date.now() - entry.t > INVENTORY_CACHE_TTL_MS) {
-      sessionStorage.removeItem(inventoryCacheKey(input));
-      return null;
-    }
-    return entry.data;
-  } catch {
-    return null;
-  }
-}
-function writeInventoryCache(input, data) {
-  try {
-    sessionStorage.setItem(inventoryCacheKey(input), JSON.stringify({ t: Date.now(), data }));
-  } catch {
-    // Quota exceeded (inventories are large): drop other cached inventories and try once more, so
-    // the newest lookup wins rather than being lost to stale entries.
-    try {
-      for (let i = sessionStorage.length - 1; i >= 0; i--) {
-        const k = sessionStorage.key(i);
-        if (k && k.startsWith('inv:')) sessionStorage.removeItem(k);
-      }
-      sessionStorage.setItem(inventoryCacheKey(input), JSON.stringify({ t: Date.now(), data }));
-    } catch {
-      /* still no room; caching is best-effort, so give up silently */
-    }
-  }
-}
 const conversionBuffer = new ArrayBuffer(4);
 const conversionView = new DataView(conversionBuffer);
 
@@ -814,43 +774,36 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
       })
       .catch(() => { /* profile is non-critical; ignore failures and aborts */ });
 
-    // Replay a recent response for this profile without hitting the server (and thus Steam) at all.
-    let inventoryData = readInventoryCache(userInput);
-    if (!inventoryData) {
-      const response = await fetch(`/api/inventory?steamid=${encodeURIComponent(userInput)}`, {
-        signal: controller.signal
-      });
-      // The API reports its own failures as a JSON { error } body (even with a 4xx/5xx status), so
-      // parse first. Only fall back to a status-based message when the body isn't JSON at all
-      // (e.g. a proxy error page), which would otherwise surface as an opaque SyntaxError.
-      try {
-        inventoryData = await response.json();
-      } catch {
-        throw new Error(response.ok ? 'Invalid response from server' : `Request failed (${response.status})`);
-      }
+    // A repeat of this lookup inside the server's few-minute window is answered by the browser's
+    // own HTTP cache (the response says `Cache-Control: private, max-age=...`), so a reload or a
+    // return to this profile makes no request at all. Failures and stale copies are `no-store`.
+    const response = await fetch(`/api/inventory?steamid=${encodeURIComponent(userInput)}`, {
+      signal: controller.signal
+    });
+    // The API reports its own failures as a JSON { error } body (even with a 4xx/5xx status), so
+    // parse first. Only fall back to a status-based message when the body isn't JSON at all
+    // (e.g. a proxy error page), which would otherwise surface as an opaque SyntaxError.
+    let inventoryData;
+    try {
+      inventoryData = await response.json();
+    } catch {
+      throw new Error(response.ok ? 'Invalid response from server' : `Request failed (${response.status})`);
+    }
 
-      if (inventoryData && inventoryData.error) {
-        throw new Error(inventoryData.error);
-      }
+    if (inventoryData && inventoryData.error) {
+      throw new Error(inventoryData.error);
+    }
 
-      // The status, not the body, decides whether this was a success. Sniffing for `.error` alone
-      // trusted the server to always use that shape: any other error body - an RFC-9110
-      // ProblemDetails from model binding, a JSON error page from a proxy - has no `.error`, so it
-      // sailed past the check above and got written into sessionStorage as though it were an
-      // inventory, then replayed on the next reload.
-      if (!response.ok) {
-        throw new Error(`Request failed (${response.status})`);
-      }
-      // And a 2xx still has to look like an inventory before it is worth storing: the replay path
-      // reads csgo_items straight off the cached entry.
-      if (!inventoryData || !Array.isArray(inventoryData.csgo_items)) {
-        throw new Error('Invalid response from server');
-      }
-
-      // Only cache genuine successes: reaching here means a 2xx that carried no `error`, i.e. a
-      // real inventory payload worth replaying on the next reload. A stale copy (served because
-      // Steam was throttling) is not one: a reload should ask again, not replay the old copy.
-      if (!inventoryData.stale) writeInventoryCache(userInput, inventoryData);
+    // The status, not the body, decides whether this was a success. Sniffing for `.error` alone
+    // trusts the server to always use that shape: any other error body - an RFC-9110
+    // ProblemDetails from model binding, a JSON error page from a proxy - has no `.error` and
+    // would sail past the check above to be rendered as though it were an inventory.
+    if (!response.ok) {
+      throw new Error(`Request failed (${response.status})`);
+    }
+    // And a 2xx still has to look like an inventory: everything below reads csgo_items.
+    if (!inventoryData || !Array.isArray(inventoryData.csgo_items)) {
+      throw new Error('Invalid response from server');
     }
 
     // Check if cancelled after fetching inventory

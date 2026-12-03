@@ -8,11 +8,35 @@ namespace CSGOSkinAPI.Services
         // Written on the HTTP thread (ConnectAsync/Disconnect), read on the per-account callback
         // loop threads, so it must be volatile for those loops to observe a shutdown promptly.
         private volatile bool _isRunning = false;
+        // For tests that drive the session bookkeeping without dialling Steam.
+        internal bool Running { get => _isRunning; set => _isRunning = value; }
 
-        // For /health: how many bot accounts are configured and how many currently hold a logged-in
-        // session. Virtual so the test double can answer without accounts.
-        public virtual (int Total, int Online) AccountStatus =>
-            (_accountManagers.Count, _accountManagers.Count(am => am.IsConnected && am.IsLoggedIn));
+        // For /health: how many bot accounts are configured, how many are logged on to Steam, and
+        // how many of those hold a Game Coordinator session - the last being the number that can
+        // actually answer a lookup. Virtual so the test double can answer without accounts.
+        public virtual (int Total, int Online, int Ready) AccountStatus =>
+            (_accountManagers.Count,
+             _accountManagers.Count(am => am.IsConnected && am.IsLoggedIn),
+             _accountManagers.Count(am => am.IsReady));
+
+        // How many lookups may wait for one account's send slot. An account sends one request a
+        // second, so this is also roughly how many seconds the last in line waits - and a lookup
+        // that would wait longer than this is better told "busy" now than answered after its
+        // caller has gone. Not a throttle on ordinary use: one viewer's page asks for one item at
+        // a time, so it takes this many viewers analysing at once, per account, to reach it.
+        internal const int MaxQueuedPerAccount = 30;
+
+        // Hello is re-sent until the GC welcomes us: first after the pause Steam needs to register
+        // that the account is "playing" CS2, then backing off. Seams so tests need not wait.
+        internal Func<int, TimeSpan> HelloDelay { get; set; } = attempt => attempt == 0
+            ? TimeSpan.FromSeconds(5)
+            : TimeSpan.FromSeconds(Math.Min(30, 5 * Math.Pow(2, attempt - 1)));
+        internal Action<SteamAccountManager> SendHello { get; set; } = accountManager =>
+        {
+            var helloMsg = new ClientGCMsgProtobuf<SteamKit2.GC.CSGO.Internal.CMsgClientHello>((uint)EGCBaseClientMsg.k_EMsgGCClientHello);
+            helloMsg.Body.version = 2000202; // Protocol version
+            accountManager.GC.Send(helloMsg, 730);
+        };
         private readonly ConcurrentDictionary<ulong, List<TaskCompletionSource<CEconItemPreviewDataBlock?>>> _pendingRequests = new();
         private int _currentAccountIndex = 0;
         private readonly object _accountSelectionLock = new();
@@ -91,21 +115,39 @@ namespace CSGOSkinAPI.Services
             // Create account managers
             foreach (var account in accounts)
             {
-                var manager = new SteamAccountManager(account);
-                _accountManagers.Add(manager);
-
-                // Subscribe to callbacks for each account
-                manager.Manager.Subscribe<SteamClient.ConnectedCallback>((callback) => OnConnected(callback, manager));
-                manager.Manager.Subscribe<SteamClient.DisconnectedCallback>((callback) => OnDisconnected(callback, manager));
-                manager.Manager.Subscribe<SteamUser.LoggedOnCallback>((callback) => OnLoggedOn(callback, manager));
-                manager.Manager.Subscribe<SteamUser.LoggedOffCallback>((callback) => OnLoggedOff(callback, manager));
-                manager.Manager.Subscribe<SteamGameCoordinator.MessageCallback>((callback) => OnGCMessage(callback, manager));
+                AddAccount(account);
             }
+        }
+
+        // Internal so a test can give the service an account without a credentials file. Creating
+        // the manager dials nothing; only ConnectAsync does.
+        internal SteamAccountManager AddAccount(SteamAccount account)
+        {
+            var manager = new SteamAccountManager(account);
+            _accountManagers.Add(manager);
+
+            // Subscribe to callbacks for each account
+            manager.Manager.Subscribe<SteamClient.ConnectedCallback>((callback) => OnConnected(callback, manager));
+            manager.Manager.Subscribe<SteamClient.DisconnectedCallback>((callback) => OnDisconnected(callback, manager));
+            manager.Manager.Subscribe<SteamUser.LoggedOnCallback>((callback) => OnLoggedOn(callback, manager));
+            manager.Manager.Subscribe<SteamUser.LoggedOffCallback>((callback) => OnLoggedOff(callback, manager));
+            manager.Manager.Subscribe<SteamGameCoordinator.MessageCallback>((callback) => OnGCMessage(callback, manager));
+            return manager;
         }
 
         // virtual purely so a test can stand in for the Game Coordinator round-trip, which otherwise
         // needs a live Steam session. Nothing in the app overrides it.
-        public virtual async Task<CEconItemPreviewDataBlock?> GetItemInfoAsync(ulong s, ulong a, ulong d, ulong m)
+        //
+        // Returns the item, or null when the GC had nothing for it or did not answer. Throws
+        // GameCoordinatorBusyException when every usable account's queue is full.
+        //
+        // `cancellationToken` is the caller walking away (the HTTP request was aborted). It is
+        // honoured only while this lookup is still *waiting to be sent*, and only when nobody else
+        // is waiting on the same item: once the request is on the wire the answer is a couple of
+        // seconds off and worth having (the caller stores it), and a lookup other callers have
+        // joined is theirs too, so it runs to completion whoever started it.
+        public virtual async Task<CEconItemPreviewDataBlock?> GetItemInfoAsync(ulong s, ulong a, ulong d, ulong m,
+            CancellationToken cancellationToken = default)
         {
             if (_accountManagers.Count == 0)
             {
@@ -136,10 +178,15 @@ namespace CSGOSkinAPI.Services
 
                 // Bound the wait: if the leader never completes, return null instead of hanging
                 // forever. The window covers the leader's own 2s-per-account retry budget plus slack.
-                var coalescedTimeout = Task.Delay(TimeSpan.FromSeconds(10));
-                if (await Task.WhenAny(tcs.Task, coalescedTimeout) == coalescedTimeout)
+                // A waiter that walks away just leaves the list; the leader carries on regardless.
+                using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                var coalescedTimeout = Task.Delay(TimeSpan.FromSeconds(10), waitCancellation.Token);
+                var finished = await Task.WhenAny(tcs.Task, coalescedTimeout);
+                waitCancellation.Cancel(); // stop the timer either way
+                if (finished != tcs.Task)
                 {
                     RemovePendingRequest(jobId, tcs);
+                    cancellationToken.ThrowIfCancellationRequested();
                     _logger.LogWarning("Coalesced wait for itemid {ItemId} timed out", jobId);
                     return null;
                 }
@@ -149,10 +196,13 @@ namespace CSGOSkinAPI.Services
             // Leader: drive the request across up to 3 accounts, all resolving the one tcs. On any
             // exit the leader's tcs is pulled from the pending list; a late GC response then finds
             // the entry already gone and is simply logged.
+            var answered = false;
             try
             {
                 var maxRetries = Math.Min(3, _accountManagers.Count);
                 var attemptedAccounts = new HashSet<int>();
+                var refusedByFullQueue = 0;
+                var sent = 0;
 
                 for (int attempt = 0; attempt < maxRetries; attempt++)
                 {
@@ -165,7 +215,7 @@ namespace CSGOSkinAPI.Services
 
                     attemptedAccounts.Add(_accountManagers.IndexOf(accountManager));
 
-                    if (!accountManager.IsConnected || !accountManager.IsLoggedIn)
+                    if (!IsUsable(accountManager))
                     {
                         _logger.LogDebug("[{SteamAccount}] Account not ready, trying next account...", accountManager.Account.Username);
                         continue;
@@ -173,7 +223,31 @@ namespace CSGOSkinAPI.Services
 
                     try
                     {
-                        await SendGCRequest(accountManager, s, a, d, m, jobId);
+                        try
+                        {
+                            await SendGCRequest(accountManager, s, a, d, m, jobId, cancellationToken);
+                        }
+                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                        {
+                            // Our caller has gone. If nobody else is waiting on this item, stop
+                            // here, before spending a send on an answer no one will read.
+                            if (TryAbandonPendingRequest(jobId, tcs))
+                            {
+                                throw;
+                            }
+                            // Others joined this lookup; it is theirs now. See it through.
+                            cancellationToken = CancellationToken.None;
+                            await SendGCRequest(accountManager, s, a, d, m, jobId, CancellationToken.None);
+                        }
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (GameCoordinatorBusyException)
+                    {
+                        refusedByFullQueue++;
+                        continue; // try next account
                     }
                     catch (Exception ex)
                     {
@@ -181,9 +255,11 @@ namespace CSGOSkinAPI.Services
                         continue; // try next account
                     }
 
+                    sent++;
                     var timeoutTask = Task.Delay(TimeSpan.FromSeconds(2));
                     if (await Task.WhenAny(tcs.Task, timeoutTask) != timeoutTask)
                     {
+                        answered = true;
                         return await tcs.Task; // GC responded (success or null item)
                     }
 
@@ -196,14 +272,43 @@ namespace CSGOSkinAPI.Services
                         accountManager.Account.Username, jobId);
                 }
 
+                if (sent == 0 && refusedByFullQueue > 0)
+                {
+                    // Nothing was wrong with the item or the accounts; there was simply no room.
+                    _logger.LogWarning(
+                        "Game Coordinator queues full ({QueueLimit} per account); refusing itemid {ItemId}",
+                        MaxQueuedPerAccount, jobId);
+                    throw new GameCoordinatorBusyException();
+                }
+
                 _logger.LogError("All account attempts failed for itemid {ItemId}", jobId);
                 return null;
             }
             finally
             {
+                if (!answered)
+                {
+                    // Nobody is driving this lookup any more. Anyone who joined it gets the same
+                    // "no answer" now, rather than sitting on a dead list until their own timeout -
+                    // and the next caller for this item starts a fresh attempt instead of joining it.
+                    // Only the list this leader is still on: after an abandon there is none, and
+                    // the itemid may already belong to someone else's fresh lookup.
+                    if (ListOf(jobId, tcs) is { } ownList)
+                    {
+                        ResolvePendingRequest(jobId, null, onlyList: ownList);
+                    }
+                }
                 RemovePendingRequest(jobId, tcs);
             }
         }
+
+        // An account a lookup may be sent to. One holding a GC session, normally. But if *no*
+        // account holds one, a logged-on account is still tried: a Welcome we failed to see must
+        // not be able to take every lookup down, and an answer from the GC is itself proof of a
+        // session (see OnGCMessage), so one success puts things right.
+        private bool IsUsable(SteamAccountManager accountManager) =>
+            accountManager.IsConnected && accountManager.IsLoggedIn
+            && (accountManager.HasGCSession || !_accountManagers.Any(am => am.IsReady));
 
         // Atomically join jobId's pending-waiter list, creating it when this is the first caller.
         // Returns true when this caller created the list (and is therefore the leader that must
@@ -255,6 +360,42 @@ namespace CSGOSkinAPI.Services
             }
         }
 
+        // The leader of a lookup giving it up because its caller has gone: succeeds, and drops the
+        // job, only when the leader is the sole entry on the list. Decided under the list's lock,
+        // which is the lock a joining waiter takes - so a waiter either got on first (and this
+        // returns false: the lookup must go on) or finds the entry gone and starts its own.
+        internal bool TryAbandonPendingRequest(ulong jobId, TaskCompletionSource<CEconItemPreviewDataBlock?> tcs)
+        {
+            if (!_pendingRequests.TryGetValue(jobId, out var list))
+            {
+                return true;
+            }
+            lock (list)
+            {
+                if (list.Count != 1 || !ReferenceEquals(list[0], tcs))
+                {
+                    return false;
+                }
+                list.Clear();
+                _pendingRequests.TryRemove(new KeyValuePair<ulong, List<TaskCompletionSource<CEconItemPreviewDataBlock?>>>(jobId, list));
+                return true;
+            }
+        }
+
+        // The live pending list for a job, if this waiter is on it.
+        private List<TaskCompletionSource<CEconItemPreviewDataBlock?>>? ListOf(
+            ulong jobId, TaskCompletionSource<CEconItemPreviewDataBlock?> tcs)
+        {
+            if (_pendingRequests.TryGetValue(jobId, out var list))
+            {
+                lock (list)
+                {
+                    if (list.Contains(tcs)) return list;
+                }
+            }
+            return null;
+        }
+
         // Resolves every waiter on a job's pending list with the GC's result. Removal is atomic
         // with resolution: the list is pulled from the dictionary *first* and only then resolved
         // under its lock, so a waiter joining concurrently either attaches before the removal (and
@@ -262,8 +403,29 @@ namespace CSGOSkinAPI.Services
         // orphaned on a list about to be dropped. TrySetResult (not SetResult) keeps a duplicate
         // response, or a waiter already completed by a coalesced-timeout, from throwing and killing
         // the callback loop.
-        internal void ResolvePendingRequest(ulong itemId, CEconItemPreviewDataBlock? item)
+        //
+        // `onlyList`, when given, restricts this to that exact list: a leader winding up its own
+        // lookup must not resolve a newer one that has since taken the same itemid.
+        internal void ResolvePendingRequest(ulong itemId, CEconItemPreviewDataBlock? item,
+            List<TaskCompletionSource<CEconItemPreviewDataBlock?>>? onlyList = null)
         {
+            if (onlyList != null)
+            {
+                if (!_pendingRequests.TryRemove(
+                        new KeyValuePair<ulong, List<TaskCompletionSource<CEconItemPreviewDataBlock?>>>(itemId, onlyList)))
+                {
+                    return;
+                }
+                lock (onlyList)
+                {
+                    foreach (var tcs in onlyList)
+                    {
+                        tcs.TrySetResult(item);
+                    }
+                }
+                return;
+            }
+
             if (_pendingRequests.TryRemove(itemId, out var pendingList))
             {
                 lock (pendingList)
@@ -296,11 +458,24 @@ namespace CSGOSkinAPI.Services
             }
         }
 
-        private async Task SendGCRequest(SteamAccountManager accountManager, ulong s, ulong a, ulong d, ulong m, ulong jobId)
+        // Sends one lookup on an account, after waiting for its one-per-second slot. The wait is
+        // bounded (GameCoordinatorBusyException when the line is already MaxQueuedPerAccount long)
+        // and cancellable; once the slot is ours the send itself is not.
+        private async Task SendGCRequest(SteamAccountManager accountManager, ulong s, ulong a, ulong d, ulong m,
+            ulong jobId, CancellationToken cancellationToken)
         {
-            await accountManager.RateLimitSemaphore.WaitAsync();
+            if (accountManager.EnterQueue() > MaxQueuedPerAccount)
+            {
+                accountManager.LeaveQueue();
+                throw new GameCoordinatorBusyException();
+            }
+
+            var holdingSlot = false;
             try
             {
+                await accountManager.RateLimitSemaphore.WaitAsync(cancellationToken);
+                holdingSlot = true;
+
                 var timeSinceLastRequest = DateTime.UtcNow - accountManager.LastRequestTime;
                 var minimumInterval = TimeSpan.FromSeconds(1);
 
@@ -308,7 +483,7 @@ namespace CSGOSkinAPI.Services
                 {
                     var waitTime = minimumInterval - timeSinceLastRequest;
                     _logger.LogTrace("[{SteamAccount}] Rate limiting: waiting {WaitMilliseconds:F0}ms", accountManager.Account.Username, waitTime.TotalMilliseconds);
-                    await Task.Delay(waitTime);
+                    await Task.Delay(waitTime, cancellationToken);
                 }
 
                 accountManager.LastRequestTime = DateTime.UtcNow;
@@ -320,14 +495,22 @@ namespace CSGOSkinAPI.Services
                 request.Body.param_d = d;
                 request.Body.param_m = m;
 
-                accountManager.GC.Send(request, 730);
+                SendToGC(accountManager, request);
                 _logger.LogTrace("[{SteamAccount}] Sent GC request for itemid {ItemId}", accountManager.Account.Username, jobId);
             }
             finally
             {
-                accountManager.RateLimitSemaphore.Release();
+                if (holdingSlot)
+                {
+                    accountManager.RateLimitSemaphore.Release();
+                }
+                accountManager.LeaveQueue();
             }
         }
+
+        // The one place a lookup leaves the process. A seam so a test can stand in for the wire.
+        internal Action<SteamAccountManager, ClientGCMsgProtobuf<CMsgGCCStrike15_v2_Client2GCEconPreviewDataBlockRequest>> SendToGC { get; set; }
+            = (accountManager, request) => accountManager.GC.Send(request, 730);
 
         public async Task ConnectAsync()
         {
@@ -504,6 +687,7 @@ namespace CSGOSkinAPI.Services
             _logger.LogInformation("[{SteamAccount}] Steam client disconnected. User initiated: {UserInitiated}", accountManager.Account.Username, callback.UserInitiated);
             accountManager.IsConnected = false;
             accountManager.IsLoggedIn = false;
+            MarkGCSessionLost(accountManager, rehello: false);
 
             if (!callback.UserInitiated && _isRunning)
             {
@@ -551,24 +735,86 @@ namespace CSGOSkinAPI.Services
             });
             accountManager.Client.Send(playGame);
 
-            _ = Task.Run(async () =>
-            {
-                // Wait for CS:GO connection to stabilize before sending Hello
-                _logger.LogDebug("[{SteamAccount}] Waiting 5 seconds for connection to stabilize...", accountManager.Account.Username);
-                await Task.Delay(5000);
+            // Ask the Game Coordinator for a session, and keep asking until it grants one.
+            _ = RunHelloLoopAsync(accountManager);
+        }
 
-                // Send Hello message to GC to establish session
-                _logger.LogDebug("[{SteamAccount}] Sending Hello message to Game Coordinator...", accountManager.Account.Username);
-                var helloMsg = new ClientGCMsgProtobuf<SteamKit2.GC.CSGO.Internal.CMsgClientHello>((uint)EGCBaseClientMsg.k_EMsgGCClientHello);
-                helloMsg.Body.version = 2000202; // Protocol version
-                accountManager.GC.Send(helloMsg, 730);
-            });
+        // Sends Hello until the GC welcomes this account. One Hello used to be sent, five seconds
+        // after logon, and if the GC was down or slow at that moment the account stayed logged on
+        // and useless until the process restarted - every lookup routed to it timing out.
+        //
+        // Stops when the session arrives, when the account logs off or disconnects, when the
+        // service stops, or when a newer loop has been started for the same account.
+        internal async Task RunHelloLoopAsync(SteamAccountManager accountManager)
+        {
+            var generation = accountManager.NextHelloGeneration();
+            bool Current() => accountManager.HelloGeneration == generation
+                && accountManager.IsConnected && accountManager.IsLoggedIn && !accountManager.HasGCSession;
+
+            for (var attempt = 0; ; attempt++)
+            {
+                await Task.Delay(HelloDelay(attempt));
+                if (!Current() || !_isRunning)
+                {
+                    return;
+                }
+
+                if (attempt == 3)
+                {
+                    // Once, when it has clearly not been a slow start. /health carries it from here.
+                    _logger.LogWarning(
+                        "[{SteamAccount}] Game Coordinator has not answered Hello after {Attempts} attempts; still trying",
+                        accountManager.Account.Username, attempt);
+                }
+                else
+                {
+                    _logger.LogDebug("[{SteamAccount}] Sending Hello to the Game Coordinator (attempt {Attempt})",
+                        accountManager.Account.Username, attempt + 1);
+                }
+
+                try
+                {
+                    SendHello(accountManager);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[{SteamAccount}] Failed to send Hello", accountManager.Account.Username);
+                }
+            }
+        }
+
+        // The GC has accepted this account's session (a Welcome, a HAVE_SESSION status, or simply
+        // an answer to a lookup).
+        internal void MarkGCSessionEstablished(SteamAccountManager accountManager)
+        {
+            if (accountManager.HasGCSession) return;
+            accountManager.HasGCSession = true;
+            accountManager.NextHelloGeneration(); // stop any Hello loop
+            _logger.LogInformation("[{SteamAccount}] Game Coordinator session established", accountManager.Account.Username);
+        }
+
+        // The session is gone: the GC said so, or the Steam connection under it went. With
+        // `rehello` (the GC dropped us while Steam is still up) start asking for it back.
+        internal void MarkGCSessionLost(SteamAccountManager accountManager, bool rehello)
+        {
+            var had = accountManager.HasGCSession;
+            accountManager.HasGCSession = false;
+            accountManager.NextHelloGeneration(); // stop any Hello loop; a new one starts below
+            if (had)
+            {
+                _logger.LogWarning("[{SteamAccount}] Game Coordinator session lost", accountManager.Account.Username);
+            }
+            if (rehello && _isRunning && accountManager.IsConnected && accountManager.IsLoggedIn)
+            {
+                _ = RunHelloLoopAsync(accountManager);
+            }
         }
 
         private void OnLoggedOff(SteamUser.LoggedOffCallback callback, SteamAccountManager accountManager)
         {
             _logger.LogInformation("[{SteamAccount}] Steam user logged off. Result: {LogoffResult}", accountManager.Account.Username, callback.Result);
             accountManager.IsLoggedIn = false;
+            MarkGCSessionLost(accountManager, rehello: false);
         }
 
         private void OnGCMessage(SteamGameCoordinator.MessageCallback callback, SteamAccountManager accountManager)
@@ -579,6 +825,8 @@ namespace CSGOSkinAPI.Services
             {
                 var response = new ClientGCMsgProtobuf<CMsgGCCStrike15_v2_Client2GCEconPreviewDataBlockResponse>(callback.Message);
                 var responseItemId = response.Body.iteminfo?.itemid ?? 0;
+                // Only a GC we have a session with answers lookups.
+                MarkGCSessionEstablished(accountManager);
 
                 if (_pendingRequests.ContainsKey(responseItemId))
                 {
@@ -606,15 +854,23 @@ namespace CSGOSkinAPI.Services
                 var response = new ClientGCMsgProtobuf<CMsgConnectionStatus>(callback.Message);
                 _logger.LogDebug("[{SteamAccount}] GC Connection Status:{GCConnectionStatus}, WaitSeconds:{GCWaitSeconds}", accountManager.Account.Username, response.Body.status, response.Body.wait_seconds);
 
-                if (response.Body.status != GCConnectionStatus.GCConnectionStatus_HAVE_SESSION)
+                if (response.Body.status == GCConnectionStatus.GCConnectionStatus_HAVE_SESSION)
                 {
+                    MarkGCSessionEstablished(accountManager);
+                }
+                else
+                {
+                    // The GC is going down, has dropped us, or has us in its logon queue. Lookups
+                    // go to other accounts until it takes us back.
                     _logger.LogWarning("[{SteamAccount}] Not properly connected to Game Coordinator!", accountManager.Account.Username);
+                    MarkGCSessionLost(accountManager, rehello: true);
                 }
             }
             else if (callback.EMsg == (uint)EGCBaseClientMsg.k_EMsgGCClientWelcome)
             {
                 var response = new ClientGCMsgProtobuf<CMsgClientWelcome>(callback.Message);
                 _logger.LogInformation("[{SteamAccount}] GC Welcome Received, version: {GCVersion}", accountManager.Account.Username, response.Body.version);
+                MarkGCSessionEstablished(accountManager);
             }
             else if (callback.EMsg == (uint)ECsgoGCMsg.k_EMsgGCCStrike15_v2_ClientLogonFatalError)
             {
@@ -639,4 +895,7 @@ namespace CSGOSkinAPI.Services
             }
         }
     }
+
+    // Every account that could have taken a lookup already has a full line of them waiting.
+    public sealed class GameCoordinatorBusyException() : Exception("The Game Coordinator queue is full");
 }

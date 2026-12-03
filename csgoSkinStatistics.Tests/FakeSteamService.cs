@@ -22,12 +22,23 @@ public sealed class FakeSteamService() : SteamService(loadAccounts: false)
     public void Reset()
     {
         Respond = (_, _, _, _) => null;
+        RespondAsync = null;
+        Status = default;
         Interlocked.Exchange(ref _calls, 0);
     }
 
-    public override Task<CEconItemPreviewDataBlock?> GetItemInfoAsync(ulong s, ulong a, ulong d, ulong m)
+    // Set to make the Game Coordinator leg behave like the real one for a test: wait, throw
+    // "busy", observe the caller's cancellation. When null, Respond answers at once.
+    public Func<ulong, CancellationToken, Task<CEconItemPreviewDataBlock?>>? RespondAsync { get; set; }
+
+    // What /health reads. No accounts by default, as before.
+    public (int Total, int Online, int Ready) Status { get; set; }
+    public override (int Total, int Online, int Ready) AccountStatus => Status;
+
+    public override Task<CEconItemPreviewDataBlock?> GetItemInfoAsync(ulong s, ulong a, ulong d, ulong m,
+        CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _calls);
-        return Task.FromResult(Respond(s, a, d, m));
+        return RespondAsync is { } respond ? respond(a, cancellationToken) : Task.FromResult(Respond(s, a, d, m));
     }
 }

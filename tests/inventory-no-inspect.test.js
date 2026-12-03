@@ -66,6 +66,7 @@ async function loadInventory(items) {
     const decals = require('../wwwroot/decals.js');
     global.rarityColorOf = decals.rarityColorOf;
     global.buildStickerChips = decals.buildStickerChips;
+    global.setSteamImage = decals.setSteamImage;
     global.buildSpecialChip = require('../wwwroot/special-chip.js').buildSpecialChip;
     global.enableTooltip = jest.fn();
     global.enableLongPressCopy = jest.fn();

@@ -2,7 +2,7 @@
  * Tests for decals.js - the rendering helpers shared by the inventory and item pages.
  */
 
-const { rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar } =
+const { rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage } =
   require('../wwwroot/decals.js');
 
 describe('rarityColorOf', () => {
@@ -38,6 +38,49 @@ describe('buildWearPill', () => {
   });
 });
 
+describe('Steam image sizing', () => {
+  const ECONOMY = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L';
+  // The catalog's older sticker art: a plain file, which answers 404 to a size suffix.
+  const PLAIN_FILE = 'https://cdn.steamstatic.com/apps/730/icons/econ/stickers/dreamhack/dh_gologo1.9cb84d29.png';
+
+  test('an economy image is asked for at the size of the box, scaled for dense screens', () => {
+    expect(steamImageAt(ECONOMY, 80, 60)).toBe(`${ECONOMY}/80fx60f`);
+    expect(steamImageAt(ECONOMY, 80, 60, 3)).toBe(`${ECONOMY}/240fx180f`);
+    expect(steamImageAt(ECONOMY, 46, 34, 1.5)).toBe(`${ECONOMY}/69fx51f`);
+  });
+
+  test('anything that is not a bare economy image URL is left exactly as it is', () => {
+    for (const url of [
+      PLAIN_FILE,
+      `${ECONOMY}/128fx96f`,                                   // already sized
+      'https://avatars.steamstatic.com/abcdef_medium.jpg',     // a profile avatar
+      'https://example.com/economy/image/abc',                 // not Steam's CDN
+      'w.png', '', null, undefined,
+    ]) {
+      expect(steamImageAt(url, 80, 60)).toBe(url);
+    }
+  });
+
+  test('setSteamImage offers 1x, 2x and 3x of the slot and falls back to 2x', () => {
+    const img = document.createElement('img');
+    setSteamImage(img, ECONOMY, 36, 36);
+
+    expect(img.getAttribute('srcset')).toBe(
+      `${ECONOMY}/36fx36f 1x, ${ECONOMY}/72fx72f 2x, ${ECONOMY}/108fx108f 3x`);
+    expect(img.src).toBe(`${ECONOMY}/72fx72f`);
+  });
+
+  test('setSteamImage clears a previous srcset when given an image it cannot size', () => {
+    const img = document.createElement('img');
+    setSteamImage(img, ECONOMY, 36, 36);
+    setSteamImage(img, PLAIN_FILE, 36, 36);
+
+    // A leftover srcset would win over src and keep showing the previous image.
+    expect(img.hasAttribute('srcset')).toBe(false);
+    expect(img.src).toBe(PLAIN_FILE);
+  });
+});
+
 describe('buildStickerChips', () => {
   test('renders a chip per sticker and keychain', () => {
     const frag = buildStickerChips(
@@ -56,6 +99,19 @@ describe('buildStickerChips', () => {
     expect(chip.classList.contains('placeholder')).toBe(true);
     expect(chip.textContent).toBe('?');
     expect(chip.getAttribute('aria-label')).toContain('Slab');
+  });
+
+  test('sticker art from the economy CDN is fetched chip-sized; plain files are used as they are', () => {
+    const economy = 'https://community.akamai.steamstatic.com/economy/image/STICKERHASH';
+    const plain = 'https://cdn.steamstatic.com/apps/730/icons/econ/stickers/x/y.abc.png';
+    const frag = buildStickerChips([{ name: 'New', image: economy }, { name: 'Old', image: plain }], []);
+    const [sized, asIs] = frag.querySelectorAll('img');
+
+    // ~75 KB each at full size, for a 28-36px chip.
+    expect(sized.src).toBe(`${economy}/72fx72f`);
+    expect(sized.getAttribute('srcset')).toContain(`${economy}/36fx36f 1x`);
+    expect(asIs.src).toBe(plain);
+    expect(asIs.hasAttribute('srcset')).toBe(false);
   });
 
   test('surfaces sticker scrape in the label', () => {

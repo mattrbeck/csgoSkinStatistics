@@ -1,0 +1,231 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
+using CSGOSkinAPI.Services;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
+using Xunit;
+
+namespace csgoSkinStatistics.Tests.Controllers;
+
+// The page and the files it loads, through the real pipeline and the real wwwroot.
+//
+// What is being held to: the page is never served from a cache without asking, and every file it
+// names is named by its contents - so a deploy can never leave a browser running old script
+// against the new API, and a returning visitor re-downloads nothing that has not changed.
+public class StaticAssetTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory = factory;
+
+    private const string Immutable = "public, max-age=31536000, immutable";
+
+    // file -> the ?v= the page names it with.
+    private static Dictionary<string, string> VersionedReferences(string html) =>
+        Regex.Matches(html, """(?:src|href)="([^":?#]+)\?v=([0-9a-f]{12})"(?=[\s/>])""")
+            .GroupBy(m => m.Groups[1].Value)
+            .ToDictionary(g => g.Key, g => g.First().Groups[2].Value);
+
+    [Fact]
+    public async Task Page_NamesEveryFileItLoadsByAHashOfItsContents()
+    {
+        var response = await _factory.CreateClient().GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        var html = await response.Content.ReadAsStringAsync();
+        var versions = VersionedReferences(html);
+
+        // Every script and stylesheet, and the icons too.
+        foreach (var file in new[]
+                 {
+                     "decals.js", "special-chip.js", "inventory-item.js", "inventory.js", "post.js",
+                     "styles.css", "inventory.css", "favicon.svg", "favicon-32.png", "apple-touch-icon.png",
+                 })
+        {
+            Assert.True(versions.ContainsKey(file), $"{file} should be referenced with ?v=<hash>");
+        }
+        // And no reference to one of them is left bare (the stylesheets are each named twice).
+        Assert.DoesNotMatch("""(?:src|href)="[a-z0-9.-]+\.(?:js|css)"[\s/>]""", html);
+
+        // What is not ours is left exactly as written.
+        Assert.Contains("href=\"https://fonts.googleapis.com/css2?family=Lato&display=swap\"", html);
+        Assert.Contains("href=\"/\"", html);
+        Assert.DoesNotContain("fonts.gstatic.com?v=", html);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/index.html")]
+    [InlineData("/inventory")] // the old second page's URL; the same page for a long time now
+    public async Task Page_IsTheSameDocumentAtEachOfItsUrls_AndIsAlwaysRevalidated(string path)
+    {
+        var client = _factory.CreateClient();
+        var canonical = await client.GetAsync("/");
+        var response = await client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(await canonical.Content.ReadAsStringAsync(), await response.Content.ReadAsStringAsync());
+        // no-cache: a browser may keep it, but must ask before using it - which is what makes a
+        // deploy visible on the very next page load.
+        Assert.True(response.Headers.CacheControl?.NoCache);
+        Assert.Null(response.Headers.CacheControl?.MaxAge);
+        Assert.NotNull(response.Headers.ETag);
+        Assert.Equal(canonical.Headers.ETag, response.Headers.ETag);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // a proxy that compresses on the way out may weaken the validator
+    public async Task Page_AnswersA304_WhenTheBrowserAlreadyHasThisVersion(bool weakened)
+    {
+        var client = _factory.CreateClient();
+        var etag = (await client.GetAsync("/")).Headers.ETag!;
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.IfNoneMatch.Add(new EntityTagHeaderValue(etag.Tag, isWeak: weakened));
+        var revalidated = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync());
+        Assert.True(revalidated.Headers.CacheControl?.NoCache);
+
+        var other = new HttpRequestMessage(HttpMethod.Get, "/");
+        other.Headers.IfNoneMatch.Add(new EntityTagHeaderValue("\"some-older-page\""));
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(other)).StatusCode);
+    }
+
+    [Fact]
+    public async Task File_AskedForUnderItsCurrentHash_NeverNeedsAskingForAgain()
+    {
+        var client = _factory.CreateClient();
+        var versions = VersionedReferences(await client.GetStringAsync("/"));
+
+        foreach (var (file, version) in versions)
+        {
+            var response = await client.GetAsync($"/{file}?v={version}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(Immutable, response.Headers.CacheControl?.ToString());
+        }
+    }
+
+    [Theory]
+    [InlineData("/inventory.js")]                    // an old page, from before files were hashed
+    [InlineData("/inventory.js?v=000000000000")]     // a tab opened before the last deploy
+    [InlineData("/inventory.js?v=")]
+    [InlineData("/float-ranges.json")]               // fetched by script under its bare name
+    public async Task File_AskedForAnyOtherWay_IsServedButMustBeRevalidated(string path)
+    {
+        var response = await _factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // Never the year: that would pin today's bytes under a name that does not describe them.
+        Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
+        Assert.NotNull(response.Headers.ETag);
+    }
+
+    [Fact]
+    public async Task MissingFile_IsStillA404()
+    {
+        var response = await _factory.CreateClient().GetAsync("/no-such-file.js?v=abc");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+}
+
+// The manifest on its own, over a directory the test owns, for the one thing the real wwwroot cannot
+// show: what happens when a file changes while the process is running.
+public sealed class StaticAssetManifestTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("static-assets-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private void Write(string name, string content) => File.WriteAllText(Path.Combine(_root, name), content);
+
+    private StaticAssetManifest Manifest() => new(new Environment(_root));
+
+    private sealed class Environment(string root) : IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = root;
+        public IFileProvider WebRootFileProvider { get; set; } = new PhysicalFileProvider(root);
+        public string ApplicationName { get; set; } = "tests";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = root;
+        public string EnvironmentName { get; set; } = "Test";
+    }
+
+    [Fact]
+    public void Version_IsAFunctionOfTheContents_AndFollowsAnEdit()
+    {
+        Write("a.js", "one");
+        Write("b.js", "one");
+        var manifest = Manifest();
+
+        var first = manifest.VersionOf("a.js");
+        Assert.Matches("^[0-9a-f]{12}$", first);
+        Assert.Equal(first, manifest.VersionOf("b.js"));   // same bytes, same name for them
+        Assert.Equal(first, manifest.VersionOf("/a.js"));  // a request path works as well
+
+        Write("a.js", "one, edited");
+        Assert.NotEqual(first, manifest.VersionOf("a.js"));
+        Assert.Equal(first, manifest.VersionOf("b.js"));
+
+        Assert.Null(manifest.VersionOf("missing.js"));
+        Assert.Null(manifest.VersionOf(""));
+    }
+
+    [Fact]
+    public void Page_IsRewrittenOnce_ThenAgainOnlyWhenSomethingItNamesChanges()
+    {
+        Write("app.js", "console.log(1)");
+        Write("index.html", """
+            <link rel="stylesheet" href="missing.css" />
+            <script src="app.js" defer></script>
+            <script src="https://example.com/lib.js"></script>
+            <a href="?q=abc">a search</a> <a href="/">home</a> <a href="#top">top</a>
+            """);
+        var manifest = Manifest();
+
+        var page = manifest.Page()!;
+        var html = System.Text.Encoding.UTF8.GetString(page.Body);
+        Assert.Contains($"src=\"app.js?v={manifest.VersionOf("app.js")}\"", html);
+        // Not ours, not there, or not a file at all: untouched.
+        Assert.Contains("href=\"missing.css\"", html);
+        Assert.Contains("src=\"https://example.com/lib.js\"", html);
+        Assert.Contains("href=\"?q=abc\"", html);
+        Assert.Contains("href=\"/\"", html);
+        Assert.Contains("href=\"#top\"", html);
+
+        // Unchanged files: the same rendered page, not a re-render.
+        Assert.Same(page, manifest.Page());
+
+        // A script changes; the page that names it must change with it, or a browser revalidating
+        // the page would be told 304 and keep pointing at the old script.
+        Write("app.js", "console.log(2); // edited");
+        var after = manifest.Page()!;
+        Assert.NotEqual(page.ETag, after.ETag);
+        Assert.Contains($"app.js?v={manifest.VersionOf("app.js")}", System.Text.Encoding.UTF8.GetString(after.Body));
+    }
+
+    [Fact]
+    public void CacheControl_IsAYearOnlyForTheHashThatIsCurrent()
+    {
+        Write("app.js", "console.log(1)");
+        var manifest = Manifest();
+        var current = manifest.VersionOf("app.js");
+
+        Assert.Equal(StaticAssetManifest.ImmutableCacheControl, manifest.CacheControlFor("/app.js", current));
+        Assert.Equal("no-cache", manifest.CacheControlFor("/app.js", null));
+        Assert.Equal("no-cache", manifest.CacheControlFor("/app.js", ""));
+        Assert.Equal("no-cache", manifest.CacheControlFor("/app.js", "000000000000"));
+
+        Write("app.js", "console.log(2); // edited");
+        Assert.Equal("no-cache", manifest.CacheControlFor("/app.js", current));
+    }
+
+    [Fact]
+    public void NoIndexHtml_NoPage()
+    {
+        Assert.Null(Manifest().Page());
+    }
+}

@@ -162,6 +162,7 @@ builder.Services.AddRateLimiter(options =>
             new { error = "Too many requests. Please slow down and try again shortly." }, cancellationToken);
     };
 });
+builder.Services.AddSingleton<StaticAssetManifest>();
 builder.Services.AddSingleton<SteamService>();
 builder.Services.AddSingleton<DatabaseService>();
 builder.Services.AddSingleton<ConstDataService>();
@@ -256,12 +257,10 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 }));
 
 app.UseResponseCompression();
-// /inventory now serves the unified single page (index.html); a #profile hash makes it open
-// straight into the inventory view. Kept as a rewrite so old /inventory links still work.
-app.UseRewriter(new RewriteOptions()
-    .AddRewrite("^inventory$", "index.html", skipRemainingRules: true));
-app.UseDefaultFiles(); // Must be before UseStaticFiles
-app.UseStaticFiles();
+// The page and its files, each under a URL that names its contents - see StaticAssetManifest for
+// what is cached for how long, and why. This also serves the old /inventory URL, which has been
+// the same single page (a #profile hash opens it straight into the inventory view) for some time.
+app.UseFingerprintedStaticFiles();
 
 // Every error the API returns is a status code plus a JSON `{ "error": "..." }` body - see
 // InvalidModelStateAsErrorAttribute in SkinController.cs. Two escape that: routing answers an
@@ -275,7 +274,7 @@ app.UseStaticFiles();
 // selection and nothing else.
 //
 // Deliberately narrow, because rewriting response bodies from middleware is easy to over-apply:
-//   - only /api paths, so the /inventory rewrite, wwwroot files and a missing static file are all
+//   - only /api paths, so the page, wwwroot files and a missing static file are all
 //     untouched and still answer exactly as before;
 //   - only 404 and 405, so no successful response is ever rewritten;
 //   - only when nothing has been written yet (no content type, no body, response not started), so
@@ -312,7 +311,8 @@ app.UseRateLimiter();
 app.MapControllers();
 
 // For an external monitor. 200 while Steam is answering inventory fetches and at least one bot
-// account is logged in; 503 with the reason otherwise, so a plain "is it 200" check catches the
+// account holds a Game Coordinator session - not merely a Steam logon, which stays up while the GC
+// is down and every lookup fails (`online` vs `ready` below); 503 with the reason otherwise, so a plain "is it 200" check catches the
 // two ways this site silently degrades. Outside the "api" rate-limit policy on purpose (a monitor
 // polling every minute must never be the thing that gets throttled), and apart from the memory
 // block it discloses nothing a viewer could not already infer from the inventory page.
@@ -334,7 +334,7 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam) =>
     static double Mb(long bytes) => Math.Round(bytes / 1048576.0, 1);
     var gc = GC.GetGCMemoryInfo();
     var inventory = egress.Status;
-    var (accounts, online) = steam.AccountStatus;
+    var (accounts, online, ready) = steam.AccountStatus;
     var now = DateTimeOffset.UtcNow;
     // 403 is Steam's answer for a private inventory, i.e. Steam working normally. Anything else
     // non-2xx in the last ten minutes - a 429, a 5xx, a transport failure (null) - is degraded.
@@ -342,7 +342,7 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam) =>
         && at > now.AddMinutes(-10)
         && inventory.LastFetchStatus is not (>= 200 and < 300) and not 403;
     var steamOk = inventory.PausedUntil == null && !recentFailure;
-    var gcOk = accounts == 0 || online > 0;
+    var gcOk = accounts == 0 || ready > 0;
     var ok = steamOk && gcOk;
     return Results.Json(new
     {
@@ -356,7 +356,7 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam) =>
             last_fetch_status = inventory.LastFetchStatus,
             waiting = inventory.Waiting,
         },
-        game_coordinator = new { ok = gcOk, accounts, online },
+        game_coordinator = new { ok = gcOk, accounts, online, ready },
         memory = new
         {
             working_set_mb = Mb(Environment.WorkingSet),

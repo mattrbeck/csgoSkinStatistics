@@ -8,6 +8,30 @@
 // The server resolves each decal to {name, image} (and, for charms, a `slab` flag and the
 // sealed sticker id), so these builders render straight from the item response.
 
+// Steam's economy-image CDN resizes on request: `<image url>/<w>fx<h>f` is that image fitted
+// inside a w x h box. Without a suffix it sends the full 512x384 render (~190 KB) for a slot
+// that is 64x48 on screen; an inventory of a few hundred cards is then tens of megabytes of
+// PNG. Only /economy/image/ URLs take a suffix - the catalog's older sticker art is plain
+// files on cdn.steamstatic.com, which 404 with one - so anything else is passed through.
+const STEAM_ECONOMY_IMAGE = /^https:\/\/[^/]+\.steamstatic\.com\/economy\/image\/[^/]+$/;
+
+function steamImageAt(url, width, height, scale = 1) {
+  if (!STEAM_ECONOMY_IMAGE.test(url || '')) return url;
+  return `${url}/${Math.round(width * scale)}fx${Math.round(height * scale)}f`;
+}
+
+// Point an <img> at a Steam image sized for a width x height (CSS px) slot, with 2x and 3x
+// candidates for dense screens. `src` is the 2x one, for the rare browser without srcset.
+function setSteamImage(img, url, width, height) {
+  if (!STEAM_ECONOMY_IMAGE.test(url || '')) {
+    img.removeAttribute('srcset');
+    img.src = url;
+    return;
+  }
+  img.srcset = [1, 2, 3].map(x => `${steamImageAt(url, width, height, x)} ${x}x`).join(', ');
+  img.src = steamImageAt(url, width, height, 2);
+}
+
 // The hover/focus tooltip on a chip or float bar is a CSS pseudo-element centered over the
 // element, so one near a screen edge would overflow. On hover/focus we measure where the
 // centered tooltip would land and set --tt-shift to nudge it back inside the viewport; the
@@ -146,7 +170,8 @@ function buildStickerChips(stickers, keychains) {
 
     if (s.image) {
       const img = document.createElement('img');
-      img.src = s.image;
+      // 36px is the larger of the two chip sizes (item page; inventory cards use 28px).
+      setSteamImage(img, s.image, 36, 36);
       img.alt = name;
       img.loading = 'lazy';
       // Fade only the thumbnail toward its scraped state - not the chip, or the tooltip
@@ -251,6 +276,6 @@ function buildWearPill(paintwearFloat) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, RARITY_COLORS,
-    DECAL_WEAR_ABBREVIATIONS
+    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage
   };
 }

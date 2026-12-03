@@ -51,8 +51,12 @@ namespace CSGOSkinAPI.Controllers
         // cache key; a gate is dropped once released and idle, so the dictionary stays bounded.
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> InventoryFetchGates = new();
 
-        // A cached inventory failure. Positive results are cached as the raw response byte[].
+        // A cached inventory failure.
         private sealed record NegativeInventory(int StatusCode, string Error);
+
+        // A cached inventory: the exact response bytes, and until when this server will go on
+        // serving them. `Stale` marks a last-good copy served because Steam refused a fresh one.
+        private sealed record CachedInventory(byte[] Body, DateTimeOffset ServedUntil, bool Stale);
 
         [HttpGet]
         public async Task<IActionResult> GetSkinData([FromQuery] string? url,
@@ -114,7 +118,18 @@ namespace CSGOSkinAPI.Controllers
                 return BadRequest(new { error = "Invalid inspect parameters" });
             }
 
-            var itemInfo = await steamService.GetItemInfoAsync(s, a, d, m);
+            // RequestAborted, so a lookup whose page has been closed or cancelled gives up its place
+            // in the Game Coordinator's one-a-second line instead of spending a send on nobody. A
+            // cancellation here surfaces as the framework's own 499; nothing is written or stored.
+            CEconItemPreviewDataBlock? itemInfo;
+            try
+            {
+                itemInfo = await steamService.GetItemInfoAsync(s, a, d, m, HttpContext.RequestAborted);
+            }
+            catch (GameCoordinatorBusyException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
+            }
             if (itemInfo == null)
             {
                 _logger.LogWarning("Steam GC returned no item for itemid {ItemId}", a);
@@ -141,6 +156,10 @@ namespace CSGOSkinAPI.Controllers
             // look for a stale copy. Zero until resolution succeeds; gateKey doubles as the cache
             // key for the same reason (it is assigned the moment the fetch path is entered).
             ulong resolvedId = 0;
+            // Nothing this action answers may be kept by a browser or a proxy unless it says so:
+            // a failure is true only for the moment, and a stale copy should be asked for again.
+            // The one exception - a fresh inventory - sets its own lifetime in ServeInventory.
+            Response.Headers.CacheControl = "no-store";
             try
             {
                 if (string.IsNullOrWhiteSpace(steamid))
@@ -177,7 +196,11 @@ namespace CSGOSkinAPI.Controllers
                 // Single-flight the fetch so K concurrent first-viewers don't all stampede Steam.
                 gate = InventoryFetchGates.GetOrAdd(cacheKey, _ => new SemaphoreSlim(1, 1));
                 gateKey = cacheKey;
-                await gate.WaitAsync();
+                // The two waits below - for another viewer's fetch of this same inventory, and for
+                // a turn at Steam - end if this viewer goes away. The fetch itself does not: by
+                // then the turn is spent, and its result is the next viewer's cache hit.
+                var aborted = HttpContext.RequestAborted;
+                await gate.WaitAsync(aborted);
                 acquired = true;
 
                 // Re-check now we hold the gate: a concurrent first-viewer may have just populated it.
@@ -202,7 +225,7 @@ namespace CSGOSkinAPI.Controllers
                 // The process-wide gate: one inventory fetch at a time, spaced apart, with a bounded
                 // queue. A null lease means the queue is full or the wait ran out; that is not
                 // negative-cached, because the next viewer may well find the queue drained.
-                var lease = await egress.TryAcquireAsync(EgressPriority.Interactive);
+                var lease = await egress.TryAcquireAsync(EgressPriority.Interactive, aborted);
                 if (lease == null)
                 {
                     return await StaleOrFailureAsync(steamId, cacheKey,
@@ -305,6 +328,9 @@ namespace CSGOSkinAPI.Controllers
                     truncated = inventory.Truncated,
                     success = 1,
                     steamid = steamId.ToString(),
+                    // Said once here rather than on every item's price.
+                    currency = PriceService.Currency,
+                    price_source = ItemResponse.PriceSource,
                     csgo_items = csgoItems
                 };
 
@@ -316,10 +342,11 @@ namespace CSGOSkinAPI.Controllers
                 // length so the MemoryCache's byte SizeLimit bounds total memory; expires after
                 // InventoryCacheTtl so idle entries free themselves.
                 var payload = JsonSerializer.SerializeToUtf8Bytes(result);
-                cache.Set(cacheKey, payload, new MemoryCacheEntryOptions
+                var fresh = new CachedInventory(payload, DateTimeOffset.UtcNow + InventoryCacheTtl, Stale: false);
+                cache.Set(cacheKey, fresh, new MemoryCacheEntryOptions
                 {
                     Size = payload.Length,
-                    AbsoluteExpirationRelativeToNow = InventoryCacheTtl,
+                    AbsoluteExpiration = fresh.ServedUntil,
                 });
 
                 // Keep this as the last good copy for when Steam next refuses. Best-effort: a
@@ -333,7 +360,13 @@ namespace CSGOSkinAPI.Controllers
                 {
                     _logger.LogWarning(ex, "Could not store the inventory snapshot for {SteamId}", steamId);
                 }
-                return File(payload, "application/json");
+                return ServeInventory(fresh);
+            }
+            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                // The viewer left while waiting. Not a Steam failure, so nothing is reported to the
+                // egress gate; the status is the conventional "client closed request", for the log.
+                return StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
             catch (TaskCanceledException)
             {
@@ -383,10 +416,30 @@ namespace CSGOSkinAPI.Controllers
         {
             if (cache.TryGetValue(cacheKey, out object? entry))
             {
-                if (entry is byte[] bytes) return File(bytes, "application/json");
+                if (entry is CachedInventory inventory) return ServeInventory(inventory);
                 if (entry is NegativeInventory neg) return StatusCode(neg.StatusCode, new { error = neg.Error });
             }
             return null;
+        }
+
+        // A fresh inventory may be kept by the browser that asked for it for exactly as long as this
+        // server would go on answering with the same bytes - so a reload, or coming back to a
+        // profile, costs no request at all, and no copy outlives the one here. `private`: the
+        // limit and the freshness are per viewer, and a shared cache has no business holding it.
+        // This replaced a sessionStorage copy in the page, which re-serialized the whole payload
+        // on the main thread and gave up at the storage quota - on exactly the large inventories
+        // that most needed it.
+        private FileContentResult ServeInventory(CachedInventory inventory)
+        {
+            if (!inventory.Stale)
+            {
+                var seconds = (long)Math.Floor((inventory.ServedUntil - DateTimeOffset.UtcNow).TotalSeconds);
+                if (seconds > 0)
+                {
+                    Response.Headers.CacheControl = $"private, max-age={seconds}";
+                }
+            }
+            return File(inventory.Body, "application/json");
         }
 
         // Caches an inventory failure briefly and returns it, so a reload storm during a throttle
@@ -421,7 +474,8 @@ namespace CSGOSkinAPI.Controllers
         // Serves the stored snapshot with `stale: true` and `fetched_at` added, so the page can say
         // how old it is, and caches those bytes briefly under the same key as a fresh copy would
         // use. Null when there is no snapshot. The stored bytes are the exact response of an
-        // earlier success, so the shape is guaranteed to be the one the page already handles.
+        // earlier success - possibly one from before a field was dropped or renamed, which is why
+        // the page keeps reading the older names (icon_url_large) alongside the current ones.
         private async Task<IActionResult?> TryServeStaleAsync(ulong steamId, string cacheKey)
         {
             var snapshot = await dbService.GetInventorySnapshotAsync(steamId);
@@ -435,14 +489,15 @@ namespace CSGOSkinAPI.Controllers
             node["stale"] = true;
             node["fetched_at"] = fetchedAt.ToString("o");
             var bytes = JsonSerializer.SerializeToUtf8Bytes(node);
-            cache.Set(cacheKey, bytes, new MemoryCacheEntryOptions
+            var stale = new CachedInventory(bytes, DateTimeOffset.UtcNow + StaleInventoryCacheTtl, Stale: true);
+            cache.Set(cacheKey, stale, new MemoryCacheEntryOptions
             {
                 Size = bytes.Length,
-                AbsoluteExpirationRelativeToNow = StaleInventoryCacheTtl,
+                AbsoluteExpiration = stale.ServedUntil,
             });
             _logger.LogInformation(
                 "Serving the stale inventory copy for {SteamId} fetched at {FetchedAt}", steamId, fetchedAt);
-            return File(bytes, "application/json");
+            return ServeInventory(stale);
         }
 
         // Nullable, and whitespace-rejecting, for the same reason as GetInventoryData above.

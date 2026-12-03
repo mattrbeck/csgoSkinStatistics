@@ -12,13 +12,15 @@ namespace CSGOSkinAPI.Services
     {
         // `itemInfo` is for a caller that has already looked the item up (the inventory projection
         // needs its PriceVersion before it gets here) and would otherwise pay for the lookup twice.
-        internal static object CreateResponse(CEconItemPreviewDataBlock item, ConstDataService constDataService, PriceService priceService, ulong s, ulong a, ulong d, ulong m, ItemInformation? itemInfo = null)
+        internal static object CreateResponse(CEconItemPreviewDataBlock item, ConstDataService constDataService, PriceService priceService, ulong s, ulong a, ulong d, ulong m, ItemInformation? itemInfo = null, bool includePrice = true)
         {
             itemInfo ??= constDataService.GetItemInformation(item);
 
             return new
             {
-                price = BuildPrice(priceService, itemInfo.MarketHashName, itemInfo.PriceVersion),
+                // Left out (null) when this is nested in an inventory item, which already carries
+                // the price one level up - see InventoryItemResponse.
+                price = includePrice ? BuildPrice(priceService, itemInfo.MarketHashName, itemInfo.PriceVersion) : null,
                 item.itemid,
                 item.defindex,
                 item.paintindex,
@@ -71,33 +73,54 @@ namespace CSGOSkinAPI.Services
         // `version` is the Doppler phase or gem when the caller knows it (see
         // ItemInformation.PriceVersion); with it the price is that phase's own, not the blend of
         // every phase sharing the name.
-        internal static object? BuildPrice(PriceService priceService, string marketHashName, string? version = null)
+        //
+        // `compact` leaves out `currency` and `source`, which are the same for every price we
+        // serve: /api/inventory states them once for the whole response rather than once per item.
+        internal static object? BuildPrice(PriceService priceService, string marketHashName,
+            string? version = null, bool compact = false)
         {
             var price = priceService.Resolve(marketHashName, version);
             if (price == null || price.ValueCents == null)
             {
                 return null;
             }
+            var basis = price.Basis switch
+            {
+                PriceBasis.Sale => "sale",
+                PriceBasis.Listing => "listing",
+                PriceBasis.StaleSale => "stale-sale",
+                PriceBasis.NearestWearSale => "nearest-wear-sale",
+                _ => "nearest-wear-listing",
+            };
+            if (compact)
+            {
+                return new
+                {
+                    value = price.ValueCents,
+                    basis,
+                    sale_volume = price.SaleVolume,
+                    window = price.SaleWindow,
+                    min = price.MinCents,
+                    suggested = price.SuggestedCents,
+                    approximate = price.Approximate,
+                };
+            }
             return new
             {
                 value = price.ValueCents,
-                basis = price.Basis switch
-                {
-                    PriceBasis.Sale => "sale",
-                    PriceBasis.Listing => "listing",
-                    PriceBasis.StaleSale => "stale-sale",
-                    PriceBasis.NearestWearSale => "nearest-wear-sale",
-                    _ => "nearest-wear-listing",
-                },
+                basis,
                 sale_volume = price.SaleVolume,
                 window = price.SaleWindow,
                 min = price.MinCents,
                 suggested = price.SuggestedCents,
                 currency = PriceService.Currency,
-                source = "skinport",
+                source = PriceSource,
                 approximate = price.Approximate,
             };
         }
+
+        // Where every price we serve comes from.
+        internal const string PriceSource = "skinport";
 
         internal static object MakeStickerDto(CEconItemPreviewDataBlock.Sticker s, ConstDataService constData)
         {

@@ -36,6 +36,7 @@ module.exports = [
         buildFloatBar: "readonly",
         buildWearPill: "readonly",
         rarityColorOf: "readonly",
+        setSteamImage: "readonly",
         enableTooltip: "readonly",
         enableLongPressCopy: "readonly"
       }
