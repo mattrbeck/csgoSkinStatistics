@@ -60,7 +60,7 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
     private static string InventoryUrl(ulong steamId) => $"/inventory/{steamId}/730/2";
 
     [Fact]
-    public async Task OversizeInventory_Is502InTheHouseShapeNotA500()
+    public async Task OversizeInventory_Is503InTheHouseShapeNotA500()
     {
         var steamId = NextSteamId();
         _factory.Http.RespondOversized(InventoryUrl(steamId), OverSteamCap, ValidInventoryJson());
@@ -69,7 +69,7 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         // The cap surfaces as an HttpRequestException, which the endpoint already treats as any
         // other failure to reach Steam - so no new error path, and no 500.
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
@@ -84,24 +84,24 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task OversizeProfileFeed_Is502InTheHouseShapeNotA500()
+    public async Task OversizeProfileFeed_Is503InTheHouseShapeNotA500()
     {
         var steamId = NextSteamId();
         _factory.Http.RespondOversized($"/profiles/{steamId}/", OverSteamCap, ValidProfileXml(steamId), "text/xml");
 
         var response = await _factory.CreateClient().GetAsync($"/api/profile?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task OversizeVanityResolveFeed_Is502InTheHouseShapeNotA500()
+    public async Task OversizeVanityResolveFeed_Is503InTheHouseShapeNotA500()
     {
         // The resolve happens before the inventory fetch, so an oversize XML feed here fails the
         // request at the resolve step - the same answer a private or missing profile gets.
@@ -112,7 +112,7 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API",
             (await ReadJson(response)).GetProperty("error").GetString());
         // The resolve never produced an id, so nothing went on to ask Steam for the inventory.
@@ -131,7 +131,7 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/profile?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
@@ -147,7 +147,7 @@ public class ResponseSizeLimitTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API",
             (await ReadJson(response)).GetProperty("error").GetString());
         Assert.Equal(0, _factory.Http.RequestsMatching(InventoryUrl(steamId)));

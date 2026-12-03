@@ -85,9 +85,9 @@ Every error, on every endpoint, is a status code and a JSON body of the form `{ 
 |403   |The inventory is private                                                            |
 |404   |Nothing by that name: an unknown custom URL, an account with no CS2 items, or an item the Game Coordinator did not return|
 |429   |Too many requests, from you or (for inventories) from this server to Steam          |
-|502   |Steam answered with an error, with something unreadable, or not at all              |
-|503   |This server is holding back from Steam for the moment; try again shortly            |
-|504   |Steam did not answer in time                                                        |
+|503   |Steam answered with an error, with something unreadable, too late or not at all, or this server is holding back from it for the moment; try again shortly|
 |500   |A bug here                                                                          |
+
+The upstream failures are 503 rather than 502 and 504 because a proxy in front of a server commonly replaces those two with an error page of its own, and the `error` text would not survive it.
 
 If you hit one that looks wrong, feel free to open an Issue on GitHub.

@@ -571,7 +571,7 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task OtherUpstreamFailure_Is502CarryingTheStatusAndIsCached()
+    public async Task OtherUpstreamFailure_Is503CarryingTheStatusAndIsCached()
     {
         var steamId = NextSteamId();
         _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.InternalServerError, "");
@@ -580,21 +580,21 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         var first = await client.GetAsync($"/api/inventory?steamid={steamId}");
         var second = await client.GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, first.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, first.StatusCode);
         Assert.Equal("Failed to fetch inventory: InternalServerError",
             (await ReadJson(second)).GetProperty("error").GetString());
         Assert.Equal(1, _factory.Http.RequestsMatching(InventoryUrl(steamId)));
     }
 
     [Fact]
-    public async Task EmptyBodyFromSteam_Is502()
+    public async Task EmptyBodyFromSteam_Is503()
     {
         var steamId = NextSteamId();
         _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.OK, "");
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Empty response from Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
@@ -625,7 +625,7 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task InventoryWithAssetsButNoDescriptions_Is502()
+    public async Task InventoryWithAssetsButNoDescriptions_Is503()
     {
         // Without descriptions there are no inspect links to build, so there is nothing to return.
         var steamId = NextSteamId();
@@ -634,13 +634,13 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Invalid inventory data or inventory is empty",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task ConnectionFailure_Is502AndIsNotNegativeCached()
+    public async Task ConnectionFailure_Is503AndIsNotNegativeCached()
     {
         // A transient blip must let the next request retry rather than being pinned as an error for
         // the negative-cache window.
@@ -651,27 +651,27 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         var first = await client.GetAsync($"/api/inventory?steamid={steamId}");
         var second = await client.GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, first.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, first.StatusCode);
         Assert.Equal("Failed to connect to Steam API", (await ReadJson(first)).GetProperty("error").GetString());
-        Assert.Equal(HttpStatusCode.BadGateway, second.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, second.StatusCode);
         Assert.Equal(2, _factory.Http.RequestsMatching(InventoryUrl(steamId)));
     }
 
     [Fact]
-    public async Task FetchTimeout_Is504()
+    public async Task FetchTimeout_Is503()
     {
         var steamId = NextSteamId();
         _factory.Http.Throw(InventoryUrl(steamId), () => new TaskCanceledException("timed out"));
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Request timed out while fetching inventory",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task UnparseableBodyFromSteam_Is502NotA500()
+    public async Task UnparseableBodyFromSteam_Is503NotA500()
     {
         // Steam sometimes answers 200 with an HTML error page. That must not escape as an unhandled
         // JsonException and become a 500.
@@ -680,7 +680,7 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Invalid response from Steam API", (await ReadJson(response)).GetProperty("error").GetString());
     }
 
@@ -813,29 +813,29 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task VanityResolveThatThrows_Is502NotA500()
+    public async Task VanityResolveThatThrows_Is503NotA500()
     {
         // The resolve step swallows transport failures itself, so a Steam outage during a vanity
-        // lookup is a 502 that says so - not a 500, and not the 404 of a vanity nobody owns.
+        // lookup is a 503 that says so - not a 500, and not the 404 of a vanity nobody owns.
         const string vanity = "vanity-throws";
         _factory.Http.Throw($"/id/{vanity}/", () => new HttpRequestException("connection reset"));
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to connect to Steam API",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
 
     [Fact]
-    public async Task VanityFeedFailure_Is502CarryingTheStatus()
+    public async Task VanityFeedFailure_Is503CarryingTheStatus()
     {
         const string vanity = "vanity-feed-down";
         _factory.Http.Respond($"/id/{vanity}/", HttpStatusCode.ServiceUnavailable, "");
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={vanity}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to fetch profile: ServiceUnavailable",
             (await ReadJson(response)).GetProperty("error").GetString());
     }

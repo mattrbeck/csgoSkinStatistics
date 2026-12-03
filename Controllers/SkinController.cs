@@ -49,6 +49,15 @@ namespace CSGOSkinAPI.Controllers
         private const string UnresolvedMessage = "Unable to resolve Steam ID or inventory";
         private const string ConnectFailedMessage = "Failed to connect to Steam API";
 
+        // The status for "Steam failed us": it answered with an error, with something unreadable,
+        // too late, or not at all. 502 and 504 are the precise names for those and are deliberately
+        // not used. A CDN or reverse proxy in front of an origin treats the origin's own 502 and
+        // 504 as its to report, and the common ones replace the response with their error page -
+        // which throws away the `error` text that is the whole of what the page shows a viewer.
+        // 503 is passed along as it is, body included, and is no less true: the service this
+        // endpoint depends on is unavailable, and trying again later is the right response.
+        private const int UpstreamFailureStatus = StatusCodes.Status503ServiceUnavailable;
+
         // Single-flight per resolved SteamId64: the first viewer of an uncached inventory does the
         // fetch while any concurrent viewers wait on this gate and then read the freshly-cached
         // result, instead of all K stampeding steamcommunity.com at once. Keyed by the "inv:{id}"
@@ -299,8 +308,8 @@ namespace CSGOSkinAPI.Controllers
                         steamId, (int)response.StatusCode, response.StatusCode);
                     // A 5xx or anything else unexpected from Steam is its problem, not this
                     // inventory's, so the last good copy is a better answer than the error - and
-                    // the error, when there is no copy, is a bad gateway rather than a bad request.
-                    return await StaleOrFailureAsync(steamId, cacheKey, StatusCodes.Status502BadGateway,
+                    // the error, when there is no copy, is Steam's failure rather than a bad request.
+                    return await StaleOrFailureAsync(steamId, cacheKey, UpstreamFailureStatus,
                         $"Failed to fetch inventory: {response.StatusCode}", NegativeInventoryCacheTtl);
                 }
 
@@ -309,7 +318,7 @@ namespace CSGOSkinAPI.Controllers
                 using var jsonContent = await response.Content.ReadAsStreamAsync();
                 if (jsonContent.Length == 0)
                 {
-                    return CacheInventoryFailure(cacheKey, StatusCodes.Status502BadGateway,
+                    return CacheInventoryFailure(cacheKey, UpstreamFailureStatus,
                         "Empty response from Steam API", NegativeInventoryCacheTtl);
                 }
 
@@ -323,9 +332,9 @@ namespace CSGOSkinAPI.Controllers
                     // Well-formed JSON we cannot show (a body that is not JSON at all is the
                     // JsonException below). With no assets in it, it is how Steam describes an
                     // account that owns no CS2 items: there is no inventory here, 404. With assets
-                    // but nothing describing them, Steam sent half a page: 502.
+                    // but nothing describing them, Steam sent half a page: an upstream failure.
                     return CacheInventoryFailure(cacheKey,
-                        empty ? StatusCodes.Status404NotFound : StatusCodes.Status502BadGateway,
+                        empty ? StatusCodes.Status404NotFound : UpstreamFailureStatus,
                         "Invalid inventory data or inventory is empty", NegativeInventoryCacheTtl);
                 }
 
@@ -397,7 +406,7 @@ namespace CSGOSkinAPI.Controllers
                 {
                     return staleAfterTimeout;
                 }
-                return StatusCode(StatusCodes.Status504GatewayTimeout,
+                return StatusCode(UpstreamFailureStatus,
                     new { error = "Request timed out while fetching inventory" });
             }
             catch (HttpRequestException ex)
@@ -408,12 +417,12 @@ namespace CSGOSkinAPI.Controllers
                 {
                     return staleAfterError;
                 }
-                return StatusCode(StatusCodes.Status502BadGateway, new { error = ConnectFailedMessage });
+                return StatusCode(UpstreamFailureStatus, new { error = ConnectFailedMessage });
             }
             catch (JsonException ex)
             {
                 _logger.LogWarning(ex, "JSON parsing error reading the Steam inventory response");
-                return StatusCode(StatusCodes.Status502BadGateway, new { error = "Invalid response from Steam API" });
+                return StatusCode(UpstreamFailureStatus, new { error = "Invalid response from Steam API" });
             }
             // Anything else bubbles to the global handler in Program.cs (generic 500). Note the
             // network-failure catches above intentionally don't negative-cache: a transient blip
@@ -570,10 +579,8 @@ namespace CSGOSkinAPI.Controllers
         }
 
         // The SteamId64 an input names, resolving a vanity through the profile feed when it is one.
-        // `Busy` is true only when that lookup was refused for load (see SteamProfileService) - the
-        // one case where a null id does not mean the input was unresolvable.
-        // The id an input names. `Failed` is the profile lookup that could not turn a vanity into
-        // one; both null means the input is not an id and could not be a vanity either.
+        // `Failed` is the profile lookup that could not turn a vanity into an id; both null means
+        // the input is not an id and could not be a vanity either.
         private async Task<(ulong? SteamId, ProfileLookup? Failed)> ResolveSteamIdAsync(string input)
         {
             var (steamId64, vanity) = SteamProfile.ParseSteamInput(input);
@@ -595,17 +602,18 @@ namespace CSGOSkinAPI.Controllers
         }
 
         // A profile lookup that did not find a profile, as a response. The status says whose
-        // failure it was: 404 when Steam answered and there is no such profile, 502 when Steam
-        // answered badly or not at all, 504 when it ran out of time, 503 when this server chose not
-        // to ask. The page reads the `error` text and never the number; the number is for whoever
-        // is watching the logs or calling the API, to whom "400" used to mean all of these.
+        // failure it was: 404 when Steam answered and there is no such profile, and 503 when Steam
+        // answered badly, too late or not at all (see UpstreamFailureStatus) or when this server
+        // chose not to ask. The page reads the `error` text and never the number; the number is
+        // for whoever is watching the logs or calling the API, to whom "400" used to mean all of
+        // these.
         private ObjectResult ProfileLookupFailure(ProfileLookup lookup) => lookup.Status switch
         {
-            ProfileLookupStatus.UpstreamError => StatusCode(StatusCodes.Status502BadGateway,
+            ProfileLookupStatus.UpstreamError => StatusCode(UpstreamFailureStatus,
                 new { error = $"Failed to fetch profile: {lookup.UpstreamStatus}" }),
-            ProfileLookupStatus.TimedOut => StatusCode(StatusCodes.Status504GatewayTimeout,
+            ProfileLookupStatus.TimedOut => StatusCode(UpstreamFailureStatus,
                 new { error = "Request timed out while fetching profile" }),
-            ProfileLookupStatus.Unreachable => StatusCode(StatusCodes.Status502BadGateway,
+            ProfileLookupStatus.Unreachable => StatusCode(UpstreamFailureStatus,
                 new { error = ConnectFailedMessage }),
             ProfileLookupStatus.Busy => StatusCode(StatusCodes.Status503ServiceUnavailable,
                 new { error = BusyMessage }),

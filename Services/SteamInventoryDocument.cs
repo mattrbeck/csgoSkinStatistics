@@ -116,7 +116,7 @@ namespace CSGOSkinAPI.Services
         // Deserializes a fetched body into an indexed document, or null when the body is not an
         // inventory we can use: Steam answers a private profile with a bare `null`, and a response
         // missing either array has nothing to stitch. Malformed JSON throws JsonException, which
-        // each caller already handles its own way (the endpoint turns it into a 502, the warmer
+        // each caller already handles its own way (the endpoint turns it into a 503, the warmer
         // lets its drain loop log it), so it is deliberately not swallowed here.
         //
         // Takes the body as UTF-8 bytes, not a string. A page can run to ~6 MB, and reading it with

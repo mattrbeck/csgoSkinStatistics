@@ -115,7 +115,7 @@ const WEAR_TIERS = [
 ];
 
 // Also read by inventory-item.js (a separate <script>).
-const WEAR_ABBREVIATIONS =Object.fromEntries(WEAR_TIERS.map(t => [t.name, t.abbr]));
+const WEAR_ABBREVIATIONS = Object.fromEntries(WEAR_TIERS.map(t => [t.name, t.abbr]));
 
 // Float bounds per wear condition: each tier runs from the previous tier's upper bound to its own.
 const WEAR_RANGES = Object.fromEntries(WEAR_TIERS.map((t, i) => [

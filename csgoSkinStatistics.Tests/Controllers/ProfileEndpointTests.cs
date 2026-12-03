@@ -148,14 +148,14 @@ public class ProfileEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
-    public async Task UpstreamFailure_Is502CarryingTheStatus()
+    public async Task UpstreamFailure_Is503CarryingTheStatus()
     {
         var steamId = NextSteamId();
         _factory.Http.Respond($"/profiles/{steamId}/", HttpStatusCode.ServiceUnavailable, "");
 
         var response = await _factory.CreateClient().GetAsync($"/api/profile?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Failed to fetch profile: ServiceUnavailable",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
