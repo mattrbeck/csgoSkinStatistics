@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -28,6 +29,13 @@ namespace CSGOSkinAPI.Services
     // Hashes are computed on first use and remembered per file by (length, last-modified), so a
     // running process picks up an edited file without a restart - which is what makes this
     // transparent in development - and production pays for seven small hashes once.
+    //
+    // A script or stylesheet is also *prepared* on first use (see PreparedAsset): its comments are
+    // taken out and it is compressed, once, as hard as it will go. Its bytes never change under a
+    // given URL, so the work that the response-compression middleware would do on every request,
+    // at the quick setting that makes sense for a response it sees once, is done a single time at
+    // the thorough one. Together the two cut what the page's seven files cost on the wire by
+    // about three fifths.
     public sealed partial class StaticAssetManifest(IWebHostEnvironment environment)
     {
         public const string ImmutableCacheControl = "public, max-age=31536000, immutable";
@@ -37,9 +45,66 @@ namespace CSGOSkinAPI.Services
         private readonly IFileProvider _files = environment.WebRootFileProvider;
         private readonly ConcurrentDictionary<string, (DateTimeOffset Modified, long Length, string Version)> _versions =
             new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, PreparedAsset> _assets = new(StringComparer.Ordinal);
+        // Comments are for whoever is reading the file, and in development that is the person
+        // with the browser's debugger open on it.
+        private readonly bool _keepComments = environment.IsDevelopment();
         private volatile RenderedPage? _page;
 
         public record RenderedPage(byte[] Body, string ETag);
+
+        // A script or stylesheet as it is sent: without its comments (see SourceComments), plain
+        // and in each encoding a browser may ask for. `Version` is the hash of what is sent.
+        public sealed record PreparedAsset(
+            DateTimeOffset Modified, long Length, string Version, string ContentType,
+            byte[] Plain, byte[] Gzip, byte[] Brotli);
+
+        // The prepared form of a .js or .css file under wwwroot; null for any other path.
+        public PreparedAsset? Asset(string path)
+        {
+            path = path.TrimStart('/');
+            var script = path.EndsWith(".js", StringComparison.Ordinal);
+            if (!script && !path.EndsWith(".css", StringComparison.Ordinal)) return null;
+            var file = _files.GetFileInfo(path);
+            if (!file.Exists || file.IsDirectory) return null;
+
+            if (_assets.TryGetValue(path, out var known)
+                && known.Modified == file.LastModified && known.Length == file.Length)
+            {
+                return known;
+            }
+
+            string source;
+            using (var reader = new StreamReader(file.CreateReadStream(), Encoding.UTF8))
+            {
+                source = reader.ReadToEnd();
+            }
+            if (!_keepComments)
+            {
+                source = script ? SourceComments.BlankJs(source) : SourceComments.BlankCss(source);
+            }
+
+            var plain = Encoding.UTF8.GetBytes(source);
+            var asset = new PreparedAsset(file.LastModified, file.Length,
+                // 48 bits: these only need to differ between successive versions of one file.
+                Convert.ToHexStringLower(SHA256.HashData(plain).AsSpan(0, 6)),
+                script ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8",
+                plain,
+                Compress(plain, stream => new GZipStream(stream, CompressionLevel.SmallestSize)),
+                Compress(plain, stream => new BrotliStream(stream, CompressionLevel.SmallestSize)));
+            _assets[path] = asset;
+            return asset;
+        }
+
+        private static byte[] Compress(byte[] plain, Func<Stream, Stream> encoder)
+        {
+            using var buffer = new MemoryStream();
+            using (var stream = encoder(buffer))
+            {
+                stream.Write(plain);
+            }
+            return buffer.ToArray();
+        }
 
         // `PreviewStart`/`PreviewLength` locate, in Body, the tags between the page's
         // <!--link-preview--> markers (-1 when it has none); `SiteUrl` is the og:url found there.
@@ -64,6 +129,8 @@ namespace CSGOSkinAPI.Services
         {
             path = path.TrimStart('/');
             if (path.Length == 0) return null;
+            // A script or stylesheet is named for what is sent, which is not the file as written.
+            if (Asset(path) is { } asset) return asset.Version;
             var file = _files.GetFileInfo(path);
             if (!file.Exists || file.IsDirectory) return null;
 
@@ -74,7 +141,6 @@ namespace CSGOSkinAPI.Services
             }
 
             using var stream = file.CreateReadStream();
-            // 48 bits: these only need to differ between successive versions of one file.
             var version = Convert.ToHexStringLower(SHA256.HashData(stream).AsSpan(0, 6));
             _versions[path] = (file.LastModified, file.Length, version);
             return version;
@@ -247,6 +313,50 @@ namespace CSGOSkinAPI.Services
                 if (HttpMethods.IsGet(request.Method))
                 {
                     await response.Body.WriteAsync(page.Body, context.RequestAborted);
+                }
+            });
+
+            // A script or stylesheet, from its prepared form: compressed already, so the
+            // response-compression middleware (which leaves an encoded response alone) has nothing
+            // to do. Brotli where the browser takes it - it is the smaller - then gzip, then plain.
+            app.Use(async (context, next) =>
+            {
+                var request = context.Request;
+                var isRead = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
+                if (!isRead || manifest.Asset(request.Path.Value ?? "") is not { } asset)
+                {
+                    await next();
+                    return;
+                }
+
+                var accepted = StringWithQualityHeaderValue.TryParseList(request.Headers.AcceptEncoding, out var encodings)
+                    ? encodings.Where(e => e.Quality is null or > 0).Select(e => e.Value.Value).ToList()
+                    : [];
+                bool Accepts(string encoding) => accepted.Contains(encoding, StringComparer.OrdinalIgnoreCase);
+                var (body, encoding) = Accepts("br") ? (asset.Brotli, "br")
+                    : Accepts("gzip") ? (asset.Gzip, "gzip")
+                    : (asset.Plain, null);
+
+                var response = context.Response;
+                response.Headers.CacheControl = manifest.CacheControlFor(request.Path, request.Query["v"]);
+                response.Headers.Vary = HeaderNames.AcceptEncoding;
+                // One per encoding: they are different bytes.
+                var etag = $"\"{asset.Version}{(encoding == null ? "" : "-" + encoding)}\"";
+                response.Headers.ETag = etag;
+                var current = new EntityTagHeaderValue(etag);
+                if (request.GetTypedHeaders().IfNoneMatch.Any(tag =>
+                        tag.Equals(EntityTagHeaderValue.Any) || tag.Compare(current, useStrongComparison: false)))
+                {
+                    response.StatusCode = StatusCodes.Status304NotModified;
+                    return;
+                }
+
+                response.ContentType = asset.ContentType;
+                if (encoding != null) response.Headers.ContentEncoding = encoding;
+                response.ContentLength = body.Length;
+                if (HttpMethods.IsGet(request.Method))
+                {
+                    await response.Body.WriteAsync(body, context.RequestAborted);
                 }
             });
 

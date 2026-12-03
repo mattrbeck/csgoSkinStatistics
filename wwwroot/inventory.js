@@ -167,7 +167,6 @@ function isKnifeOrGlove(defindex) {
 
 // "3 hours ago" / "2 days ago" for the stale-copy note; falls back to the raw stamp when it
 // does not parse, so a bad value is visible rather than silently blank.
-// eslint-disable-next-line no-unused-vars -- called from the inventory load path below
 function formatFetchedAt(iso) {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return iso || 'an unknown time';

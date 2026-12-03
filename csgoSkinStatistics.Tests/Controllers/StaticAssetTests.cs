@@ -1,9 +1,11 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using CSGOSkinAPI.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Xunit;
 
@@ -132,6 +134,149 @@ public class StaticAssetTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 }
 
+// A script or stylesheet as it is sent: without its comments, and compressed ahead of time.
+//
+// Its own host, because this is what the site does everywhere but on a developer's machine (the
+// factory's default environment is Development, where the files go out as written).
+public class PreparedAssetTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public PreparedAssetTests(ApiFactory factory)
+    {
+        _factory = factory;
+        _factory.Settings["environment"] = "Production";
+    }
+
+    private string Source(string file) =>
+        File.ReadAllText(Path.Combine(_factory.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath, file));
+
+    private async Task<HttpResponseMessage> Get(string path, string? acceptEncoding = null, string? ifNoneMatch = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (acceptEncoding != null) request.Headers.TryAddWithoutValidation("Accept-Encoding", acceptEncoding);
+        if (ifNoneMatch != null) request.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch);
+        return await _factory.CreateClient().SendAsync(request);
+    }
+
+    private static async Task<string> Text(HttpResponseMessage response)
+    {
+        await using var body = await response.Content.ReadAsStreamAsync();
+        Stream decoded = response.Content.Headers.ContentEncoding.SingleOrDefault() switch
+        {
+            "br" => new BrotliStream(body, CompressionMode.Decompress),
+            "gzip" => new GZipStream(body, CompressionMode.Decompress),
+            null => body,
+            var other => throw new InvalidOperationException("unexpected encoding " + other),
+        };
+        using var reader = new StreamReader(decoded);
+        return await reader.ReadToEndAsync();
+    }
+
+    [Fact]
+    public void ThisHost_IsNotADevelopersMachine()
+    {
+        Assert.Equal("Production", _factory.Services.GetRequiredService<IWebHostEnvironment>().EnvironmentName);
+    }
+
+    [Theory]
+    [InlineData("/inventory.js", "text/javascript")]
+    [InlineData("/styles.css", "text/css")]
+    public async Task File_IsSentWithoutTheCommentsThatBeginItsLines_AndWithEveryLineWhereItWas(string path, string type)
+    {
+        var source = Source(path.TrimStart('/'));
+        var response = await Get(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(type, response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("utf-8", response.Content.Headers.ContentType?.CharSet);
+        var sent = await Text(response);
+
+        Assert.Equal(source.Split('\n').Length, sent.Split('\n').Length);
+        Assert.True(sent.Length < source.Length * 0.85, $"{source.Length} -> {sent.Length}");
+        Assert.DoesNotContain(sent.Split('\n'), line => line.TrimStart().StartsWith("/*", StringComparison.Ordinal));
+        // And nothing else went: every line that was not a comment is there as it was written.
+        var kept = sent.Split('\n').Where(line => line.Length > 0).ToHashSet();
+        Assert.All(
+            source.Split('\n').Where(line => line.Length > 0 && char.IsLetter(line[0])),
+            line => Assert.Contains(line, kept));
+    }
+
+    [Theory]
+    [InlineData("br", "br")]
+    [InlineData("gzip, deflate", "gzip")]              // Chromium over plain http
+    [InlineData("gzip, deflate, br, zstd", "br")]      // and over https: the smaller one wins
+    [InlineData("br;q=0, gzip", "gzip")]
+    [InlineData("identity", null)]
+    [InlineData(null, null)]
+    public async Task File_IsSentInTheBestEncodingTheBrowserTakes_AlreadyCompressed(string? offered, string? expected)
+    {
+        var plain = await Text(await Get("/inventory.js"));
+        var response = await Get("/inventory.js", offered);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, response.Content.Headers.ContentEncoding.SingleOrDefault());
+        // A cache between here and the browser must keep the encodings apart.
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal(bytes.Length, response.Content.Headers.ContentLength);
+        if (expected != null) Assert.True(bytes.Length < plain.Length / 3, $"{plain.Length} -> {bytes.Length} as {expected}");
+        Assert.Equal(plain, await Text(response));
+    }
+
+    [Fact]
+    public async Task EachEncoding_HasItsOwnValidator_AndAnswersA304ToIt()
+    {
+        var brotli = await Get("/inventory.js", "br");
+        var gzip = await Get("/inventory.js", "gzip");
+        var plain = await Get("/inventory.js");
+        var tags = new[] { brotli, gzip, plain }.Select(r => r.Headers.ETag!.Tag).ToArray();
+        Assert.Equal(3, tags.Distinct().Count());
+
+        var revalidated = await Get("/inventory.js", "br", ifNoneMatch: tags[0]);
+        Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync());
+        Assert.Equal("no-cache", revalidated.Headers.CacheControl?.ToString());
+
+        // The gzip copy's validator says nothing about the Brotli one.
+        Assert.Equal(HttpStatusCode.OK, (await Get("/inventory.js", "br", ifNoneMatch: tags[1])).StatusCode);
+    }
+
+    [Fact]
+    public async Task ThePage_NamesAFileByAHashOfWhatIsSent_AndThatUrlIsKeptForAYear()
+    {
+        var html = await _factory.CreateClient().GetStringAsync("/");
+        var version = Regex.Match(html, """src="inventory\.js\?v=([0-9a-f]{12})"(?=[\s/>])""").Groups[1].Value;
+
+        var response = await Get($"/inventory.js?v={version}", "br");
+        Assert.Equal(StaticAssetManifest.ImmutableCacheControl, response.Headers.CacheControl?.ToString());
+        var sent = System.Text.Encoding.UTF8.GetBytes(await Text(response));
+        Assert.Equal(version, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(sent).AsSpan(0, 6)));
+    }
+
+    [Fact]
+    public async Task Head_SaysWhatAGetWouldSend_AndSendsNothing()
+    {
+        var get = await Get("/styles.css", "gzip");
+        var request = new HttpRequestMessage(HttpMethod.Head, "/styles.css");
+        request.Headers.TryAddWithoutValidation("Accept-Encoding", "gzip");
+        var head = await _factory.CreateClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, head.StatusCode);
+        Assert.Equal(get.Content.Headers.ContentLength, head.Content.Headers.ContentLength);
+        Assert.Equal("gzip", head.Content.Headers.ContentEncoding.Single());
+        Assert.Empty(await head.Content.ReadAsByteArrayAsync());
+    }
+
+    [Fact]
+    public async Task AFileThatIsNotScriptOrStyle_IsLeftToTheOrdinaryPath()
+    {
+        var response = await Get("/float-ranges.json", "br");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Source("float-ranges.json"), await Text(response));
+    }
+}
+
 // The manifest on its own, over a directory the test owns, for the one thing the real wwwroot cannot
 // show: what happens when a file changes while the process is running.
 public sealed class StaticAssetManifestTests : IDisposable
@@ -172,6 +317,35 @@ public sealed class StaticAssetManifestTests : IDisposable
 
         Assert.Null(manifest.VersionOf("missing.js"));
         Assert.Null(manifest.VersionOf(""));
+    }
+
+    [Fact]
+    public void AScript_IsNamedForWhatIsSent_SoRewordingACommentChangesNothingABrowserHolds()
+    {
+        Write("a.js", "// why\nrun();\n");
+        var manifest = Manifest();
+        var first = manifest.VersionOf("a.js");
+        Assert.Equal("\nrun();\n", System.Text.Encoding.UTF8.GetString(manifest.Asset("a.js")!.Plain));
+
+        Write("a.js", "// why, said at greater length\nrun();\n");
+        Assert.Equal(first, manifest.VersionOf("a.js"));
+
+        Write("a.js", "// why\nrun(); run();\n");
+        Assert.NotEqual(first, manifest.VersionOf("a.js"));
+
+        // Only scripts and stylesheets are prepared.
+        Write("data.json", "{}");
+        Assert.Null(manifest.Asset("data.json"));
+        Assert.Null(manifest.Asset("missing.js"));
+    }
+
+    [Fact]
+    public void OnADevelopersMachine_FilesGoOutAsTheyAreWritten()
+    {
+        Write("a.js", "// why\nrun();\n");
+        var manifest = new StaticAssetManifest(new Environment(_root) { EnvironmentName = "Development" });
+
+        Assert.Equal("// why\nrun();\n", System.Text.Encoding.UTF8.GetString(manifest.Asset("a.js")!.Plain));
     }
 
     [Fact]

@@ -6,17 +6,21 @@
 // what it shows. The budget test counts what loading the page costs - requests, bytes, DOM nodes -
 // and fails when a change makes it cost more, which is the regression no unit test notices.
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const espree = require('espree');
+const postcss = require('postcss');
 
 const FIXTURE_ID64 = '76561198000000001';
 
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 100_000; // 93,143 B: every script and stylesheet, as compressed on the wire
-const INVENTORY_BUDGET = 10_000;     // 8,514 B: /api/inventory for the 41 fixture items, compressed
-const IMAGE_REQUEST_BUDGET = 30;     // 25: thumbnails and decals on the first 1440x900 screen
+const SCRIPT_STYLE_BUDGET = 38_000;  // 34,666 B: every script and stylesheet, as sent (comments out, Brotli)
+const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
+const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 42;    // 37.5: elements per card, shadow tree included
-const PAGE_NODES_BUDGET = 230;       // 198: elements on the page outside the grid
+const PAGE_NODES_BUDGET = 230;       // 207: elements on the page outside the grid
 
 // A 1x1 transparent PNG, served in place of every Steam CDN image.
 const PIXEL = Buffer.from(
@@ -164,6 +168,65 @@ test.describe('loading an inventory', () => {
       `${nodes.page} nodes on the page, ${nodes.cards} in ${nodes.cardCount} cards` });
     expect(nodes.cards / nodes.cardCount, 'elements per card').toBeLessThan(NODES_PER_CARD_BUDGET);
     expect(nodes.page - nodes.cards, 'elements outside the grid').toBeLessThan(PAGE_NODES_BUDGET);
+  });
+});
+
+// The scripts and stylesheets are sent without the comments that begin their lines (see
+// Services/SourceComments.cs). The remover is a scanner, not a parser, and has to guess which `/`
+// opens a regular expression - so its work is checked here by parsers, on the real files, as the
+// server sends them: what the browser runs must be what is in the repository, token for token and
+// line for line, with nothing gone but comments.
+test.describe('what is served is the source, less its comments', () => {
+  const WWWROOT = path.join(__dirname, '..', 'wwwroot');
+
+  // Every token of a script with the line it is on. Comments are not tokens.
+  const scriptTokens = text => espree
+    .tokenize(text, { ecmaVersion: 'latest', loc: true })
+    .map(token => `${token.loc.start.line}: ${token.type} ${token.value}`);
+
+  // Every rule, at-rule and declaration of a stylesheet with the line it starts on.
+  const styleNodes = text => {
+    const nodes = [];
+    postcss.parse(text).walk(node => {
+      if (node.type === 'comment') return;
+      const what = node.type === 'decl' ? `${node.prop}: ${node.value}${node.important ? ' !important' : ''}`
+        : node.type === 'atrule' ? `@${node.name} ${node.params}`
+          : node.selector;
+      nodes.push(`${node.source.start.line}: ${node.type} ${what}`);
+    });
+    return nodes;
+  };
+
+  test('every script and stylesheet the page names', async ({ page, request }) => {
+    await page.goto('/');
+    const urls = await page.evaluate(() =>
+      [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
+        .map(element => element.src || element.href)
+        .filter(url => url.startsWith(location.origin)));
+    const files = [...new Set(urls)];
+    // decals, special-chip, inventory-item, inventory, post; styles, inventory.
+    expect(files.length).toBe(7);
+
+    let written = 0;
+    let sent = 0;
+    for (const url of files) {
+      const name = path.basename(new URL(url).pathname);
+      const source = fs.readFileSync(path.join(WWWROOT, name), 'utf8');
+      const response = await request.get(url, { headers: { 'Accept-Encoding': 'br' } });
+      expect(response.headers()['content-encoding'], `${name} is sent as Brotli when that is asked for`).toBe('br');
+      const served = await response.text();
+      written += source.length;
+      sent += served.length;
+
+      expect(served.split('\n').length, `${name}: every line is where it was`).toBe(source.split('\n').length);
+      expect(served.length, `${name}: comments are gone`).toBeLessThan(source.length * 0.85);
+      if (name.endsWith('.js')) {
+        expect(scriptTokens(served), `${name}: the same tokens on the same lines`).toEqual(scriptTokens(source));
+      } else {
+        expect(styleNodes(served), `${name}: the same rules on the same lines`).toEqual(styleNodes(source));
+      }
+    }
+    test.info().annotations.push({ type: 'measured', description: `${written} characters written, ${sent} sent` });
   });
 });
 
