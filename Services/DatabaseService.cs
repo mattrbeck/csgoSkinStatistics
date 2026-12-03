@@ -140,9 +140,22 @@ namespace CSGOSkinAPI.Services
                         tableName, "wrapped_sticker");
                 }
 
-                var createIndexCommand = @$"CREATE INDEX IF NOT EXISTS itemid on {tableName} (itemid)";
+                // The index name carries the table name because index names are unique per
+                // database, not per table. Both tables used to ask for an index called `itemid`:
+                // the first CREATE made it on `stickers`, and IF NOT EXISTS then turned the second
+                // into a silent no-op, so `keychains` had no index at all and every read, and every
+                // delete-before-rewrite, of an item's charms scanned the whole table.
+                var createIndexCommand = @$"CREATE INDEX IF NOT EXISTS {tableName}_itemid ON {tableName} (itemid)";
                 using var indexCommand = new SqliteCommand(createIndexCommand, connection);
                 await indexCommand.ExecuteNonQueryAsync();
+            }
+
+            // The shared-name index described above, left behind on `stickers` in databases created
+            // before the per-table names. stickers_itemid now covers the same column, so keeping it
+            // would only cost a second index write per sticker row.
+            using (var dropLegacyIndexCommand = new SqliteCommand("DROP INDEX IF EXISTS itemid", connection))
+            {
+                await dropLegacyIndexCommand.ExecuteNonQueryAsync();
             }
 
             // Log of background inventory warms (one row per owner steamid, refreshed on
@@ -177,6 +190,10 @@ namespace CSGOSkinAPI.Services
             // and Steam's inventory descriptions use). Persisted so a restart serves last-known
             // prices immediately while PriceService refreshes in the background. Unlike `searches`,
             // these are time-varying, hence the separate table and the shared updated_at stamp.
+            //
+            // In this table and in sale_prices, a name the feeds split by `version` (a Doppler's
+            // phases) has one extra row per phase, keyed "<market_hash_name>\t<version>" - see
+            // PriceService.VersionKey. The row under the bare name is the blend of them all.
             var createPricesTableCommand = @"
                 CREATE TABLE IF NOT EXISTS prices (
                     market_hash_name TEXT PRIMARY KEY NOT NULL,

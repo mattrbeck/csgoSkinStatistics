@@ -56,8 +56,16 @@ namespace CSGOSkinAPI.Services
         internal static string? GetProfileXmlUrl(string input)
         {
             var (steamId64, vanity) = ParseSteamInput(input);
+            return GetProfileXmlUrl(steamId64, vanity);
+        }
+
+        // The same choice for an input that has already been through ParseSteamInput. `vanity` is
+        // re-checked here rather than trusted, because this is the last stop before it becomes a
+        // path segment in an outbound URL.
+        internal static string? GetProfileXmlUrl(ulong? steamId64, string? vanity)
+        {
             if (steamId64 != null) return $"https://steamcommunity.com/profiles/{steamId64}/?xml=1";
-            if (vanity != null) return $"https://steamcommunity.com/id/{vanity}/?xml=1";
+            if (vanity != null && IsValidVanity(vanity)) return $"https://steamcommunity.com/id/{vanity}/?xml=1";
             return null;
         }
 

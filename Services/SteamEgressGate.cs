@@ -28,6 +28,24 @@ namespace CSGOSkinAPI.Services
         // Upper bound on any pause, including one Steam asks for via Retry-After: a bogus header
         // must not be able to take the site down for a day.
         public double MaxPauseSeconds { get; set; } = 1800.0;
+
+        // The profile XML feed (SteamProfileService) has a budget of its own rather than a place in
+        // the inventory queue: it is a ~2 KB read, and it sits in front of the inventory fetch for
+        // every vanity link, so it must not inherit that queue's seconds-apart spacing. Repeats are
+        // absorbed by a cache before they reach this; what is left is first sight of a profile.
+        //
+        // ProfileBurst is how many such lookups may go out back to back, and
+        // ProfileRequestsPerSecond the sustained rate once that is spent - process-wide, whoever
+        // asked. A lookup that cannot get a slot within ProfileMaxWaitSeconds is refused as "busy".
+        public int ProfileBurst { get; set; } = 10;
+        public double ProfileRequestsPerSecond { get; set; } = 2.0;
+        public double ProfileMaxWaitSeconds { get; set; } = 5.0;
+
+        // When the profile feed answers 429 without a Retry-After, how long to stop asking it.
+        // Shorter than the inventory pause: nobody has reported Steam banning for this feed the
+        // way it does for inventories, but a 429 is still an instruction to stop. Capped by
+        // MaxPauseSeconds like any other pause.
+        public double ProfilePauseOnRateLimitSeconds { get; set; } = 60.0;
     }
 
     public enum EgressPriority

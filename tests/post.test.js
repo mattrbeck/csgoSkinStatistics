@@ -1,8 +1,8 @@
 /**
- * Tests for post.js - exercises the real renderName exported by the module.
+ * Tests for post.js - exercises the real functions exported by the module.
  */
 
-const { renderName } = require('../wwwroot/post.js');
+const { renderName, renderPrice, submitSearch, __setControls } = require('../wwwroot/post.js');
 
 function makeNameEl() {
   const el = document.createElement('span');
@@ -86,5 +86,105 @@ describe('Inspect URL acceptance', () => {
     expect(isAcceptedInspect('not valid')).toBe(false);
     expect(isAcceptedInspect('GHIJKL')).toBe(false);
     expect(isAcceptedInspect('')).toBe(false);
+  });
+});
+
+describe('renderPrice (single-item card)', () => {
+  // The API has always returned a price with a looked-up item; the card simply never drew it.
+  // Formatting and the hover wording belong to inventory.js (they are its globals on the shared
+  // page), so they are sentinels here: this file owns only that the card asks and shows the answer.
+  beforeEach(() => {
+    global.formatPriceCents = jest.fn(cents => `FMT:${cents}`);
+    global.describePriceBasis = jest.fn(price => `BASIS:${price.basis}`);
+  });
+
+  const makePriceEl = () => document.createElement('span');
+
+  test('shows the value and explains its basis on hover', () => {
+    const el = makePriceEl();
+    renderPrice(el, { value: 4288, basis: 'sale' });
+    expect(el.textContent).toBe('FMT:4288');
+    expect(el.title).toBe('BASIS:sale');
+  });
+
+  test('marks an approximate value with a leading "~"', () => {
+    const el = makePriceEl();
+    renderPrice(el, { value: 4288, basis: 'nearest-wear-listing', approximate: true });
+    expect(el.textContent).toBe('~FMT:4288');
+  });
+
+  test('a zero price is still a price', () => {
+    const el = makePriceEl();
+    renderPrice(el, { value: 0, basis: 'sale' });
+    expect(el.textContent).toBe('FMT:0');
+  });
+
+  test.each([
+    ['no price object', null],
+    ['undefined', undefined],
+    ['a price with no value', { basis: 'sale' }]
+  ])('%s leaves the tag empty', (_label, price) => {
+    const el = makePriceEl();
+    renderPrice(el, price);
+    expect(el.textContent).toBe('');
+    expect(el.hasAttribute('title')).toBe(false);
+    expect(global.formatPriceCents).not.toHaveBeenCalled();
+  });
+
+  test('an unpriced item clears a price left by the card it replaced', () => {
+    const el = makePriceEl();
+    renderPrice(el, { value: 4288, basis: 'sale' });
+    renderPrice(el, null);
+    expect(el.textContent).toBe('');
+    expect(el.hasAttribute('title')).toBe(false);
+  });
+
+  test('a card template without a price slot is tolerated', () => {
+    expect(() => renderPrice(null, { value: 1 })).not.toThrow();
+  });
+});
+
+describe('submitSearch with input that is neither an item nor a profile', () => {
+  let textbox;
+
+  beforeEach(() => {
+    textbox = document.createElement('input');
+    textbox.reportValidity = jest.fn();
+    document.body.appendChild(textbox);
+    __setControls({ textbox, button: document.createElement('button') });
+    document.body.className = 'pre-search';
+    delete window.SkinInventory;
+    delete window.__pendingSearch;
+  });
+
+  test('leaves what was typed in the box so it can be corrected', () => {
+    // This used to replace the input with the error message, throwing away a half-pasted link.
+    textbox.value = 'steam://run/730//+csgo_econ_action_preview S123A';
+    submitSearch(textbox.value);
+    expect(textbox.value).toBe('steam://run/730//+csgo_econ_action_preview S123A');
+  });
+
+  test('reports the problem through the field\'s own validity', () => {
+    textbox.value = 'not a link!';
+    submitSearch(textbox.value);
+    expect(textbox.validationMessage).toBe('Not a valid inspect link or Steam profile');
+    expect(textbox.validity.customError).toBe(true);
+    expect(textbox.reportValidity).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not start a search or leave the landing layout', () => {
+    submitSearch('not a link!');
+    expect(window.__pendingSearch).toBeUndefined();
+    expect(document.body.classList.contains('pre-search')).toBe(true);
+  });
+
+  test('a later valid search clears the rejection', () => {
+    submitSearch('not a link!');
+    expect(textbox.validity.customError).toBe(true);
+
+    submitSearch('76561198000000001', true); // fromHistory: no pushState
+    expect(textbox.validity.customError).toBe(false);
+    expect(textbox.validationMessage).toBe('');
+    expect(window.__pendingSearch).toBe('76561198000000001');
   });
 });

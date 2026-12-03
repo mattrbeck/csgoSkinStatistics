@@ -46,7 +46,7 @@ builder.Services.AddHttpClient("steam")
     //
     // This is the *inventory* number, and only the inventory fetch should be paying it. The profile
     // XML and vanity-resolve calls are ~2 KB and share this client, so they tighten it to 1 MB on
-    // their own copy - see SkinController.CreateProfileFeedClient, which is free to do that because
+    // their own copy - see SteamProfileService.FetchAsync, which is free to do that because
     // CreateClient returns a fresh HttpClient per call.
     .ConfigureHttpClient(client =>
     {
@@ -170,6 +170,9 @@ builder.Services.AddSingleton<ConstDataService>();
 builder.Services.Configure<SteamEgressOptions>(builder.Configuration.GetSection(SteamEgressOptions.SectionName));
 builder.Services.Configure<InventorySnapshotOptions>(builder.Configuration.GetSection(InventorySnapshotOptions.SectionName));
 builder.Services.AddSingleton<SteamEgressGate>();
+// Every read of Steam's profile XML feed - the vanity resolve and /api/profile - cached, shared
+// between the two, and held to one process-wide budget (its knobs are in the SteamEgress section).
+builder.Services.AddSingleton<SteamProfileService>();
 // Registered once and exposed both as itself (controllers enqueue into it) and as the
 // hosted service that drains the queue.
 builder.Services.AddSingleton<InventoryWarmService>();

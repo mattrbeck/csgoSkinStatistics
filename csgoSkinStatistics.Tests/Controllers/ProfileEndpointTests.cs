@@ -174,4 +174,106 @@ public class ProfileEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.Equal("Unable to resolve Steam profile",
             (await ReadJson(response)).GetProperty("error").GetString());
     }
+
+    // --- the shared lookup -------------------------------------------------------------
+
+    [Fact]
+    public async Task ARepeatRequest_IsAnsweredWithoutAskingSteamAgain()
+    {
+        // Every /api/profile used to be an outbound fetch, with only the per-client limiter - 20 a
+        // second from one address - between a caller and Steam.
+        var steamId = NextSteamId();
+        _factory.Http.RespondXml($"/profiles/{steamId}/", ProfileXml(steamId, customUrl: null));
+        var client = _factory.CreateClient();
+
+        var first = await client.GetStringAsync($"/api/profile?steamid={steamId}");
+        var second = await client.GetStringAsync($"/api/profile?steamid={steamId}");
+
+        Assert.Equal(first, second);
+        Assert.Equal(1, _factory.Http.RequestsMatching($"/profiles/{steamId}/"));
+    }
+
+    [Fact]
+    public async Task AVanityLink_CostsOneFeedReadAcrossInventoryAndProfile()
+    {
+        // The shape of every shared link: ?q=<vanity> makes the page ask /api/inventory (which has
+        // to resolve the vanity) and /api/profile (which wants the same document) at once. That
+        // was two reads of one feed per page load, even with the inventory itself cached.
+        var steamId = NextSteamId();
+        const string vanity = "shared-link";
+        _factory.Http.RespondXml($"/id/{vanity}/", ProfileXml(steamId, vanity));
+        _factory.Http.Respond($"steamcommunity.com/inventory/{steamId}/730/2", HttpStatusCode.OK,
+            EgressFixtures.OneItemInventory());
+        var client = _factory.CreateClient();
+
+        var responses = await Task.WhenAll(
+            client.GetAsync($"/api/inventory?steamid={vanity}"),
+            client.GetAsync($"/api/profile?steamid={vanity}"));
+        // And the id form the page canonicalises from afterwards is the same cached document.
+        var byId = await client.GetAsync($"/api/profile?steamid={steamId}");
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Equal(HttpStatusCode.OK, byId.StatusCode);
+        Assert.Equal(1, _factory.Http.RequestsMatching($"/id/{vanity}/"));
+        Assert.Equal(0, _factory.Http.RequestsMatching($"/profiles/{steamId}/"));
+    }
+
+    [Fact]
+    public async Task AVanityNobodyOwns_IsOnlyLookedUpOnce()
+    {
+        const string vanity = "nobody-home";
+        _factory.Http.RespondXml($"/id/{vanity}/",
+            "<response><error><![CDATA[The specified profile could not be found.]]></error></response>");
+        var client = _factory.CreateClient();
+
+        var profile = await client.GetAsync($"/api/profile?steamid={vanity}");
+        var inventory = await client.GetAsync($"/api/inventory?steamid={vanity}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, profile.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, inventory.StatusCode);
+        Assert.Equal(1, _factory.Http.RequestsMatching($"/id/{vanity}/"));
+    }
+}
+
+// What a viewer gets once the outbound budget for profile lookups is spent. Its own class, because
+// the budget belongs to the host and one factory serves a class: a host built with a single token
+// would starve every other test above.
+public sealed class ProfileBudgetEndpointTests : IDisposable
+{
+    private readonly ApiFactory _factory = new()
+    {
+        Settings =
+        {
+            ["SteamEgress:ProfileBurst"] = "1",
+            ["SteamEgress:ProfileRequestsPerSecond"] = "0.01",
+            ["SteamEgress:ProfileMaxWaitSeconds"] = "0.05",
+        },
+    };
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public async Task OnceTheBudgetIsSpent_BothEndpointsSayTryAgainRatherThanBlamingTheInput()
+    {
+        const string spent = "spends-the-token";
+        _factory.Http.RespondXml($"/id/{spent}/", $"<profile><steamID64>76561198100900001</steamID64></profile>");
+        _factory.Http.RespondXml("/id/second-name/", "<profile><steamID64>76561198100900002</steamID64></profile>");
+        var client = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/profile?steamid={spent}")).StatusCode);
+
+        var profile = await client.GetAsync("/api/profile?steamid=second-name");
+        var inventory = await client.GetAsync("/api/inventory?steamid=second-name");
+
+        // 503, not the 400 "unable to resolve": the name may be perfectly good, we just did not ask.
+        foreach (var response in new[] { profile, inventory })
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("Steam lookups are busy right now. Please try again in a few seconds.",
+                body.RootElement.GetProperty("error").GetString());
+        }
+        Assert.Equal(0, _factory.Http.RequestsMatching("/id/second-name/"));
+        // The profile already looked up is still served: the budget bounds fetches, not answers.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/profile?steamid={spent}")).StatusCode);
+    }
 }

@@ -241,6 +241,47 @@ public class SteamInventoryDocumentTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void DescribedAssets_KeepEveryAssetSteamDescribed_WithANullLinkWhereThereIsNone()
+    {
+        // The endpoint's walk. A case or a capsule has no inspect action, but it is still an item
+        // with a name and a price; only an asset with no description at all has nothing to show.
+        var document = Parse(new SteamInventoryResponse
+        {
+            total = 6,
+            success = 1,
+            assets =
+            [
+                Asset("1", "keep", "i"),
+                Asset("2", "noactions", "i"),
+                Asset("3", "emptyactions", "i"),
+                Asset("4", "decoyonly", "i"),
+                Asset("5", "nulllink", "i"),
+                Asset("6", "gone", "i"),
+            ],
+            descriptions =
+            [
+                Description("keep", "i", DecoyActionLink, CertTemplate),
+                new() { classid = "noactions", instanceid = "i", name = "Chroma 3 Case", actions = null },
+                new() { classid = "emptyactions", instanceid = "i", actions = [] },
+                Description("decoyonly", "i", DecoyActionLink),
+                Description("nulllink", "i", [null]),
+            ],
+            asset_properties = [CertProperty("1", "00CAFE")],
+        });
+
+        var walked = document.DescribedAssets(OwnerId).ToList();
+
+        Assert.Equal(["1", "2", "3", "4", "5"], walked.Select(x => x.Asset.assetid));
+        Assert.Equal("steam://run/730//+csgo_econ_action_preview 00CAFE", walked[0].InspectLink);
+        Assert.All(walked.Skip(1), x => Assert.Null(x.InspectLink));
+        // Each still carries its own description, which is where the name and the price key live.
+        Assert.Equal("Chroma 3 Case", walked[1].Description.name);
+
+        // And the warmer's view of the same page is exactly the subset that has a link.
+        Assert.Equal(["1"], document.InspectableAssets(OwnerId).Select(x => x.Asset.assetid));
+    }
+
+    [Fact]
     public void InspectableAssets_AssetWithNoPropertiesEntry_LeavesThePlaceholderIntact()
     {
         // Nothing to substitute must leave %propid:6% alone rather than splice in an empty string:

@@ -8,6 +8,13 @@ namespace CSGOSkinAPI.Services
     internal readonly record struct InspectableAsset(
         SteamAsset Asset, SteamDescription Description, string InspectLink);
 
+    // Any copy Steam described, inspectable or not. InspectLink is null for the items that have no
+    // inspect action at all - cases, capsules, keys, passes, sealed graffiti - which are still items
+    // the owner holds, still have a name, an icon and a market price, and so still belong in what
+    // /api/inventory reports. Only the decode is unavailable for them.
+    internal readonly record struct DescribedAsset(
+        SteamAsset Asset, SteamDescription Description, string? InspectLink);
+
     // A fetched CS2 inventory page, indexed for O(1) per-asset lookups.
     //
     // The Steam Community inventory response is split across three parallel arrays that have to be
@@ -142,36 +149,50 @@ namespace CSGOSkinAPI.Services
                 ? description
                 : null;
 
-        // Walks the assets that can actually be inspected, pairing each with its description and
-        // the inspect link built for that specific copy.
+        // Walks every asset Steam described, pairing each with its description and - where the
+        // description offers one - the inspect link built for that specific copy.
         //
-        // An asset is skipped when it has no description on this page, when that description
-        // carries no actions, or when none of its actions is an inspect action - Steam sends other
-        // actions (a market listing link, for one) and the inspect one is not necessarily first.
+        // The link is null when the description carries no actions, or when none of its actions is
+        // an inspect action: Steam sends other actions (a market listing link, for one) and the
+        // inspect one is not necessarily first. An asset with no description on this page is the
+        // only thing skipped, because there is nothing to say about it - no name, no icon.
         //
         // Exactly one dictionary lookup per asset, so the walk is O(assets) rather than
         // O(assets x descriptions).
-        internal IEnumerable<InspectableAsset> InspectableAssets(string ownerSteamId)
+        internal IEnumerable<DescribedAsset> DescribedAssets(string ownerSteamId)
         {
             foreach (var asset in Assets)
             {
-                if (!_descriptionByClassInstance.TryGetValue((asset.classid, asset.instanceid), out var description)
-                    || description.actions == null)
+                if (!_descriptionByClassInstance.TryGetValue((asset.classid, asset.instanceid), out var description))
                 {
                     continue;
                 }
 
-                var inspectAction = description.actions.FirstOrDefault(a =>
+                var inspectAction = description.actions?.FirstOrDefault(a =>
                     a.link?.Contains("csgo_econ_action_preview") == true);
                 if (inspectAction?.link == null)
                 {
+                    yield return new DescribedAsset(asset, description, null);
                     continue;
                 }
 
                 _propertiesByAsset.TryGetValue(asset.assetid, out var assetProps);
                 var inspectLink = InspectLink.BuildInspectLink(
                     inspectAction.link, assetProps, ownerSteamId, asset.assetid);
-                yield return new InspectableAsset(asset, description, inspectLink);
+                yield return new DescribedAsset(asset, description, inspectLink);
+            }
+        }
+
+        // The subset of DescribedAssets that can actually be inspected - what the warmer wants,
+        // since it exists only to decode and persist what an inspect link carries.
+        internal IEnumerable<InspectableAsset> InspectableAssets(string ownerSteamId)
+        {
+            foreach (var (asset, description, inspectLink) in DescribedAssets(ownerSteamId))
+            {
+                if (inspectLink != null)
+                {
+                    yield return new InspectableAsset(asset, description, inspectLink);
+                }
             }
         }
     }

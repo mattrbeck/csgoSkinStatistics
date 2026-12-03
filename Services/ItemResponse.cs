@@ -10,13 +10,15 @@ namespace CSGOSkinAPI.Services
     // lookups (decal names/images, Skinport prices) that fill it out.
     internal static class ItemResponse
     {
-        internal static object CreateResponse(CEconItemPreviewDataBlock item, ConstDataService constDataService, PriceService priceService, ulong s, ulong a, ulong d, ulong m)
+        // `itemInfo` is for a caller that has already looked the item up (the inventory projection
+        // needs its PriceVersion before it gets here) and would otherwise pay for the lookup twice.
+        internal static object CreateResponse(CEconItemPreviewDataBlock item, ConstDataService constDataService, PriceService priceService, ulong s, ulong a, ulong d, ulong m, ItemInformation? itemInfo = null)
         {
-            var itemInfo = constDataService.GetItemInformation(item);
+            itemInfo ??= constDataService.GetItemInformation(item);
 
             return new
             {
-                price = BuildPrice(priceService, itemInfo.MarketHashName),
+                price = BuildPrice(priceService, itemInfo.MarketHashName, itemInfo.PriceVersion),
                 item.itemid,
                 item.defindex,
                 item.paintindex,
@@ -65,9 +67,13 @@ namespace CSGOSkinAPI.Services
         // Doppler phase, or an adjacent wear) - the client prefixes a "~" then. `min` and
         // `suggested` carry the live-listing detail when the item is listed at all. Cents keep the
         // value exact; the client formats it.
-        internal static object? BuildPrice(PriceService priceService, string marketHashName)
+        //
+        // `version` is the Doppler phase or gem when the caller knows it (see
+        // ItemInformation.PriceVersion); with it the price is that phase's own, not the blend of
+        // every phase sharing the name.
+        internal static object? BuildPrice(PriceService priceService, string marketHashName, string? version = null)
         {
-            var price = priceService.Resolve(marketHashName);
+            var price = priceService.Resolve(marketHashName, version);
             if (price == null || price.ValueCents == null)
             {
                 return null;

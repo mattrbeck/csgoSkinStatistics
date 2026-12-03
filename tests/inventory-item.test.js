@@ -76,10 +76,19 @@ const TEMPLATE_HTML = (
 const PAINTWEAR_FT = 1047540363;
 const FLOAT_FT = '0.2345678061246872';
 
-/** Build a card the way inventory.js's createItemElement does, and connect it. */
+// The hex (certificate) form, so it carries no S...A... ids for the Steam deep link to fall back on.
+const INSPECT_LINK = 'steam://run/730//+csgo_econ_action_preview 00AB12';
+
+/**
+ * Build a card the way inventory.js's createItemElement does, and connect it.
+ *
+ * Every card gets an inspect link unless the test says otherwise, because that is what the server
+ * sends for anything that can be analysed; an item without one is a different kind of card (see
+ * "items Steam gives no inspect link" below) and has to be asked for with `inspect_link: null`.
+ */
 function makeCard(item = {}, index = 0) {
   const el = document.createElement('inventory-item');
-  el.setItemData(item, index);
+  el.setItemData({ inspect_link: INSPECT_LINK, ...item }, index);
   document.body.appendChild(el);
   return el;
 }
@@ -360,8 +369,10 @@ describe('links and image', () => {
     expect(global.enableLongPressCopy).toHaveBeenCalledWith(field(el, 'inspect-link'));
   });
 
-  test('an item with no inspect link gets an inert href', () => {
-    expect(field(makeCard({ name: 'X' }), 'inspect-link').getAttribute('href')).toBe('#');
+  test('an item with no inspect link gets an inert, hidden inspect button', () => {
+    const link = field(makeCard({ name: 'X', inspect_link: null }), 'inspect-link');
+    expect(link.getAttribute('href')).toBe('#');
+    expect(link.style.display).toBe('none');
   });
 
   test('the Steam deep link uses the resolved owner and the assetid', () => {
@@ -822,5 +833,37 @@ describe('failed analysis', () => {
     const el = makeCard({ name: 'X' });
     el.updateWithDetails({ weapon: 'AK-47', skin: 'Redline', paintindex: 44 }, 'steam://inspect/1');
     expect(field(el, 'inspect-link').getAttribute('href')).toBe('steam://inspect/1');
+  });
+});
+
+describe('items Steam gives no inspect link', () => {
+  // Cases, capsules, keys: nothing to decode, so nothing to wait for.
+  const crate = { name: 'Kilowatt Case', rarity: 'Base Grade', wear: null, inspect_link: null };
+
+  test('are shown finished rather than loading', () => {
+    const el = makeCard(crate);
+    expect(el.classList.contains('loading')).toBe(false);
+    expect(el.classList.contains('loaded')).toBe(true);
+  });
+
+  test('drop the float line and the pattern seed but keep the rarity', () => {
+    const el = makeCard(crate);
+    expect(field(el, 'float-line').style.display).toBe('none');
+    expect(field(el, 'pattern').style.display).toBe('none');
+    expect(field(el, 'pattern-line').querySelector('.detail-label').style.display).toBe('none');
+    expect(field(el, 'pattern-line').style.display).toBe('');
+    expect(field(el, 'rarity').textContent).toBe('Base Grade');
+  });
+
+  test('with no rarity either, the whole detail line goes', () => {
+    const el = makeCard({ name: 'Mystery', inspect_link: null });
+    expect(field(el, 'pattern-line').style.display).toBe('none');
+  });
+
+  test('an analysable item keeps its rows and its inspect button', () => {
+    const el = makeCard({ name: 'AK-47 | Redline', rarity: 'Classified' });
+    expect(field(el, 'float-line').style.display).toBe('');
+    expect(field(el, 'pattern').style.display).toBe('');
+    expect(field(el, 'inspect-link').style.display).toBe('');
   });
 });

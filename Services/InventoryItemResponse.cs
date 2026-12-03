@@ -1,7 +1,7 @@
 namespace CSGOSkinAPI.Services
 {
-    // The per-item JSON of the /api/inventory response: one object per inspectable copy in a fetched
-    // inventory page.
+    // The per-item JSON of the /api/inventory response: one object per copy Steam described in a
+    // fetched inventory page, whether or not that copy can be inspected.
     //
     // This is the projection half of that endpoint, split out from the controller action, which was
     // doing four unrelated jobs in one method - single-flight gating, the Steam fetch, this
@@ -11,7 +11,7 @@ namespace CSGOSkinAPI.Services
     // separable, and why it sits beside ItemResponse, where the /api projection already lives.
     //
     // SteamInventoryDocument stops at the bytes: it fetches, parses, indexes the two per-asset side
-    // tables and walks the assets that carry an inspect link. What it deliberately leaves to its two
+    // tables and walks the assets Steam described. What it deliberately leaves to its two
     // callers - the DTO per asset, the batched item-cache read - is exactly what this type is. The
     // warmer, its other caller, does none of it.
     //
@@ -32,14 +32,19 @@ namespace CSGOSkinAPI.Services
             // a cache lookup (everything that didn't decode locally from a cert) so they can be
             // fetched in one batch instead of one connection per asset.
             //
+            // An asset with no inspect link (a case, a capsule, a key) has nothing to parse or look
+            // up, but it is still an item with a name and a price, so it is kept and ships with a
+            // null inspect_link. Dropping these used to leave a third of a typical inventory out of
+            // the list and out of its total value.
+            //
             // Parsed here, not in the shared walk, because these links are logged under the caller's
             // own inspect-link category; the warmer logs its own parse failures under its own.
-            var prepared = new List<(SteamAsset asset, SteamDescription description, string inspectLink,
+            var prepared = new List<(SteamAsset asset, SteamDescription description, string? inspectLink,
                 (ulong s, ulong a, ulong d, ulong m, CEconItemPreviewDataBlock? directItem)? parsed)>();
             var idsToLookUp = new List<ulong>();
-            foreach (var (asset, description, inspectLink) in inventory.InspectableAssets(ownerSteamId))
+            foreach (var (asset, description, inspectLink) in inventory.DescribedAssets(ownerSteamId))
             {
-                var parsed = InspectLink.ParseInspectUrl(inspectLink, inspectLogger);
+                var parsed = inspectLink == null ? null : InspectLink.ParseInspectUrl(inspectLink, inspectLogger);
                 if (parsed.HasValue && parsed.Value.directItem == null)
                 {
                     idsToLookUp.Add(parsed.Value.a);
@@ -59,9 +64,10 @@ namespace CSGOSkinAPI.Services
             return csgoItems;
         }
 
-        // One inspectable copy, as the browser reads it. The field names here ARE the contract (see
+        // One copy, as the browser reads it. The field names here ARE the contract (see
         // ItemResponse), which is why the tests assert on the serialized JSON rather than on a type.
-        private static object BuildItem(SteamAsset asset, SteamDescription description, string inspectLink,
+        // A null inspect_link is how the browser knows there is nothing further to analyse.
+        private static object BuildItem(SteamAsset asset, SteamDescription description, string? inspectLink,
             (ulong s, ulong a, ulong d, ulong m, CEconItemPreviewDataBlock? directItem)? parsed,
             Dictionary<ulong, CEconItemPreviewDataBlock> cachedItems,
             ConstDataService constDataService, PriceService priceService)
@@ -75,16 +81,19 @@ namespace CSGOSkinAPI.Services
             // Attach decoded data: a cert decodes locally, otherwise fall back to the batched
             // cache hit (absent if we've never seen this itemid).
             object? existingItemData = null;
+            // Steam's market_hash_name is one name for every phase of a Doppler; only the decoded
+            // item says which phase this copy is. Null when there is nothing decoded to ask.
+            string? priceVersion = null;
             if (parsed.HasValue)
             {
                 var (s, a, d, m, directItem) = parsed.Value;
-                if (directItem != null)
+                var decoded = directItem ?? cachedItems.GetValueOrDefault(a);
+                if (decoded != null)
                 {
-                    existingItemData = ItemResponse.CreateResponse(directItem, constDataService, priceService, s, a, d, m);
-                }
-                else if (cachedItems.TryGetValue(a, out var existingItem))
-                {
-                    existingItemData = ItemResponse.CreateResponse(existingItem, constDataService, priceService, s, a, d, m);
+                    var itemInfo = constDataService.GetItemInformation(decoded);
+                    priceVersion = itemInfo.PriceVersion;
+                    existingItemData = ItemResponse.CreateResponse(
+                        decoded, constDataService, priceService, s, a, d, m, itemInfo);
                 }
             }
 
@@ -94,8 +103,9 @@ namespace CSGOSkinAPI.Services
                 market_name = description.market_name,
                 // Base price keyed on Steam's own market_hash_name (authoritative,
                 // language-independent), so every item is priced even when it has no
-                // decoded existing_data yet.
-                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? ""),
+                // decoded existing_data yet. The decoded phase, when there is one, narrows it to
+                // that phase's own price.
+                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? "", priceVersion),
                 type = description.type,
                 inspect_link = inspectLink,
                 wear = wearTag?.localized_tag_name,

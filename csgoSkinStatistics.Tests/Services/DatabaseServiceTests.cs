@@ -84,6 +84,85 @@ public class DatabaseServiceTests : IDisposable
         Assert.Contains("keychains", tables);
     }
 
+    private async Task<List<(string Name, string Table)>> IndexesAsync()
+    {
+        using var connection = new SqliteConnection($"Data Source={_testDbPath};");
+        await connection.OpenAsync();
+        using var command = new SqliteCommand(
+            "SELECT name, tbl_name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'", connection);
+        using var reader = await command.ExecuteReaderAsync();
+        var indexes = new List<(string, string)>();
+        while (await reader.ReadAsync())
+        {
+            indexes.Add((reader.GetString(0), reader.GetString(1)));
+        }
+        return indexes;
+    }
+
+    [Fact]
+    public async Task InitializeDatabaseAsync_IndexesBothExtrasTablesByItemId()
+    {
+        // Index names are database-wide in SQLite, not per table. Both tables used to ask for an
+        // index called `itemid`, so the second CREATE INDEX IF NOT EXISTS found the name taken and
+        // did nothing: keychains had no index at all, and every charm lookup scanned the table.
+        await _databaseService.InitializeDatabaseAsync();
+
+        var indexes = await IndexesAsync();
+
+        Assert.Contains(("stickers_itemid", "stickers"), indexes);
+        Assert.Contains(("keychains_itemid", "keychains"), indexes);
+    }
+
+    [Fact]
+    public async Task InitializeDatabaseAsync_KeychainLookupsUseTheIndex()
+    {
+        // The plan is the thing that matters: an index that exists but is not chosen is no better
+        // than none.
+        await _databaseService.InitializeDatabaseAsync();
+
+        using var connection = new SqliteConnection($"Data Source={_testDbPath};");
+        await connection.OpenAsync();
+        foreach (var table in new[] { "stickers", "keychains" })
+        {
+            using var command = new SqliteCommand(
+                $"EXPLAIN QUERY PLAN SELECT * FROM {table} WHERE itemid = 1", connection);
+            using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            var detail = reader.GetString(3);
+            Assert.Contains($"USING INDEX {table}_itemid", detail);
+        }
+    }
+
+    [Fact]
+    public async Task InitializeDatabaseAsync_ReplacesTheLegacySharedIndexOnAnExistingDatabase()
+    {
+        // What production looks like before this runs: the tables exist and the one `itemid` index
+        // sits on stickers. Starting up has to add both per-table indexes and retire the old one,
+        // which would otherwise be a second copy of stickers_itemid to maintain on every write.
+        await _databaseService.InitializeDatabaseAsync();
+        using (var connection = new SqliteConnection($"Data Source={_testDbPath};"))
+        {
+            await connection.OpenAsync();
+            foreach (var sql in new[]
+            {
+                "DROP INDEX stickers_itemid",
+                "DROP INDEX keychains_itemid",
+                "CREATE INDEX itemid ON stickers (itemid)",
+            })
+            {
+                using var command = new SqliteCommand(sql, connection);
+                await command.ExecuteNonQueryAsync();
+            }
+        }
+
+        await _databaseService.InitializeDatabaseAsync();
+
+        var indexes = await IndexesAsync();
+        Assert.Contains(("stickers_itemid", "stickers"), indexes);
+        Assert.Contains(("keychains_itemid", "keychains"), indexes);
+        Assert.DoesNotContain(indexes, i => i.Name == "itemid");
+    }
+
     [Fact]
     public async Task InitializeDatabaseAsync_IsIdempotent()
     {

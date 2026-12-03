@@ -166,6 +166,43 @@ public class ConstDataServiceTests
         Assert.Equal("Karambit", result.Type);
         Assert.Equal("Doppler", result.Name);
         Assert.Equal("Phase 1", result.Special);
+        // The same label is what the price feeds call this phase, so it doubles as the price key.
+        Assert.Equal("Phase 1", result.PriceVersion);
+    }
+
+    [Fact]
+    public void GetItemInformation_OnlyADopplersLabelIsAPriceVersion()
+    {
+        // Other special labels - a fade percentage, a kimono tier, a blue-gem rank - describe the
+        // pattern, but the feeds do not split their prices by them. Passing one along as a version
+        // would look up a key that never exists and fall through to an approximate price.
+        using var catalogs = CatalogDirectory.Create(new ConstData
+        {
+            Items = new Dictionary<string, string> { { "42", "Karambit" }, { "5030", "Sport Gloves" } },
+            Skins = new Dictionary<string, string> { { "415", "Doppler" }, { "44", "Fire Serpent" }, { "10033", "Crimson Kimono" } },
+            Doppler = new Dictionary<string, string> { { "415", "Ruby" } },
+            Kimonos = new Dictionary<string, string> { { "7", "Tier 1" } },
+        });
+        var service = catalogs.Build();
+
+        var plain = service.GetItemInformation(new CEconItemPreviewDataBlock { defindex = 42, paintindex = 44 });
+        var kimono = service.GetItemInformation(new CEconItemPreviewDataBlock { defindex = 5030, paintindex = 10033, paintseed = 7 });
+        // A Doppler paint kit the phase map does not know: no label, so no version either.
+        var unmapped = CatalogDirectory.Create(new ConstData
+        {
+            Items = new Dictionary<string, string> { { "42", "Karambit" } },
+            Skins = new Dictionary<string, string> { { "999", "Doppler" } },
+            Doppler = new Dictionary<string, string> { { "415", "Ruby" } },
+        });
+        using (unmapped)
+        {
+            Assert.Equal("", unmapped.Build().GetItemInformation(
+                new CEconItemPreviewDataBlock { defindex = 42, paintindex = 999 }).PriceVersion);
+        }
+
+        Assert.Equal("", plain.PriceVersion);
+        Assert.Equal("Tier 1", kimono.Special);
+        Assert.Equal("", kimono.PriceVersion);
     }
 
     [Fact]

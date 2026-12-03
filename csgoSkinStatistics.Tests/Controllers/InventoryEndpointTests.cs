@@ -101,8 +101,21 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
                 market_hash_name = "AWP | Asiimov (Field-Tested)",
                 actions = [new() { name = "Inspect in Game...", link = OwnerTemplate }],
             },
-            // No actions at all (a case, a graffiti, ...) - never inspectable, so it is dropped.
-            new() { classid = "C3", instanceid = "I3", name = "Chroma 3 Case" },
+            // No actions at all (a case, a graffiti, ...) - never inspectable, but still an item the
+            // owner holds, so it ships with a null inspect link and a price.
+            new()
+            {
+                classid = "C3",
+                instanceid = "I3",
+                name = "Chroma 3 Case",
+                market_hash_name = "Chroma 3 Case",
+                type = "Base Grade Container",
+                tags =
+                [
+                    new() { category = "Rarity", localized_tag_name = "Base Grade" },
+                    new() { category = "Type", localized_tag_name = "Container" },
+                ],
+            },
             // Same classid as the first description, different instanceid. Steam does this routinely
             // - a name tag, applied stickers or differing description text all mint a new instanceid
             // under the same class - so the description index has to be keyed on the pair.
@@ -163,11 +176,10 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(1, json.GetProperty("success").GetInt32());
         Assert.Equal(steamId.ToString(), json.GetProperty("steamid").GetString());
 
-        // Three of the five assets are inspectable; the description-less one and the action-less one
-        // are dropped rather than shipped without a link.
+        // Four of the five assets come back, in Steam's order. Only the one with no description
+        // at all is dropped: there is no name or icon to show for it.
         var items = json.GetProperty("csgo_items").EnumerateArray().ToArray();
-        Assert.Equal(3, items.Length);
-        Assert.DoesNotContain(items, i => i.GetProperty("assetid").GetString() is "1003" or "1004");
+        Assert.Equal(["1001", "222", "1003", "1005"], items.Select(i => i.GetProperty("assetid").GetString()));
 
         var cert = items[0];
         Assert.Equal("1001", cert.GetProperty("assetid").GetString());
@@ -229,7 +241,21 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         // Same classid as `cert`, different instanceid - a different copy of the same skin. Keyed on
         // classid alone this asset would inherit the C1/I1 description and come back renamed,
         // retagged, and priced as the StatTrak variant, for part of a real user's inventory.
-        var sameClass = items[2];
+        // The case has no inspect action, so there is no link, nothing decoded and nothing to
+        // analyse - a null inspect_link is how the page knows that. It is still named, tagged and
+        // priced, which is what puts it in the grid and in the inventory's total value.
+        var crate = items[2];
+        Assert.Equal("1003", crate.GetProperty("assetid").GetString());
+        Assert.Equal("Chroma 3 Case", crate.GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, crate.GetProperty("inspect_link").ValueKind);
+        Assert.Equal(JsonValueKind.Null, crate.GetProperty("existing_data").ValueKind);
+        Assert.Equal(JsonValueKind.Null, crate.GetProperty("wear").ValueKind);
+        Assert.Equal("Base Grade", crate.GetProperty("rarity").GetString());
+        Assert.Equal("Container", crate.GetProperty("item_type").GetString());
+        Assert.Equal(250, crate.GetProperty("price").GetProperty("value").GetInt32());
+        Assert.False(crate.GetProperty("price").GetProperty("approximate").GetBoolean());
+
+        var sameClass = items[3];
         Assert.Equal("1005", sameClass.GetProperty("assetid").GetString());
         Assert.Equal("C1", sameClass.GetProperty("classid").GetString());
         Assert.Equal("I2", sameClass.GetProperty("instanceid").GetString());
@@ -309,9 +335,20 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var json = await ReadJson(await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}"));
 
-        // The first two have no inspect link to build, so they are dropped.
+        // The first two have no inspect link to build, so they ship without one rather than being
+        // dropped - and without a market_hash_name there is no price to give them either.
         var items = json.GetProperty("csgo_items").EnumerateArray().ToArray();
-        var item = Assert.Single(items);
+        Assert.Equal(["2001", "2002", "2003"], items.Select(i => i.GetProperty("assetid").GetString()));
+        foreach (var linkless in items[..2])
+        {
+            Assert.Equal(JsonValueKind.Null, linkless.GetProperty("inspect_link").ValueKind);
+            Assert.Equal(JsonValueKind.Null, linkless.GetProperty("existing_data").ValueKind);
+            Assert.Equal(JsonValueKind.Null, linkless.GetProperty("price").ValueKind);
+        }
+        Assert.Equal("Null Link", items[0].GetProperty("name").GetString());
+        Assert.Equal("Not An Inspect Link", items[1].GetProperty("name").GetString());
+
+        var item = items[2];
         Assert.Equal("2003", item.GetProperty("assetid").GetString());
         Assert.Equal("Unfilled Certificate", item.GetProperty("name").GetString());
         // The placeholder is left intact rather than spliced with an empty string, so the link
@@ -320,6 +357,82 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(JsonValueKind.Null, item.GetProperty("existing_data").ValueKind);
         Assert.Equal(JsonValueKind.Null, item.GetProperty("stattrak_kills").ValueKind);
         Assert.Equal(JsonValueKind.Null, item.GetProperty("wear").ValueKind);
+    }
+
+    [Fact]
+    public async Task Dopplers_ArePricedByTheirDecodedPhase_AndByTheBlendUntilThen()
+    {
+        // Steam gives all three knives one description and one market_hash_name; the phase lives
+        // only in the paint index of the decoded item. Pricing every copy off the name alone made a
+        // Ruby and a Phase 1 the same number - and, on the listings feed, whichever of the two rows
+        // arrived last.
+        var steamId = NextSteamId();
+        static CEconItemPreviewDataBlock Karambit(ulong itemId, uint paintIndex) => new()
+        {
+            itemid = itemId,
+            defindex = 507,
+            paintindex = paintIndex,
+            paintseed = 1,
+            paintwear = BitConverter.SingleToUInt32Bits(0.01f), // Factory New
+            rarity = 6,
+            quality = 3,
+        };
+        var inventory = new SteamInventoryResponse
+        {
+            total = 3,
+            success = 1,
+            assets =
+            [
+                new() { assetid = "3001", classid = "K", instanceid = "cert" },
+                new() { assetid = "3002", classid = "K", instanceid = "cert" },
+                new() { assetid = "3003", classid = "K", instanceid = "owner" },
+            ],
+            descriptions =
+            [
+                new()
+                {
+                    classid = "K",
+                    instanceid = "cert",
+                    name = "★ Karambit | Doppler",
+                    market_hash_name = "★ Karambit | Doppler (Factory New)",
+                    actions = [new() { link = CertTemplate }],
+                },
+                // Same knife behind a classic link we have never looked up: nothing decoded yet.
+                new()
+                {
+                    classid = "K",
+                    instanceid = "owner",
+                    name = "★ Karambit | Doppler",
+                    market_hash_name = "★ Karambit | Doppler (Factory New)",
+                    actions = [new() { link = OwnerTemplate }],
+                },
+            ],
+            asset_properties =
+            [
+                new() { assetid = "3001", asset_properties = [new() { propertyid = 6, string_value = InspectCert.Hex(Karambit(31, 415)) }] },
+                new() { assetid = "3002", asset_properties = [new() { propertyid = 6, string_value = InspectCert.Hex(Karambit(32, 418)) }] },
+            ],
+        };
+        _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.OK, Serialize(inventory));
+
+        var json = await ReadJson(await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}"));
+
+        var items = json.GetProperty("csgo_items").EnumerateArray().ToArray();
+        var (ruby, phase1, undecoded) = (items[0], items[1], items[2]);
+
+        // The card's price and the decoded item's price agree, and each is its own phase's.
+        Assert.Equal("Ruby", ruby.GetProperty("existing_data").GetProperty("special").GetString());
+        Assert.Equal(1000000, ruby.GetProperty("price").GetProperty("value").GetInt32());
+        Assert.False(ruby.GetProperty("price").GetProperty("approximate").GetBoolean());
+        Assert.Equal(1000000, ruby.GetProperty("existing_data").GetProperty("price").GetProperty("value").GetInt32());
+
+        Assert.Equal("Phase 1", phase1.GetProperty("existing_data").GetProperty("special").GetString());
+        Assert.Equal(150000, phase1.GetProperty("price").GetProperty("value").GetInt32());
+        Assert.Equal(150000, phase1.GetProperty("existing_data").GetProperty("price").GetProperty("value").GetInt32());
+
+        // Not decoded, so the phase is unknown and the blend across phases is the honest figure.
+        Assert.Equal(JsonValueKind.Null, undecoded.GetProperty("existing_data").ValueKind);
+        Assert.Equal(291667, undecoded.GetProperty("price").GetProperty("value").GetInt32());
     }
 
     // --- caching -------------------------------------------------------------------------

@@ -73,6 +73,13 @@ namespace CSGOSkinAPI.Services
     // Sales history is a running index, not a mirror: Skinport's windows only span 90 days, so a
     // rarely-traded item drops out of them entirely. We persist every median we ever see and never
     // delete, so the last observed sale survives and simply ages into an approximate value.
+    //
+    // One market_hash_name is not always one item. A Doppler's phases and gems all trade under
+    // "★ <knife> | Doppler (<wear>)", at prices several-fold apart (on the live feed a Ruby runs
+    // ~7x a Phase 1), and both feeds list them as one row per phase, told apart by `version`. We
+    // keep each phase under its own key (VersionKey) and price a decoded item - whose paint index
+    // says which phase it is - from that. The blend of all phases stays under the bare name, for
+    // the one caller that cannot know better: an inventory row with no decoded item behind it.
     public class PriceService(IHttpClientFactory httpClientFactory, DatabaseService dbService,
         ILogger<PriceService> logger) : BackgroundService
     {
@@ -124,6 +131,11 @@ namespace CSGOSkinAPI.Services
         // When the feed was last successfully fetched (UTC), or null before the first load.
         public DateTime? UpdatedAtUtc => _updatedAtUtc;
 
+        // The key one phase of a multi-version name is stored under, in memory and in the price
+        // tables alike. A tab cannot occur in a market_hash_name, so a versioned key can never
+        // collide with a real name, and the bare name stays free for the all-phases blend.
+        internal static string VersionKey(string marketHashName, string version) => $"{marketHashName}\t{version}";
+
         // Resolve a displayable price for a market_hash_name, or null when we have nothing to show.
         //
         // Preference order, best evidence first:
@@ -137,16 +149,40 @@ namespace CSGOSkinAPI.Services
         // exact item outranks anything from a neighbouring wear, because wear-to-wear price ratios
         // are wild - on the live feed an adjacent wear misses the true sale median by more than 2x
         // for 43% of items - whereas an old sale is at worst the right item at the wrong time.
-        public PriceResult? Resolve(string? marketHashName)
+        //
+        // `version` narrows the lookup to one phase of a name that covers several (see VersionKey).
+        // With it the same ladder is walked for that phase alone - its own sales, its own listings,
+        // then the same phase one wear over - and only if all of that comes up empty do we fall
+        // back to the blend of every phase under the bare name. That fallback is always approximate:
+        // it is dominated by the common phases, so for a gem it is the wrong item's price. A phase
+        // in the neighbouring wear outranks it for the same reason a stale sale outranks a
+        // neighbouring wear above - the nearer miss is the one that is still this item.
+        public PriceResult? Resolve(string? marketHashName, string? version = null)
         {
             if (string.IsNullOrEmpty(marketHashName)) return null;
+            var now = DateTime.UtcNow;
 
-            _sales.TryGetValue(marketHashName, out var sale);
-            var listed = _prices.TryGetValue(marketHashName, out var exact) && exact.SuggestedCents != null
+            if (!string.IsNullOrEmpty(version))
+            {
+                var ofVersion = ResolveKey(VersionKey(marketHashName, version), now)
+                    ?? NearestWear(marketHashName, version);
+                if (ofVersion != null) return ofVersion;
+
+                var blended = ResolveKey(marketHashName, now) ?? NearestWear(marketHashName, null);
+                return blended == null ? null : blended with { Approximate = true };
+            }
+
+            return ResolveKey(marketHashName, now) ?? NearestWear(marketHashName, null);
+        }
+
+        // Tiers 1-3 for one stored key - a bare name or a VersionKey.
+        private PriceResult? ResolveKey(string key, DateTime nowUtc)
+        {
+            _sales.TryGetValue(key, out var sale);
+            var listed = _prices.TryGetValue(key, out var exact) && exact.SuggestedCents != null
                 ? exact
                 : null;
-
-            return ResolveExact(sale, listed, DateTime.UtcNow) ?? NearestWear(marketHashName);
+            return ResolveExact(sale, listed, nowUtc);
         }
 
         // Tiers 1-3 of the ladder - everything we know about this exact market_hash_name - or null
@@ -198,7 +234,10 @@ namespace CSGOSkinAPI.Services
         // New and Battle-Scarred sit at the ends of the list, so they have a single neighbour each
         // and never average. Averaging is the unbiased choice between two equidistant siblings, but
         // it invents a figure matching no listing anywhere - hence always approximate.
-        private PriceResult? NearestWear(string marketHashName)
+        //
+        // `version`, when given, keeps the borrow within one phase: a Ruby borrows from the Ruby one
+        // wear over, never from that wear's blend of phases.
+        private PriceResult? NearestWear(string marketHashName, string? version)
         {
             var wearIdx = -1;
             string? baseName = null;
@@ -216,16 +255,22 @@ namespace CSGOSkinAPI.Services
 
             // Off either end of WearOrder, or with no displayable SuggestedCents, there is no
             // usable neighbour on that side.
+            string NeighbourKey(int i)
+            {
+                var name = $"{baseName} ({WearOrder[i]})";
+                return string.IsNullOrEmpty(version) ? name : VersionKey(name, version);
+            }
+
             SkinPrice? Neighbour(int i) =>
                 i >= 0 && i < WearOrder.Length
-                && _prices.TryGetValue($"{baseName} ({WearOrder[i]})", out var candidate)
+                && _prices.TryGetValue(NeighbourKey(i), out var candidate)
                 && candidate.SuggestedCents != null
                     ? candidate
                     : null;
 
             SaleStat? SaleNeighbour(int i) =>
                 i >= 0 && i < WearOrder.Length
-                && _sales.TryGetValue($"{baseName} ({WearOrder[i]})", out var candidate)
+                && _sales.TryGetValue(NeighbourKey(i), out var candidate)
                     ? candidate
                     : null;
 
@@ -327,6 +372,39 @@ namespace CSGOSkinAPI.Services
                 }
 
                 return fallback;
+            }
+        }
+
+        // The listing figures for a bare name that the feed splits into one row per phase: what to
+        // show for "a Doppler" when we cannot tell which. Min is the cheapest live listing of any
+        // phase. Suggested is weighted by how many of each phase are listed, the listing-side
+        // counterpart of SalePool's volume weighting - the phases a buyer mostly meets set the
+        // figure, and a lone Sapphire does not. With nothing listed at all the phases count equally.
+        private sealed class ListingBlend
+        {
+            private double _weighted;
+            private int _quantity;
+            private double _sum;
+            private int _count;
+
+            public double? Min { get; private set; }
+
+            public double? Suggested =>
+                _quantity > 0 ? _weighted / _quantity
+                : _count > 0 ? _sum / _count
+                : null;
+
+            public void Add(SkinportItem row)
+            {
+                if (row.min_price is double min && (Min == null || min < Min)) Min = min;
+                if (row.suggested_price is not double suggested) return;
+                _sum += suggested;
+                _count++;
+                if (row.quantity > 0)
+                {
+                    _weighted += suggested * row.quantity;
+                    _quantity += row.quantity;
+                }
             }
         }
 
@@ -477,13 +555,36 @@ namespace CSGOSkinAPI.Services
                 // Rows are folded in as they arrive rather than read into a list first: see
                 // ReadFeedAsync. Nothing is published until the whole feed has parsed, so a body
                 // that breaks off halfway leaves the current prices exactly as they were.
+                //
+                // A row with a `version` is one phase of a name that covers several. It is stored
+                // under its own key, and folded into a blend for the bare name - which used to be
+                // whichever phase happened to come last in the feed, so the "listing" for a
+                // Karambit Doppler was sometimes a Black Pearl's and sometimes a Phase 3's.
                 var rows = 0;
                 var fed = new Dictionary<string, (int?, int?)>(StringComparer.Ordinal);
+                var blends = new Dictionary<string, ListingBlend>(StringComparer.Ordinal);
                 await foreach (var item in ReadFeedAsync<SkinportItem>(client, response, cancellationToken))
                 {
                     rows++;
                     if (item == null || string.IsNullOrEmpty(item.market_hash_name)) continue;
-                    fed[item.market_hash_name] = (Cents(item.min_price), Cents(item.suggested_price));
+                    if (string.IsNullOrEmpty(item.version))
+                    {
+                        fed[item.market_hash_name] = (Cents(item.min_price), Cents(item.suggested_price));
+                        continue;
+                    }
+
+                    fed[VersionKey(item.market_hash_name, item.version)] = (Cents(item.min_price), Cents(item.suggested_price));
+                    if (!blends.TryGetValue(item.market_hash_name, out var blend))
+                    {
+                        blends[item.market_hash_name] = blend = new ListingBlend();
+                    }
+                    blend.Add(item);
+                }
+                foreach (var (name, blend) in blends)
+                {
+                    // TryAdd, not an overwrite: were the feed ever to carry an unversioned row for
+                    // the same name, that is Skinport's own figure for it and beats our blend.
+                    fed.TryAdd(name, (Cents(blend.Min), Cents(blend.Suggested)));
                 }
                 if (rows == 0)
                 {
@@ -550,6 +651,16 @@ namespace CSGOSkinAPI.Services
                         pools[row.market_hash_name] = pool = new SalePool();
                     }
                     pool.Add(row);
+
+                    // The same row again under its own phase, so an item whose phase we know is
+                    // priced from that phase's sales alone. One row per (name, version), so this
+                    // pool has a single contributor and is never flagged pooled.
+                    if (!string.IsNullOrEmpty(row.version))
+                    {
+                        var versioned = new SalePool();
+                        versioned.Add(row);
+                        pools[VersionKey(row.market_hash_name, row.version)] = versioned;
+                    }
                 }
                 if (rows == 0)
                 {

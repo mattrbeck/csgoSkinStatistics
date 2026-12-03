@@ -44,6 +44,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     [
         new() { market_hash_name = "AK-47 | Fire Serpent (Field-Tested)", min_price = 1000.00, suggested_price = 1250.50 },
         new() { market_hash_name = "StatTrak™ AK-47 | Fire Serpent (Field-Tested)", min_price = 2000.00, suggested_price = 2400.00 },
+        // No inspect link and no wear: priced off the bare name, like every case and capsule.
+        new() { market_hash_name = "Chroma 3 Case", min_price = 2.10, suggested_price = 2.50 },
+        // One name, one row per phase - how the feed lists every Doppler. Five Phase 1s listed to
+        // one Ruby, so the blend under the bare name is (1500*5 + 10000) / 6 = $2,916.67.
+        new() { market_hash_name = "★ Karambit | Doppler (Factory New)", version = "Phase 1", min_price = 1400.00, suggested_price = 1500.00, quantity = 5 },
+        new() { market_hash_name = "★ Karambit | Doppler (Factory New)", version = "Ruby", min_price = 9000.00, suggested_price = 10000.00, quantity = 1 },
     ];
 
     // Every outbound call the app makes - inventory, profile XML, vanity resolve - lands here.
@@ -72,8 +78,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     // is regenerated.
     public static ConstData Catalog { get; } = new()
     {
-        Items = new Dictionary<string, string> { ["7"] = "AK-47" },
-        Skins = new Dictionary<string, string> { ["0"] = "Vanilla", ["44"] = "Fire Serpent" },
+        Items = new Dictionary<string, string> { ["7"] = "AK-47", ["507"] = "Karambit" },
+        Skins = new Dictionary<string, string> { ["0"] = "Vanilla", ["44"] = "Fire Serpent", ["415"] = "Doppler", ["418"] = "Doppler" },
+        // Both paint kits are "Doppler" to Steam; only this map says which phase each one is.
+        Doppler = new Dictionary<string, string> { ["415"] = "Ruby", ["418"] = "Phase 1" },
         Rarities = ["Stock", "Consumer Grade", "Industrial Grade", "Mil-Spec", "Restricted", "Classified", "Covert"],
         Qualities = new Dictionary<string, string> { ["3"] = "★", ["4"] = "Unique", ["9"] = "StatTrak™", ["12"] = "Souvenir" },
         Origins = new Dictionary<string, string> { ["8"] = "Found in Crate" },
@@ -93,6 +101,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // exercises the gate itself overrides these through Settings.
         builder.UseSetting("SteamEgress:MinIntervalSeconds", "0");
         builder.UseSetting("SteamEgress:MaxPauseSeconds", "0");
+        // And the profile feed's budget, for the reason the rate limiter above is lifted: a class
+        // makes more first-sight profile lookups in a second than production allows in a burst, and
+        // would otherwise spend the rest of its run queueing for tokens.
+        builder.UseSetting("SteamEgress:ProfileBurst", "1000000");
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);

@@ -10,6 +10,7 @@ const {
   getRarityValue,
   sortItems,
   filterItems,
+  hasNoFloat,
   validateSteamId,
   extractSteamIdFromInput
 } = require('../wwwroot/inventory.js');
@@ -218,15 +219,45 @@ describe('Inventory Filtering', () => {
   });
 
   test('should hide commemorative items correctly', () => {
+    const link = 'steam://run/730//+csgo_econ_action_preview 00AB';
     const items = [
-      { steamData: { rarity: 'Consumer Grade' }, detailedData: { paintindex: 0 } },  // commemorative
-      { steamData: { rarity: 'Covert' }, detailedData: { paintindex: 179 } }          // real skin
+      { steamData: { rarity: 'Consumer Grade', inspect_link: link }, detailedData: { paintindex: 0 } },  // commemorative
+      { steamData: { rarity: 'Covert', inspect_link: link }, detailedData: { paintindex: 179 } }          // real skin
     ];
 
     const filtered = filterItems(items, { ...base, hideCommemorative: true });
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].detailedData.paintindex).toBe(179);
+  });
+
+  describe('items without a float', () => {
+    const link = 'steam://run/730//+csgo_econ_action_preview 00AB';
+    const medal = { steamData: { name: 'Service Medal', inspect_link: link }, detailedData: { paintindex: 0 } };
+    const crate = { steamData: { name: 'Kilowatt Case', inspect_link: null }, detailedData: null };
+    const skin = { steamData: { name: 'AK-47 | Redline', inspect_link: link }, detailedData: { paintindex: 282 } };
+    const pending = { steamData: { name: 'AWP | Asiimov', inspect_link: link }, detailedData: null };
+
+    test('hasNoFloat: decoded paint-less items, and items that can never be decoded', () => {
+      expect(hasNoFloat(medal)).toBe(true);
+      expect(hasNoFloat(crate)).toBe(true);
+      expect(hasNoFloat(skin)).toBe(false);
+    });
+
+    test('hasNoFloat: an item still awaiting analysis is not assumed float-less', () => {
+      // It may well turn out to be a skin; hiding it now would make it pop in later.
+      expect(hasNoFloat(pending)).toBe(false);
+    });
+
+    test('the default filter hides both kinds and keeps the rest', () => {
+      const shown = filterItems([medal, crate, skin, pending], { ...base, hideCommemorative: true });
+      expect(shown).toEqual([skin, pending]);
+    });
+
+    test('"Show items without a float" brings both kinds back', () => {
+      const shown = filterItems([medal, crate, skin, pending], { ...base, hideCommemorative: false });
+      expect(shown).toHaveLength(4);
+    });
   });
 });
 

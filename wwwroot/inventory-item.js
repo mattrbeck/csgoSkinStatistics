@@ -693,7 +693,34 @@ class InventoryItem extends HTMLElement {
       this.style.setProperty('border-left-color', rarityColor);
     }
 
-    this.classList.add('loading');
+    if (this.itemData.inspect_link) {
+      this.classList.add('loading');
+    } else {
+      // A case, capsule, key or pass: Steam gives it no inspect link, so there is nothing to
+      // analyse and nothing to wait for. Show it finished from the start - no float or pattern
+      // rows, no shimmer, and no inspect button pointing nowhere.
+      this.classList.add('loaded');
+      this.hideSkinRows();
+      if (inspectElement) inspectElement.style.display = 'none';
+    }
+  }
+
+  // Drop the rows only a painted item has: the float line, the wear pill and the pattern seed.
+  // The pattern line itself stays when it has a rarity to show.
+  hideSkinRows() {
+    const floatLine = this.shadowRoot.querySelector('[data-field="float-line"]');
+    const patternLine = this.shadowRoot.querySelector('[data-field="pattern-line"]');
+    const rarityElement = this.shadowRoot.querySelector('[data-field="rarity"]');
+    const patternElement = this.shadowRoot.querySelector('[data-field="pattern"]');
+    if (floatLine) floatLine.style.display = 'none';
+    if (patternLine) {
+      const hasRarity = rarityElement && rarityElement.textContent;
+      patternLine.style.display = hasRarity ? '' : 'none';
+      if (patternElement) patternElement.style.display = 'none';
+      const patternLabel = patternLine.querySelector('.detail-label');
+      if (patternLabel) patternLabel.style.display = 'none';
+    }
+    this.updateWearPill(null);
   }
 
   getRarityColor(rarity) {
@@ -788,16 +815,11 @@ class InventoryItem extends HTMLElement {
     // vanilla knives, etc. - have no float, pattern, or skin. "Float: 0", "Pattern: 0",
     // "Factory New" and "| Vanilla" are all meaningless for them, so we drop those rows.
     const hasSkin = Number(itemData.paintindex) > 0;
-    if (floatLine) floatLine.style.display = hasSkin ? '' : 'none';
-    if (patternLine && !hasSkin) {
-      // Keep the line itself when there's a rarity to show; just drop the pattern part.
-      const hasRarity = rarityElement && rarityElement.textContent;
-      patternLine.style.display = hasRarity ? '' : 'none';
-      if (patternElement) patternElement.style.display = 'none';
-      const patternLabel = patternLine.querySelector('.detail-label');
-      if (patternLabel) patternLabel.style.display = 'none';
+    if (hasSkin) {
+      if (floatLine) floatLine.style.display = '';
+    } else {
+      this.hideSkinRows();
     }
-    if (!hasSkin) this.updateWearPill(null);
 
     // Enhance the name with detailed info if we got weapon/skin data
     if (itemData.weapon && itemData.skin && nameElement) {

@@ -215,6 +215,7 @@ function populateCard(card, iteminfo, url, loadTime) {
   const q = (sel) => card.querySelector(sel);
 
   renderName(q(".card-name"), iteminfo);
+  renderPrice(q(".card-price"), iteminfo.price);
 
   // Color the card's left edge and the rarity label by Steam rarity tier.
   const rarityColor = rarityColorOf(iteminfo.rarity_name);
@@ -314,6 +315,21 @@ function renderName(nameEl, iteminfo) {
   }
 }
 
+// The item's value, top-right of the card beside the name - the same tag, "~" prefix and hover
+// explanation as an inventory card (formatPriceCents / describePriceBasis are inventory.js's, which
+// loads first on this shared page). Empty, and so taking no space, when we have no price.
+function renderPrice(priceEl, price) {
+  if (!priceEl) return;
+  const cents = price && price.value;
+  if (cents == null) {
+    priceEl.textContent = "";
+    priceEl.removeAttribute("title");
+    return;
+  }
+  priceEl.textContent = (price.approximate ? "~" : "") + formatPriceCents(cents);
+  priceEl.title = describePriceBasis(price);
+}
+
 // Turn an in-flight card into a placeholder for an item that couldn't be loaded: red edge,
 // the image-placeholder glyph (no src), and the reason. It stays in the stack like a result.
 function renderErrorCard(card, message) {
@@ -349,6 +365,7 @@ function showLanding() {
 // new history entry.
 function submitSearch(rawInput, fromHistory) {
   controls.button.blur();
+  controls.textbox.setCustomValidity(""); // a fresh attempt; any earlier rejection no longer applies
   const input = (rawInput || "").trim();
   // Strip either the legacy (rungame/<steamid>) or new (run/730//) inspect-link prefix.
   const reduced = input
@@ -385,7 +402,12 @@ function submitSearch(rawInput, fromHistory) {
     if (window.SkinInventory) window.SkinInventory.run(input);
     else window.__pendingSearch = input; // inventory.js not up yet — its init replays this
   } else {
-    controls.textbox.value = "Not a valid inspect link or profile";
+    // Say so beside the box and leave what was typed alone, so a typo or a half-pasted link can be
+    // corrected in place. (This used to write the message INTO the box, replacing the input.) The
+    // browser's own validation bubble needs no layout of ours and is announced to screen readers;
+    // the next keystroke clears it - see the input listener in initSearch.
+    controls.textbox.setCustomValidity("Not a valid inspect link or Steam profile");
+    controls.textbox.reportValidity();
   }
 }
 
@@ -420,6 +442,10 @@ function initSearch() {
       submitSearch(el.dataset.value);
     });
   });
+
+  // A rejected search marks the box invalid (see submitSearch); editing it is the correction, so
+  // the mark comes off at the first keystroke rather than lingering until the next submit.
+  controls.textbox.addEventListener("input", () => controls.textbox.setCustomValidity(""));
 
   renderRecents(); // draw any stored history into the landing
 
@@ -551,7 +577,7 @@ function post(url, key) {
 // Exposed for unit tests under Node/CommonJS. The browser has no `module`, so this is skipped
 // there and the functions stay ordinary globals loaded via <script>.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { renderName, renderErrorCard };
+  module.exports = { renderName, renderPrice, renderErrorCard, submitSearch, __setControls: (c) => { controls = c; } };
 }
 
 // Bootstrap last, so everything this module defines (post(), LOADING_DELAY_MS, …) is

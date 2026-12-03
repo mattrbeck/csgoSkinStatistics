@@ -492,14 +492,21 @@ function getRarityValue(rarity) {
   return rarityOrder[rarity] || 0;
 }
 
+// Items known to have no float: the paint-less ones the analysis decoded (medals, music kits,
+// vanilla knives - paintindex 0), and the ones Steam offers no inspect link for at all (cases,
+// capsules, keys), which will never be analysed. An item still waiting on its analysis is not
+// known to be either, so it stays visible until it resolves.
+function hasNoFloat(item) {
+  if (!item.steamData.inspect_link) return true;
+  return Boolean(item.detailedData) && item.detailedData.paintindex === 0;
+}
+
 // filters defaults to the module-level currentFilters in the browser; tests pass an explicit
 // filters object so they can exercise this against the real implementation.
 function filterItems(items, filters = currentFilters) {
   return items.filter(item => {
-    // Hide commemorative items filter (paintindex 0)
-    if (filters.hideCommemorative &&
-        item.detailedData &&
-        item.detailedData.paintindex === 0) {
+    // "Show items without a float" is off: hide everything known to have none.
+    if (filters.hideCommemorative && hasNoFloat(item)) {
       return false;
     }
 
@@ -857,7 +864,9 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         preloadedCount++;
       } else {
         processedItems[i] = null;
-        itemsNeedingAnalysis.push({ item, index: i });
+        // Only an item with an inspect link has anything to look up. Cases, capsules, keys and the
+        // like arrive without one; they are complete as they are and never join the queue.
+        if (item.inspect_link) itemsNeedingAnalysis.push({ item, index: i });
       }
 
       inventoryItems.push(itemData);
@@ -916,7 +925,10 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
 
     // Now start the detailed analysis phase for remaining items
     elements.loadingMessage.textContent = `Getting precise float values for ${itemsNeedingAnalysis.length} new items...`;
-    updateProgress(preloadedCount, csgoItems.length);
+    // Counted over the items that can be analysed at all; the ones with no inspect link would
+    // otherwise sit in the total forever and the bar could never fill.
+    const analyzableCount = preloadedCount + itemsNeedingAnalysis.length;
+    updateProgress(preloadedCount, analyzableCount);
     
     // Process remaining items asynchronously for detailed analysis
     for (let i = 0; i < itemsNeedingAnalysis.length; i++) {
@@ -951,7 +963,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         updateItemWithDetails({ error: 'Failed to load item details' }, index, item.inspect_link);
       }
 
-      updateProgress(preloadedCount + i + 1, csgoItems.length);
+      updateProgress(preloadedCount + i + 1, analyzableCount);
       // The summary rescans the whole inventory and rebuilds its DOM; every 10th item
       // (plus the final one) keeps the highlight chips feeling live without doing that
       // work ten times a second on large inventories.
@@ -1407,7 +1419,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     uint32ToFloat32, normalizeSearchText, nameSortKey, getItemFloat, matchesSearch,
     getWearFromFloat, getRarityFromNumber, isStarItem, isKnifeOrGlove,
-    sortItems, getRarityValue, filterItems, validateSteamId, extractSteamIdFromInput,
+    sortItems, getRarityValue, filterItems, hasNoFloat, validateSteamId, extractSteamIdFromInput,
     // Exposed for the re-search race test: it drives analyzeInventory/cancelAnalysis directly and
     // injects a lightweight `elements` so it can assert a superseded run never touches shared state.
     analyzeInventory, cancelAnalysis,

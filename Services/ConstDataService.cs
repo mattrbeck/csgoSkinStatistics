@@ -108,6 +108,7 @@ namespace CSGOSkinAPI.Services
             var isSouvenir = IsSouvenir(item.quality);
 
             var special = "";
+            var priceVersion = "";
 
             if (pattern == "Marble Fade" && _constData.Fireice?.Contains(weaponType) == true
                 && paintseed >= 0 && paintseed < _constData.FireiceOrder!.Length)
@@ -129,6 +130,9 @@ namespace CSGOSkinAPI.Services
             else if ((pattern == "Doppler" || pattern == "Gamma Doppler") && _constData.Doppler?.ContainsKey(paintindex.ToString()) == true)
             {
                 special = _constData.Doppler[paintindex.ToString()];
+                // The phase is also what tells this item's price apart from its namesakes': the
+                // feeds list each phase under the shared market_hash_name with exactly these labels.
+                priceVersion = special;
             }
             else if (pattern == "Crimson Kimono" && _constData.Kimonos?.ContainsKey(paintseed.ToString()) == true)
             {
@@ -153,7 +157,8 @@ namespace CSGOSkinAPI.Services
                 PaintWear = paintWear,
                 IsKnifeOrGlove = isKnifeOrGlove,
                 IsSouvenir = isSouvenir,
-                MarketHashName = GetMarketHashName(weaponType, pattern, wearName, isKnifeOrGlove, isSouvenir, item.ShouldSerializekilleatervalue())
+                MarketHashName = GetMarketHashName(weaponType, pattern, wearName, isKnifeOrGlove, isSouvenir, item.ShouldSerializekilleatervalue()),
+                PriceVersion = priceVersion
             };
         }
 

@@ -445,6 +445,20 @@ body.mode-item #item-card-outer { display: flex; }
   word-wrap: break-word;
 }
 
+/* The item's value, floated into the top-right corner so a short name sits beside it and a long
+   one flows underneath - the inventory card's price tag, at this card's larger scale. Empty (no
+   price known) it has no box at all. */
+.card-price {
+  float: right;
+  margin-left: 12px;
+  color: var(--price, #7fdca4);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 /* Subtitle under the name - used for the specific reason on an error card. */
 .card-submessage {
   margin: -6px 0 12px;

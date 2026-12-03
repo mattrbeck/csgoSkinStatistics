@@ -6,7 +6,7 @@ namespace CSGOSkinAPI.Controllers
     [Route("api")]
     [EnableRateLimiting("api")]
     [InvalidModelStateAsError]
-    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions) : ControllerBase
+    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions, SteamProfileService profiles) : ControllerBase
     {
         // Everything this controller reports about its own work.
         private readonly ILogger _logger = loggerFactory.CreateLogger<SkinController>();
@@ -148,7 +148,13 @@ namespace CSGOSkinAPI.Controllers
                     return BadRequest(new { error = "Steam ID is required" });
                 }
 
-                var resolvedSteamId = await ResolveSteamIdAsync(steamid);
+                var (resolvedSteamId, resolveBusy) = await ResolveSteamIdAsync(steamid);
+                if (resolveBusy)
+                {
+                    // The vanity could not be looked up because we are holding back from Steam, not
+                    // because it is wrong - so say "try again", not "unable to resolve".
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
+                }
                 if (resolvedSteamId == null)
                 {
                     return BadRequest(new { error = "Unable to resolve Steam ID or inventory" });
@@ -448,46 +454,33 @@ namespace CSGOSkinAPI.Controllers
                 return BadRequest(new { error = "Steam ID is required" });
             }
 
-            var xmlUrl = SteamProfile.GetProfileXmlUrl(steamid);
-            if (xmlUrl == null)
+            var (steamId64, vanity) = SteamProfile.ParseSteamInput(steamid);
+            if (steamId64 == null && vanity == null)
             {
                 return BadRequest(new { error = "Unable to determine profile for the given Steam ID" });
             }
 
-            using var httpClient = CreateProfileFeedClient();
-
-            // Fetching and reading the feed is the only part that can fail at the transport level.
-            // Handled the same way GetInventoryData handles it - a connection reset, a timeout, or a
-            // response over the client's MaxResponseContentBufferSize (see CreateProfileFeedClient)
-            // is an upstream failure, not a bug in this server, so it answers 400 in the house error
-            // shape rather than bubbling to the global handler's generic 500. Anything else still
-            // bubbles.
-            string xml;
-            try
+            // SteamProfileService owns the fetch: cached, shared with the vanity resolve that
+            // /api/inventory makes for the same page view, and bounded process-wide. A failure of
+            // the feed is an upstream failure rather than a bug in this server, so each one answers
+            // in the house error shape instead of bubbling to the global handler's generic 500.
+            var lookup = await profiles.GetAsync(steamId64, vanity);
+            switch (lookup.Status)
             {
-                using var response = await httpClient.GetAsync(xmlUrl);
-                if (!response.IsSuccessStatusCode)
-                {
-                    return BadRequest(new { error = $"Failed to fetch profile: {response.StatusCode}" });
-                }
-
-                xml = await response.Content.ReadAsStringAsync();
+                case ProfileLookupStatus.Found:
+                    break;
+                case ProfileLookupStatus.UpstreamError:
+                    return BadRequest(new { error = $"Failed to fetch profile: {lookup.UpstreamStatus}" });
+                case ProfileLookupStatus.TimedOut:
+                    return BadRequest(new { error = "Request timed out while fetching profile" });
+                case ProfileLookupStatus.Unreachable:
+                    return BadRequest(new { error = "Failed to connect to Steam API" });
+                case ProfileLookupStatus.Busy:
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
+                default:
+                    return BadRequest(new { error = "Unable to resolve Steam profile" });
             }
-            catch (TaskCanceledException)
-            {
-                return BadRequest(new { error = "Request timed out while fetching profile" });
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "HTTP error fetching profile");
-                return BadRequest(new { error = "Failed to connect to Steam API" });
-            }
-
-            var profile = SteamProfile.ParseProfileXml(xml);
-            if (profile.SteamId == null)
-            {
-                return BadRequest(new { error = "Unable to resolve Steam profile" });
-            }
+            var profile = lookup.Profile!;
 
             return Ok(new
             {
@@ -509,72 +502,27 @@ namespace CSGOSkinAPI.Controllers
             });
         }
 
-        // How much of a profile XML feed we are willing to buffer. Both callers below fetch
-        // steamcommunity.com's `?xml=1` feed, which is a small document: a real profile measures
-        // ~2 KB, and the only part of it that grows with the account is the <groups> list, which
-        // tops out around 50 KB for an account in the maximum number of groups.
-        //
-        // They share the "steam" client with the inventory fetch, whose 32 MB cap (Program.cs) is
-        // sized for a count=2000 inventory page - four orders of magnitude more than anything on
-        // this path, and memory a profile lookup should never be able to make the host buffer.
-        // 1 MB is ~20x the realistic worst case and ~500x a typical response, so it has headroom
-        // for a Steam that changes shape by a wide margin while still bounding the damage.
-        private const int ProfileFeedMaxResponseBytes = 1024 * 1024;
-
-        // The client both profile-feed calls use.
-        //
-        // Set per call rather than on the named client because IHttpClientFactory.CreateClient hands
-        // back a *fresh* HttpClient over the shared, pooled handler - which is exactly what the
-        // Timeout here has always relied on. The inventory path builds its own client through
-        // SteamInventoryDocument.FetchAsync and so keeps the 32 MB it genuinely needs.
-        private HttpClient CreateProfileFeedClient()
-        {
-            var httpClient = httpClientFactory.CreateClient("steam");
-            httpClient.Timeout = TimeSpan.FromSeconds(5);
-            httpClient.MaxResponseContentBufferSize = ProfileFeedMaxResponseBytes;
-            return httpClient;
-        }
-
-        private async Task<ulong?> ResolveSteamIdAsync(string input)
+        // The SteamId64 an input names, resolving a vanity through the profile feed when it is one.
+        // `Busy` is true only when that lookup was refused for load (see SteamProfileService) - the
+        // one case where a null id does not mean the input was unresolvable.
+        private async Task<(ulong? SteamId, bool Busy)> ResolveSteamIdAsync(string input)
         {
             var (steamId64, vanity) = SteamProfile.ParseSteamInput(input);
-            if (steamId64 != null) return steamId64;
-            if (vanity != null) return await ResolveCustomUrlToSteamId64Async(vanity);
-            return null;
-        }
+            if (steamId64 != null) return (steamId64, false);
+            if (vanity == null) return (null, false);
 
-        private async Task<ulong?> ResolveCustomUrlToSteamId64Async(string customUrl)
-        {
-            try
+            var lookup = await profiles.GetAsync(null, vanity);
+            if (lookup.Status == ProfileLookupStatus.Found)
             {
-                using var httpClient = CreateProfileFeedClient();
-
-                // The public profile XML feed exposes the SteamId64 without an API key.
-                var xmlUrl = $"https://steamcommunity.com/id/{customUrl}/?xml=1";
-
-                using var response = await httpClient.GetAsync(xmlUrl);
-                if (!response.IsSuccessStatusCode)
-                {
-                    _logger.LogWarning("Steam profile request failed: {StatusCode}", response.StatusCode);
-                    return null;
-                }
-
-                var xmlContent = await response.Content.ReadAsStringAsync();
-                var match = Regex.Match(xmlContent, @"<steamID64>(\d+)</steamID64>");
-                if (match.Success && ulong.TryParse(match.Groups[1].Value, out var steamId))
-                {
-                    return steamId;
-                }
-
+                return (lookup.Profile!.SteamId, false);
+            }
+            if (lookup.Status != ProfileLookupStatus.Busy)
+            {
                 _logger.LogWarning(
-                    "Failed to resolve custom URL '{Vanity}' to SteamId64", LogSanitizer.ForLog(customUrl));
-                return null;
+                    "Failed to resolve custom URL '{Vanity}' to SteamId64 ({LookupStatus})",
+                    LogSanitizer.ForLog(vanity), lookup.Status);
             }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error resolving custom URL '{Vanity}'", LogSanitizer.ForLog(customUrl));
-                return null;
-            }
+            return (null, lookup.Status == ProfileLookupStatus.Busy);
         }
     }
 

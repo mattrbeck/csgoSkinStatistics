@@ -24,6 +24,10 @@ namespace CSGOSkinAPI.Models
         public bool IsKnifeOrGlove { get; set; }
         public bool IsSouvenir { get; set; }
         public string MarketHashName { get; set; } = string.Empty;
+        // Which of the several items sharing MarketHashName this one is, in the words the price
+        // feeds use for it ("Phase 2", "Ruby", ...). Empty for everything but Dopplers, whose
+        // phases and gems trade under one name at prices several-fold apart. See PriceService.
+        public string PriceVersion { get; set; } = string.Empty;
     }
 
     public class ConstData
@@ -49,6 +53,15 @@ namespace CSGOSkinAPI.Models
     {
         [JsonPropertyName("market_hash_name")]
         public string market_hash_name { get; set; } = string.Empty;
+
+        // Null for almost everything. Set where one market_hash_name covers several distinct
+        // items - a Doppler's phases and gems - which the feed then lists as one row each.
+        [JsonPropertyName("version")]
+        public string? version { get; set; }
+
+        // How many are listed right now; 0 for a row that carries only a suggested price.
+        [JsonPropertyName("quantity")]
+        public int quantity { get; set; }
 
         [JsonPropertyName("min_price")]
         public double? min_price { get; set; }
