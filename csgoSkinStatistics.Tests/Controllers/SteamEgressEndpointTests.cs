@@ -84,12 +84,17 @@ public class SteamEgressPauseTests : IClassFixture<ApiFactory>, IDisposable
         var client = _factory.CreateClient();
 
         var throttled = await client.GetAsync($"/api/inventory?steamid={throttledId}");
-        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+        // Steam's refusal, not the caller's doing: a 503 that passes the wait along - Steam's own
+        // 60 seconds, or what is left of a pause an earlier test in this class already armed
+        // (this class's pauses are real and capped at 120).
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, throttled.StatusCode);
+        Assert.InRange(throttled.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 120);
 
         // A different inventory, never fetched before, with a perfectly good stub waiting: refused
         // without a single outbound request, because the pause is per process, not per inventory.
         var bystander = await client.GetAsync($"/api/inventory?steamid={bystanderId}");
-        Assert.Equal(HttpStatusCode.TooManyRequests, bystander.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, bystander.StatusCode);
+        Assert.InRange(bystander.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 120);
         Assert.Contains("rate limiting", (await EgressFixtures.ReadJson(bystander)).GetProperty("error").GetString());
         Assert.Equal(0, _factory.Http.RequestsMatching(EgressFixtures.InventoryUrl(bystanderId)));
 
@@ -146,7 +151,8 @@ public class SteamEgressPauseTests : IClassFixture<ApiFactory>, IDisposable
 
         var response = await client.GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.NotNull(response.Headers.RetryAfter?.Delta);
         Assert.Contains("rate limiting", (await EgressFixtures.ReadJson(response)).GetProperty("error").GetString());
     }
 }

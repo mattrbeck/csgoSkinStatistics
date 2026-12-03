@@ -318,7 +318,7 @@ test.describe('sticker value', () => {
     await page.locator('#show-prices').check();
     // $850 + $120 + $9.50 + $1.20, in whole dollars at this size; the exact figure is on hover.
     await expect(total).toHaveText('+$981');
-    await expect(total).toHaveAttribute('title', /\$980\.70/);
+    await expect(total).toHaveAttribute('data-label', /\$980\.70/);
     await expect(page).toHaveURL(/[?&]prices=1$/);
 
     // Each chip says what it is and what it costs.
@@ -375,6 +375,32 @@ test.describe('on a phone', () => {
 
     await legend(page, 'covert').tap().catch(() => legend(page, 'covert').click());
     await expect(cards(page)).toHaveCount(8);
+  });
+
+  test('a price says what it rests on when it is pressed', async ({ page }) => {
+    // The explanation used to be a title attribute, which nothing without a mouse can open.
+    await openInventory(page, '?q=fixture&prices=1');
+    const card = cards(page).filter({ hasText: 'Fire Serpent' });
+    const price = card.locator('.price-tag');
+    await expect(price).not.toHaveAttribute('title');
+    const explanation = () => price.evaluate(el => {
+      const box = getComputedStyle(el, '::after');
+      const tag = el.getBoundingClientRect();
+      return { text: box.content, opacity: Number(box.opacity), left: tag.right - parseFloat(box.width) };
+    });
+
+    expect((await explanation()).opacity).toBe(0);
+    await price.click();
+    await expect.poll(async () => (await explanation()).opacity).toBe(1);
+    const shown = await explanation();
+    expect(shown.text).toContain('Skinport');
+    // Hung from the price's right edge and wrapped, so it stays inside its own card.
+    expect(shown.left).toBeGreaterThanOrEqual((await card.boundingBox()).x);
+
+    // The total of what is applied explains itself the same way.
+    const total = card.locator('.decal-total');
+    await total.click();
+    await expect.poll(() => total.evaluate(el => Number(getComputedStyle(el, '::after').opacity))).toBe(1);
   });
 });
 

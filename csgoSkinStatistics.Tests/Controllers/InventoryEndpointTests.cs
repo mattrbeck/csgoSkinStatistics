@@ -545,10 +545,11 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task SteamRateLimit_IsSurfacedAs429AndCached()
+    public async Task SteamRateLimit_Is503WithRetryAfter_AndCached()
     {
         // A 429 means Steam is throttling this server's egress IP, so the one thing we must not do
-        // is retry it on every reload.
+        // is retry it on every reload. It is not passed on as a 429: the caller did not ask too
+        // often, the server was told to stop. It is a failure of Steam's that says when to return.
         var steamId = NextSteamId();
         _factory.Http.Respond(InventoryUrl(steamId), () =>
         {
@@ -564,8 +565,12 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
         var first = await client.GetAsync($"/api/inventory?steamid={steamId}");
         var second = await client.GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, first.StatusCode);
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, first.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, second.StatusCode);
+        // This host arms no pause (see ApiFactory), so the wait is how long the answer is cached -
+        // and the cached copy counts down from when it was made rather than starting over.
+        Assert.InRange(first.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
+        Assert.InRange(second.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
         Assert.Contains("rate limiting", (await ReadJson(second)).GetProperty("error").GetString());
         Assert.Equal(1, _factory.Http.RequestsMatching(InventoryUrl(steamId)));
     }
@@ -599,7 +604,7 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task RateLimitWithoutARetryAfterHeader_IsStillSurfacedAs429()
+    public async Task RateLimitWithoutARetryAfterHeader_IsStillA503ThatSaysWhenToReturn()
     {
         // Steam does not always say how long the throttle lasts.
         var steamId = NextSteamId();
@@ -607,7 +612,8 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var response = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.InRange(response.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
     }
 
     [Fact]

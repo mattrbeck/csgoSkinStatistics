@@ -26,16 +26,32 @@
          The full stylesheet below loads async and refines/extends this; values here mirror it so
          there's no reflow when it applies. -->
     <style>
-      :root{--gray:#1f2d3a;--dark:#0f1d2a;--light:#2f3d4a;--pop:#2ecc71;--text:#ecf0f1}
+      /* What the text is set in until Lato arrives, made to take up the room Lato will: a system
+         font (Arial, or Roboto where there is no Arial) with its size and line metrics adjusted,
+         so that the swap moves nothing. Lato's line is 0.987 above the baseline and 0.213 below
+         with no gap; its digits are wider than Arial's, its space and full stop much narrower,
+         and its letters about the same - hence one face per group, each scaled by what was
+         measured for it over this site's own text (later rules win for the characters they
+         name). Only a regular face is declared, because only Lato's regular is loaded: bold and
+         italic are synthesised from it by the browser, and so they are here. */
+      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");size-adjust:99.9%;ascent-override:98.8%;descent-override:21.3%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+24,U+2D,U+30-39;size-adjust:104.4%;ascent-override:94.5%;descent-override:20.4%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+2C,U+2E;size-adjust:76.3%;ascent-override:129.4%;descent-override:27.9%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+20,U+A0;size-adjust:69.5%;ascent-override:142.0%;descent-override:30.6%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");size-adjust:101.5%;ascent-override:97.2%;descent-override:21.0%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+24,U+30-39;size-adjust:103.2%;ascent-override:95.6%;descent-override:20.6%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+2C,U+2E;size-adjust:81.3%;ascent-override:121.4%;descent-override:26.2%;line-gap-override:0%}
+      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+20,U+A0;size-adjust:77.8%;ascent-override:126.9%;descent-override:27.4%;line-gap-override:0%}
+      :root{--gray:#1f2d3a;--dark:#0f1d2a;--light:#2f3d4a;--pop:#2ecc71;--text:#ecf0f1;--font:Lato,"Lato Fallback","Lato Fallback Android",sans-serif}
       html{height:100%;font-size:16px}
-      body{overflow-x:hidden;position:relative;min-height:100%;margin:0;font-family:Lato,sans-serif;color:var(--text);background:var(--gray)}
+      body{overflow-x:hidden;position:relative;min-height:100%;margin:0;font-family:var(--font);color:var(--text);background:var(--gray)}
       .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
       a,a:visited{text-decoration:none;color:var(--text)}
       /* Top bar: landing = wordmark centered + search below; results = wordmark left + search up
          top. Both states are here (no transition — styles.css adds the smooth slide + responsive). */
       #site-header{position:relative;height:72px;margin-bottom:16px;background-color:var(--dark)}
       body.pre-search #site-header{height:176px}
-      .logo{position:absolute;top:19px;left:20px;display:inline-block;font-family:Lato,sans-serif;font-style:italic;font-weight:700;font-size:18px;color:var(--dark);background:var(--pop);padding:8px 15px;letter-spacing:.02em;line-height:1;white-space:nowrap;text-decoration:none;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+      .logo{position:absolute;top:19px;left:20px;display:inline-block;font-family:var(--font);font-style:italic;font-weight:700;font-size:18px;color:var(--dark);background:var(--pop);padding:8px 15px;letter-spacing:.02em;line-height:1;white-space:nowrap;text-decoration:none;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
       .logo:link,.logo:visited{color:var(--dark)}
       .logo-mono{display:none}
       body.pre-search .logo{top:34px;transform:translateX(calc(50vw - 20px - 50%))}
@@ -44,7 +60,7 @@
       form{display:flex;align-items:center;padding:5px;box-sizing:border-box;background:var(--dark);border:1px solid var(--light);border-radius:999px}
       form:focus-within{border-color:var(--pop);box-shadow:0 0 0 3px rgb(46 204 113 / 18%)}
       form *{box-sizing:border-box}
-      input{border:none;color:var(--text);font-family:Lato,sans-serif}
+      input{border:none;color:var(--text);font-family:var(--font)}
       input[type="text"]{flex:1;min-width:0;background:transparent;text-align:left;padding:0 16px;font-size:17px}
       input[type="text"]:focus{outline:none}
       #button{appearance:none;display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:none;border-radius:50%;background:var(--light);color:var(--pop);cursor:pointer}

@@ -583,7 +583,8 @@ namespace CSGOSkinAPI.Services
         // each its own append to the log, and its own turn at the write lock that a viewer's
         // lookup may be waiting behind - where one transaction is a single commit of a few
         // hundred kilobytes. All or nothing: a failure part-way leaves none of the batch, which is
-        // the right outcome for a cache fill that will simply be attempted again.
+        // the right outcome for a cache fill - the warmer tries that owner again after a short
+        // wait rather than a day's (see UnsavedWarmCooldown in InventoryWarmService).
         public async Task<int> SaveItemsWithExtrasAsync(IEnumerable<CEconItemPreviewDataBlock> items)
         {
             using var connection = await OpenConnectionAsync();

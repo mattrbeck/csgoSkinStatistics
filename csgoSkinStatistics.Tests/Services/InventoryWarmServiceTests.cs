@@ -595,6 +595,61 @@ public class InventoryWarmServiceTests : IDisposable
         Assert.NotNull(await db.GetItemAsync(43001));
     }
 
+    private async Task ExecuteRawAsync(string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={_dbPath};foreign keys=true;");
+        await connection.OpenAsync();
+        using var command = new SqliteCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task AnInventoryThatWasFetchedButCouldNotBeStored_IsTriedAgainAfterAShortWait_NotADayLater()
+    {
+        // The cooldown is armed before the fetch so that Steam's failures are throttled, and the
+        // save is one transaction - so a write that failed left the owner with nothing cached and
+        // no further attempt for 24 hours, for a failure that was this server's own.
+        var db = await NewDbAsync();
+        var skin = new CEconItemPreviewDataBlock { itemid = 44001, defindex = 7, paintindex = 44, paintseed = 9 };
+        var inventory = new SteamInventoryResponse
+        {
+            assets = [new SteamAsset { assetid = "1", classid = "c1", instanceid = "i1" }],
+            descriptions = [CertDescription("c1", "i1")],
+            asset_properties = [CertProperty("1", skin)],
+            total = 1,
+        };
+        var (service, handler, _) = NewService(db, ServeToA(inventory));
+        int FetchesOfA() => handler.Requests.Count(r => r.Contains($"/inventory/{SteamA}/"));
+        const ulong fenceOne = 76561198000000011, fenceTwo = 76561198000000012;
+
+        // The items table is out of reach for the first warm, so its write fails.
+        await ExecuteRawAsync("ALTER TABLE searches RENAME TO searches_away");
+        await service.StartAsync(CancellationToken.None);
+        service.Enqueue(SteamA);
+        service.Enqueue(fenceOne);
+        await WaitForAsync(() => handler.Requested(fenceOne), "the failed warm to be over");
+        await ExecuteRawAsync("ALTER TABLE searches_away RENAME TO searches");
+        Assert.Equal(1, FetchesOfA());
+        Assert.Null(await db.GetItemAsync(44001));
+
+        // Straight away is still too soon: the fetch has only just been spent.
+        service.Enqueue(SteamA);
+        service.Enqueue(fenceTwo);
+        await WaitForAsync(() => handler.Requested(fenceTwo), "the immediate retry to be considered");
+        Assert.Equal(1, FetchesOfA());
+
+        // Sixteen minutes on - well inside the day an ordinary warm waits - it is fetched again,
+        // and this time kept.
+        await RecordWarmAtAsync(SteamA, DateTime.UtcNow.AddMinutes(-16), itemsCached: 0);
+        service.Enqueue(SteamA);
+        await WaitForAsync(async () => await db.GetItemAsync(44001) != null, "the retried warm to be stored");
+        await service.StopAsync(CancellationToken.None);
+        Assert.Equal(2, FetchesOfA());
+
+        // Having succeeded, the owner is back on the ordinary cooldown.
+        Assert.Equal(1, await ReadItemsCachedAsync(SteamA));
+    }
+
     [Fact]
     public async Task Queue_DropsBeyondCapacity_RatherThanGrowingUnbounded()
     {

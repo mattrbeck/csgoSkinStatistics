@@ -16,7 +16,7 @@ That serves http://127.0.0.1:5199 with every Steam and Skinport answer read from
 
 ### Operations
 
-`GET /health` answers 200 while Steam is accepting inventory fetches and at least one bot account is logged in, and 503 with the reason otherwise. Point an external monitor at it.
+`GET /health` answers 200 while Steam is accepting inventory fetches and at least one bot account is logged in, and 503 with the reason otherwise. Point an external monitor at it. Its `lookups` block counts how item lookups have been answered since the process started: from the link itself (`certificate`), from the database (`cache`), or by asking the Game Coordinator (`game_coordinator`, and `game_coordinator_failed` when that gave nothing).
 
 The knobs an operator is most likely to need are in `appsettings.json` (or an `appsettings.Production.json` next to the published app): `Steam:UserAgent`, the `SteamEgress` pacing, and the `InventorySnapshots` retention.
 
@@ -84,8 +84,8 @@ Every error, on every endpoint, is a status code and a JSON body of the form `{ 
 |400   |The request is malformed: a missing or unparseable parameter                         |
 |403   |The inventory is private                                                            |
 |404   |Nothing by that name: an unknown custom URL, an account with no CS2 items, or an item the Game Coordinator did not return|
-|429   |Too many requests, from you or (for inventories) from this server to Steam          |
-|503   |Steam answered with an error, with something unreadable, too late or not at all, or this server is holding back from it for the moment; try again shortly|
+|429   |Too many requests from you                                                          |
+|503   |Steam answered with an error, with something unreadable, too late or not at all, or this server is holding back from it for the moment; try again shortly. When Steam is rate limiting this server, `Retry-After` says how long for|
 |500   |A bug here                                                                          |
 
 The upstream failures are 503 rather than 502 and 504 because a proxy in front of a server commonly replaces those two with an error page of its own, and the `error` text would not survive it.

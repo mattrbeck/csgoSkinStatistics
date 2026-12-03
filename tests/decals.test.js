@@ -4,7 +4,7 @@
 
 const {
   rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage,
-  decalsValueCents, buildDecalTotal
+  decalsValueCents, buildDecalTotal, setTip
 } = require('../wwwroot/decals.js');
 
 // inventory.js's formatter, which decals.js reads as a global in the browser.
@@ -155,8 +155,10 @@ describe('applied decal value', () => {
 
     const large = buildDecalTotal([{ price: 85000 }, { price: 12000 }, { price: 950 }, { price: 120 }], []);
     expect(large.textContent).toBe('+$981');
-    // The exact figure stays reachable.
-    expect(large.title).toContain('$980.70');
+    // The exact figure stays reachable - by touch as well, which a title attribute is not.
+    expect(large.dataset.label).toContain('$980.70');
+    expect(large.hasAttribute('title')).toBe(false);
+    expect(large.tabIndex).toBe(0);
 
     expect(buildDecalTotal([{ price: 123456 }], []).textContent).toBe('+$1,235');
   });

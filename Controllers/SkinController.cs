@@ -6,7 +6,7 @@ namespace CSGOSkinAPI.Controllers
     [Route("api")]
     [EnableRateLimiting("api")]
     [InvalidModelStateAsError]
-    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions, SteamProfileService profiles) : ControllerBase
+    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions, SteamProfileService profiles, LookupCounters lookups) : ControllerBase
     {
         // Everything this controller reports about its own work.
         private readonly ILogger _logger = loggerFactory.CreateLogger<SkinController>();
@@ -64,8 +64,8 @@ namespace CSGOSkinAPI.Controllers
         // cache key; a gate is dropped once released and idle, so the dictionary stays bounded.
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> InventoryFetchGates = new();
 
-        // A cached inventory failure.
-        private sealed record NegativeInventory(int StatusCode, string Error);
+        // A cached inventory failure, and when it is expected to have passed if that is known.
+        private sealed record NegativeInventory(int StatusCode, string Error, DateTimeOffset? RetryAt = null);
 
         // A cached inventory: the exact response bytes, and until when this server will go on
         // serving them. `Stale` marks a last-good copy served because Steam refused a fresh one.
@@ -92,6 +92,7 @@ namespace CSGOSkinAPI.Controllers
 
                 if (directItem != null)
                 {
+                    lookups.CountCertificate();
                     return Ok(ItemResponse.CreateResponse(directItem, constDataService, priceService, s, a, d, m));
                 }
             }
@@ -107,6 +108,7 @@ namespace CSGOSkinAPI.Controllers
             var existingItem = await dbService.GetItemAsync(a);
             if (existingItem != null)
             {
+                lookups.CountCache();
                 return Ok(ItemResponse.CreateResponse(existingItem, constDataService, priceService, s, a, d, m));
             }
 
@@ -141,20 +143,24 @@ namespace CSGOSkinAPI.Controllers
             }
             catch (GameCoordinatorBusyException)
             {
+                lookups.CountGameCoordinatorFailed();
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
             }
             catch (GameCoordinatorUnavailableException)
             {
                 // Running without Steam accounts (a development machine, or fixture mode). The
                 // certificate and cache paths above answered everything they could.
+                lookups.CountGameCoordinatorFailed();
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = NoGameCoordinatorMessage });
             }
             if (itemInfo == null)
             {
+                lookups.CountGameCoordinatorFailed();
                 _logger.LogWarning("Steam GC returned no item for itemid {ItemId}", a);
                 return NotFound(new { error = "Steam GC did not return an item" });
             }
 
+            lookups.CountGameCoordinator();
             await dbService.SaveItemWithExtrasAsync(itemInfo);
             return Ok(ItemResponse.CreateResponse(itemInfo, constDataService, priceService, s, a, d, m));
         }
@@ -238,11 +244,10 @@ namespace CSGOSkinAPI.Controllers
 
                 // Steam has told this server to stop (a recent 429). Don't queue and don't fetch -
                 // every request made while banned extends the ban. Answer from the last good copy
-                // if there is one, otherwise with the same message a fresh 429 would have produced.
+                // if there is one, otherwise with the same answer a fresh 429 would have produced.
                 if (egress.PausedUntil != null)
                 {
-                    return await StaleOrFailureAsync(steamId, cacheKey,
-                        StatusCodes.Status429TooManyRequests, RateLimitedMessage, RateLimitedInventoryCacheTtl);
+                    return await SteamThrottledAsync(steamId, cacheKey);
                 }
 
                 // The process-wide gate: one inventory fetch at a time, spaced apart, with a bounded
@@ -293,8 +298,7 @@ namespace CSGOSkinAPI.Controllers
                                 "Steam inventory rate limited (429) for {SteamId}; no Retry-After; body {BodyBytes} bytes",
                                 steamId, bodyBytes);
                         }
-                        return await StaleOrFailureAsync(steamId, cacheKey,
-                            StatusCodes.Status429TooManyRequests, RateLimitedMessage, RateLimitedInventoryCacheTtl);
+                        return await SteamThrottledAsync(steamId, cacheKey);
                     }
                     if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
                     {
@@ -449,7 +453,7 @@ namespace CSGOSkinAPI.Controllers
             if (cache.TryGetValue(cacheKey, out object? entry))
             {
                 if (entry is CachedInventory inventory) return ServeInventory(inventory);
-                if (entry is NegativeInventory neg) return StatusCode(neg.StatusCode, new { error = neg.Error });
+                if (entry is NegativeInventory neg) return InventoryFailure(neg);
             }
             return null;
         }
@@ -477,21 +481,49 @@ namespace CSGOSkinAPI.Controllers
         // Caches an inventory failure briefly and returns it, so a reload storm during a throttle
         // isn't re-fetched from Steam on every request. Size is a small constant (the MemoryCache is
         // byte-bounded); the entry expires after ttl.
-        private IActionResult CacheInventoryFailure(string cacheKey, int statusCode, string error, TimeSpan ttl)
+        private IActionResult CacheInventoryFailure(string cacheKey, int statusCode, string error, TimeSpan ttl,
+            DateTimeOffset? retryAt = null)
         {
-            cache.Set(cacheKey, new NegativeInventory(statusCode, error), new MemoryCacheEntryOptions
+            var failure = new NegativeInventory(statusCode, error, retryAt);
+            cache.Set(cacheKey, failure, new MemoryCacheEntryOptions
             {
                 Size = 64,
                 AbsoluteExpirationRelativeToNow = ttl,
             });
-            return StatusCode(statusCode, new { error });
+            return InventoryFailure(failure);
+        }
+
+        // A failure as a response. One with a known end says so in Retry-After, counted from now
+        // each time it is served, so a cached copy never repeats a wait that has partly run.
+        private ObjectResult InventoryFailure(NegativeInventory failure)
+        {
+            if (failure.RetryAt is DateTimeOffset retryAt)
+            {
+                var seconds = Math.Max(1, (long)Math.Ceiling((retryAt - DateTimeOffset.UtcNow).TotalSeconds));
+                Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+            }
+            return StatusCode(failure.StatusCode, new { error = failure.Error });
+        }
+
+        // Steam is refusing this server's inventory fetches: the last good copy if there is one,
+        // otherwise a failure of Steam's like any other (see UpstreamFailureStatus), with when to
+        // come back. This was a 429, which tells the caller that THEY asked too often; they did
+        // not - one viewer's first request gets this when the server as a whole has been told to
+        // stop - and a client that backs off on its own 429s would be backing off for nothing.
+        // The wait is the gate's pause when it holds one (Steam's own Retry-After, or the default),
+        // and otherwise how long this answer is cached, after which a request is tried again.
+        private Task<IActionResult> SteamThrottledAsync(ulong steamId, string cacheKey)
+        {
+            var retryAt = egress.PausedUntil ?? DateTimeOffset.UtcNow + RateLimitedInventoryCacheTtl;
+            return StaleOrFailureAsync(steamId, cacheKey,
+                UpstreamFailureStatus, RateLimitedMessage, RateLimitedInventoryCacheTtl, retryAt);
         }
 
         // The last good copy of this inventory if one is stored, otherwise the failure - cached
         // for `ttl` when one is given, returned uncached when null (the "busy" case, which the
         // next viewer may not hit at all).
         private async Task<IActionResult> StaleOrFailureAsync(ulong steamId, string cacheKey,
-            int statusCode, string error, TimeSpan? ttl)
+            int statusCode, string error, TimeSpan? ttl, DateTimeOffset? retryAt = null)
         {
             var stale = await TryServeStaleAsync(steamId, cacheKey);
             if (stale != null)
@@ -499,8 +531,8 @@ namespace CSGOSkinAPI.Controllers
                 return stale;
             }
             return ttl is TimeSpan cacheFor
-                ? CacheInventoryFailure(cacheKey, statusCode, error, cacheFor)
-                : StatusCode(statusCode, new { error });
+                ? CacheInventoryFailure(cacheKey, statusCode, error, cacheFor, retryAt)
+                : InventoryFailure(new NegativeInventory(statusCode, error, retryAt));
         }
 
         // Serves the stored snapshot with `stale: true` and `fetched_at` added, so the page can say

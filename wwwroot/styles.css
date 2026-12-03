@@ -4,6 +4,9 @@
   --light: #2f3d4a;
   --pop: #2ecc71;
   --text: #ecf0f1;
+
+  /* Lato, and until it loads the metric-matched stand-ins declared in index.html's inline CSS. */
+  --font: "Lato", "Lato Fallback", "Lato Fallback Android", sans-serif;
   --error: #cc492f;
   --souvenir: #ccb22f;
 
@@ -19,7 +22,7 @@ body {
   position: relative;
   min-height: 100%;
   margin: 0;
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
   color: var(--text);
   background: var(--gray);
 }
@@ -112,7 +115,7 @@ body.pre-search .examples { display: block; }
   cursor: pointer;
   text-align: left;
   text-decoration: none;
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
@@ -184,7 +187,7 @@ body:not(.pre-search) #recent-lookups { display: none; }
   cursor: pointer;
   text-align: left;
   text-decoration: none;
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
@@ -268,7 +271,7 @@ body:not(.pre-search) #recent-lookups { display: none; }
   background: none;
   border: none;
   color: var(--pop);
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
   font-size: 13px;
   cursor: pointer;
   opacity: 0.85;
@@ -449,6 +452,7 @@ body.mode-item #item-card-outer { display: flex; }
    one flows underneath - the inventory card's price tag, at this card's larger scale. Empty (no
    price known) it has no box at all. */
 .card-price {
+  position: relative;
   float: right;
   margin-left: 12px;
   color: var(--price, #7fdca4);
@@ -752,13 +756,55 @@ body.mode-item #item-card-outer { display: flex; }
 
 /* What the applied decals cost to buy, closing the row. */
 .decal-total {
+  position: relative;
   align-self: center;
   margin-left: 4px;
+
+  /* Dimmed through the colour, not opacity, which would dim the explanation with it. */
+  color: color-mix(in srgb, var(--text) 60%, transparent);
   font-size: 13px;
   font-weight: 600;
-  color: var(--text);
-  opacity: 0.6;
   white-space: nowrap;
+}
+
+/* What a figure rests on, as a sentence (see setTip in decals.js): on hover, focus or tap. */
+.card-price[data-label]::after,
+.decal-total[data-label]::after {
+  content: attr(data-label);
+  position: absolute;
+  width: max-content;
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+  background-color: var(--gray);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* The price is in the card's corner: hang the box from its right edge, inside the card. */
+.card-price[data-label]::after {
+  top: calc(100% + 6px);
+  right: 0;
+}
+
+/* The total follows the chips, wherever they end: centred over it, nudged back on-screen. */
+.decal-total[data-label]::after {
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(calc(-50% + var(--tt-shift, 0px)));
+}
+
+.card-price[data-label]:is(:hover, :focus)::after,
+.decal-total[data-label]:is(:hover, :focus)::after {
+  opacity: 1;
 }
 
 .sticker-chip {
@@ -879,7 +925,7 @@ body.pre-search #site-header { height: 176px; }   /* landing: wordmark + search 
   top: 19px;                          /* results: vertically centred in the 72px bar (34px tall) */
   left: 20px;                         /* results: top-left */
   display: inline-block;
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
   font-style: italic;
   font-weight: 700;
   font-size: 18px;
@@ -944,7 +990,7 @@ body.pre-search .topbar-search {
 input {
   border: none;
   color: var(--text);
-  font-family: Lato, sans-serif;
+  font-family: var(--font);
 }
 
 form * {

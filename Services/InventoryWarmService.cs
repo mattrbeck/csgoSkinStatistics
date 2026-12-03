@@ -18,6 +18,16 @@ namespace CSGOSkinAPI.Services
         // become warmable no matter how often we retry.
         private static readonly TimeSpan WarmCooldown = TimeSpan.FromHours(24);
 
+        // The cooldown for an owner whose inventory was fetched and then could not be stored. That
+        // is a failure of ours, not of Steam's or the inventory's: nothing about it says the next
+        // attempt will fail, and a day is a long time to leave a fetch that succeeded with nothing
+        // to show for it. Still a wait, because trying again costs Steam another request.
+        private static readonly TimeSpan UnsavedWarmCooldown = TimeSpan.FromMinutes(15);
+
+        // The owners that applies to. Only the drain loop reads or writes it, one warm at a time.
+        // It is forgotten on a restart, and those owners then wait out the ordinary cooldown.
+        private readonly HashSet<ulong> _unsaved = [];
+
         // Drop-on-full keeps a flood of misses from queueing unbounded work; a dropped id
         // re-enqueues naturally the next time one of its items misses the cache.
         private readonly Channel<ulong> _queue = Channel.CreateBounded<ulong>(
@@ -47,7 +57,8 @@ namespace CSGOSkinAPI.Services
         private async Task WarmInventoryAsync(ulong steamid, CancellationToken cancellationToken)
         {
             var lastWarmed = await dbService.GetLastWarmAsync(steamid);
-            if (lastWarmed != null && DateTime.UtcNow - lastWarmed < WarmCooldown)
+            var cooldown = _unsaved.Contains(steamid) ? UnsavedWarmCooldown : WarmCooldown;
+            if (lastWarmed != null && DateTime.UtcNow - lastWarmed < cooldown)
             {
                 return;
             }
@@ -150,8 +161,20 @@ namespace CSGOSkinAPI.Services
             }
 
             // Decoded first and written after, in one transaction: the write lock is then held for
-            // the writes alone, not for the parsing in between them.
-            var cached = await dbService.SaveItemsWithExtrasAsync(decoded);
+            // the writes alone, not for the parsing in between them. One transaction is also all
+            // or nothing, and the cooldown was armed before the fetch - so a write that fails
+            // would otherwise leave this owner with nothing cached and nothing tried for a day.
+            int cached;
+            try
+            {
+                cached = await dbService.SaveItemsWithExtrasAsync(decoded);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _unsaved.Add(steamid);
+                throw;
+            }
+            _unsaved.Remove(steamid);
 
             await dbService.RecordWarmAsync(steamid, cached);
             // Single count=2000 page, same as the inventory endpoint: a bigger inventory is warmed

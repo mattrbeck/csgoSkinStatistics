@@ -235,6 +235,7 @@ class InventoryItem extends HTMLElement {
          (.has-price). The $ makes the number self-describing, so no "Price:" label. */
       .price-tag {
         display: none;
+        position: relative;
         float: right;
         margin-left: 8px;
         color: var(--price, #7fdca4);
@@ -498,16 +499,52 @@ class InventoryItem extends HTMLElement {
       /* What the applied decals cost, closing the row. A price, so it shows only while prices do. */
       .decal-total {
         display: none;
+        position: relative;
         align-self: center;
         margin-left: auto;
         font-size: 11px;
         font-weight: 600;
-        color: var(--text, #ecf0f1);
-        opacity: 0.6;
+        /* Dimmed through the colour, not opacity, which would dim the explanation with it. */
+        color: color-mix(in srgb, var(--text, #ecf0f1) 60%, transparent);
         white-space: nowrap;
       }
       :host([show-price]) .decal-total {
         display: inline;
+      }
+
+      /* What a figure rests on, as a sentence (see setTip): on hover, focus or tap. Both figures
+         sit at the card's right edge, so the box hangs from that edge and wraps - it stays inside
+         the card, where a centred one would run under the next card along. */
+      .price-tag[data-label]::after,
+      .decal-total[data-label]::after {
+        content: attr(data-label);
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        width: max-content;
+        max-width: 240px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid var(--light, #2f3d4a);
+        background-color: var(--gray, #1f2d3a);
+        color: var(--text, #ecf0f1);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.35;
+        white-space: normal;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.1s ease;
+        z-index: 4;
+      }
+      /* The total closes the card's last row, so its explanation opens upwards. */
+      .decal-total[data-label]::after {
+        top: auto;
+        bottom: calc(100% + 6px);
+      }
+      .price-tag[data-label]:is(:hover, :focus)::after,
+      .decal-total[data-label]:is(:hover, :focus)::after {
+        opacity: 1;
       }
 
       .sticker-chip {
@@ -736,15 +773,15 @@ class InventoryItem extends HTMLElement {
     const cents = price && price.value;
     if (cents == null) {
       priceTag.textContent = '';
-      priceTag.removeAttribute('title');
+      setTip(priceTag, '');
       priceTag.classList.remove('has-price');
       return;
     }
-    // A leading "~" marks an approximate value. The basis is worth spelling out on hover but
-    // not on the card - a median of real sales and a borrowed asking price are very different
-    // claims, and only the tooltip has room to say which this is.
+    // A leading "~" marks an approximate value. The basis is worth spelling out but not on the
+    // card - a median of real sales and a borrowed asking price are very different claims, and
+    // only the tooltip (hover, focus or tap: see setTip) has room to say which this is.
     priceTag.textContent = (price.approximate ? '~' : '') + formatPriceCents(cents);
-    priceTag.title = describePriceBasis(price);
+    setTip(priceTag, describePriceBasis(price));
     priceTag.classList.add('has-price');
   }
 

@@ -321,19 +321,20 @@ function renderName(nameEl, iteminfo) {
   }
 }
 
-// The item's value, top-right of the card beside the name - the same tag, "~" prefix and hover
+// The item's value, top-right of the card beside the name - the same tag, "~" prefix and
 // explanation as an inventory card (formatPriceCents / describePriceBasis are inventory.js's, which
-// loads first on this shared page). Empty, and so taking no space, when we have no price.
+// loads first on this shared page; setTip is decals.js's). Empty, and so taking no space, when we
+// have no price.
 function renderPrice(priceEl, price) {
   if (!priceEl) return;
   const cents = price && price.value;
   if (cents == null) {
     priceEl.textContent = "";
-    priceEl.removeAttribute("title");
+    setTip(priceEl, "");
     return;
   }
   priceEl.textContent = (price.approximate ? "~" : "") + formatPriceCents(cents);
-  priceEl.title = describePriceBasis(price);
+  setTip(priceEl, describePriceBasis(price));
 }
 
 // Turn an in-flight card into a placeholder for an item that couldn't be loaded: red edge,

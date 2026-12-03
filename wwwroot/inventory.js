@@ -926,6 +926,14 @@ function restoreViewState() {
   syncControlsFromState();
 }
 
+// The most cards, before or after a change, that the change is animated for. Starting a view
+// transition makes the browser restyle and repaint the whole page for its two snapshots, however
+// few cards are named, so the animation's price grows with the grid: measured on a 1,491-card
+// inventory it took a rarity toggle from 20 ms to 200 ms, and from 80 ms to 800 ms on a CPU four
+// times slower. That is about 0.1 ms a card (0.45 ms slowed), which at this limit is a frame or
+// two on a desktop and under a tenth of a second on a slow phone.
+const TRANSITION_CARD_LIMIT = 200;
+
 function applySortAndFilter(animate = true) {
   scheduleViewStateWrite();
 
@@ -936,8 +944,10 @@ function applySortAndFilter(animate = true) {
 
   // Animated reorder: surviving cards glide to their new spots, removed ones fade out.
   // Falls back to an instant re-render without browser support, for reduced-motion
-  // users, and for callers that re-render on every keystroke (search).
-  if (animate && document.startViewTransition &&
+  // users, for callers that re-render on every keystroke (search), and for a grid too
+  // big to animate cheaply.
+  const cards = Math.max(elements.inventoryGrid.childElementCount, filteredItems.length);
+  if (animate && document.startViewTransition && cards <= TRANSITION_CARD_LIMIT &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     nameCardsForTransition();
     const transition = document.startViewTransition(() => {

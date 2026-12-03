@@ -67,6 +67,7 @@ async function loadInventory(items) {
     global.rarityColorOf = decals.rarityColorOf;
     global.buildStickerChips = decals.buildStickerChips;
     global.buildDecalTotal = decals.buildDecalTotal;
+    global.setTip = decals.setTip;
     global.setSteamImage = decals.setSteamImage;
     global.buildSpecialChip = require('../wwwroot/special-chip.js').buildSpecialChip;
     global.enableTooltip = jest.fn();

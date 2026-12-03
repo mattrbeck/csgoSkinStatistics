@@ -43,17 +43,18 @@ function measureTooltipWidth(text) {
     tooltipMeasureCtx = document.createElement('canvas').getContext('2d');
   }
   // Match the tooltip font; add horizontal padding (8px each side) and border (1px each).
-  tooltipMeasureCtx.font = '600 11px Lato, sans-serif';
+  tooltipMeasureCtx.font = '600 11px Lato, "Lato Fallback", "Lato Fallback Android", sans-serif';
   return tooltipMeasureCtx.measureText(text).width + 18;
 }
 
-function enableTooltip(el) {
+function enableTooltip(el, maxWidth = Infinity) {
   if (el.dataset.ttEnabled) return; // applyFloatRange can re-run on the same bar
   el.dataset.ttEnabled = '1';
   const clamp = () => {
     const text = el.dataset.label || el.dataset.range || '';
     const rect = el.getBoundingClientRect();
-    const half = measureTooltipWidth(text) / 2;
+    // A tooltip that wraps is never wider than the width it wraps at.
+    const half = Math.min(measureTooltipWidth(text), maxWidth) / 2;
     const center = rect.left + rect.width / 2;
     const margin = 8;
     let shift = 0;
@@ -63,6 +64,26 @@ function enableTooltip(el) {
   };
   el.addEventListener('pointerenter', clamp);
   el.addEventListener('focus', clamp);
+}
+
+// The width a sentence-long tooltip wraps at (the CSS max-width of the ones setTip makes).
+const TIP_MAX_WIDTH = 240;
+
+// Hang a sentence of explanation on an element that shows a figure, in the same styled tooltip:
+// it opens on hover, on keyboard focus and - the reason this is not a `title` attribute - on a
+// tap, which a `title` never answers. Empty text takes the explanation away again. The element's
+// own text stays what is shown; the label a screen reader gets is that text and the explanation.
+function setTip(el, text) {
+  if (!text) {
+    delete el.dataset.label;
+    el.removeAttribute('tabindex');
+    el.removeAttribute('aria-label');
+    return;
+  }
+  el.dataset.label = text;
+  el.tabIndex = 0;
+  el.setAttribute('aria-label', `${el.textContent}: ${text}`);
+  enableTooltip(el, TIP_MAX_WIDTH);
 }
 
 // Long-press a link to copy its href to the clipboard, with a brief "copied" state on the
@@ -213,11 +234,11 @@ function buildDecalTotal(stickers, keychains) {
   const total = document.createElement('span');
   total.className = 'decal-total';
   // Whole dollars from $100 up, where the cents say nothing and the row has no room for them; the
-  // tooltip keeps the exact figure.
+  // explanation keeps the exact figure.
   total.textContent = cents >= 10000
     ? `+$${Math.round(cents / 100).toLocaleString('en-US')}`
     : `+${formatPriceCents(cents)}`;
-  total.title = `Applied stickers and charm: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`;
+  setTip(total, `Applied stickers and charm: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`);
   return total;
 }
 
@@ -308,6 +329,6 @@ function buildWearPill(paintwearFloat) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, RARITY_COLORS,
-    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal
+    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal, setTip
   };
 }

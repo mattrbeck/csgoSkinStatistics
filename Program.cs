@@ -215,6 +215,7 @@ builder.Services.AddSingleton<ConstDataService>();
 builder.Services.Configure<SteamEgressOptions>(builder.Configuration.GetSection(SteamEgressOptions.SectionName));
 builder.Services.Configure<InventorySnapshotOptions>(builder.Configuration.GetSection(InventorySnapshotOptions.SectionName));
 builder.Services.AddSingleton<SteamEgressGate>();
+builder.Services.AddSingleton<LookupCounters>();
 // Every read of Steam's profile XML feed - the vanity resolve and /api/profile - cached, shared
 // between the two, and held to one process-wide budget (its knobs are in the SteamEgress section).
 builder.Services.AddSingleton<SteamProfileService>();
@@ -359,7 +360,11 @@ app.MapControllers();
 // is down and every lookup fails (`online` vs `ready` below); 503 with the reason otherwise, so a plain "is it 200" check catches the
 // two ways this site silently degrades. Outside the "api" rate-limit policy on purpose (a monitor
 // polling every minute must never be the thing that gets throttled), and apart from the memory
-// block it discloses nothing a viewer could not already infer from the inventory page.
+// block and the lookup counts it discloses nothing a viewer could not already infer from the
+// inventory page.
+//
+// The lookup counts are informational too: how many item lookups were answered from the link, from
+// the database and by the Game Coordinator since the process started (see LookupCounters).
 //
 // The memory block is informational only - it never moves the status - and is here because this
 // runs on a small host, where how much the process holds, and how much of that is the GC keeping a
@@ -373,12 +378,13 @@ app.MapControllers();
 var buildRevision = typeof(Program).Assembly.GetCustomAttributes(inherit: false)
     .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion
     .Split('+') is [_, var sha] ? sha : null;
-app.MapGet("/health", (SteamEgressGate egress, SteamService steam) =>
+app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounters lookups) =>
 {
     static double Mb(long bytes) => Math.Round(bytes / 1048576.0, 1);
     var gc = GC.GetGCMemoryInfo();
     var inventory = egress.Status;
     var (accounts, online, ready) = steam.AccountStatus;
+    var answered = lookups.Snapshot;
     var now = DateTimeOffset.UtcNow;
     // 403 is Steam's answer for a private inventory, i.e. Steam working normally. Anything else
     // non-2xx in the last ten minutes - a 429, a 5xx, a transport failure (null) - is degraded.
@@ -401,6 +407,17 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam) =>
             waiting = inventory.Waiting,
         },
         game_coordinator = new { ok = gcOk, accounts, online, ready },
+        // How /api has answered item lookups since `since` (see LookupCounters): from the link
+        // itself, from the database, or by asking the Game Coordinator - and how often that last
+        // one was needed and gave nothing.
+        lookups = new
+        {
+            since = lookups.Since,
+            certificate = answered.Certificate,
+            cache = answered.Cache,
+            game_coordinator = answered.GameCoordinator,
+            game_coordinator_failed = answered.GameCoordinatorFailed,
+        },
         memory = new
         {
             working_set_mb = Mb(Environment.WorkingSet),

@@ -96,15 +96,17 @@ describe('renderPrice (single-item card)', () => {
   beforeEach(() => {
     global.formatPriceCents = jest.fn(cents => `FMT:${cents}`);
     global.describePriceBasis = jest.fn(price => `BASIS:${price.basis}`);
+    global.setTip = require('../wwwroot/decals.js').setTip;
   });
 
   const makePriceEl = () => document.createElement('span');
 
-  test('shows the value and explains its basis on hover', () => {
+  test('shows the value and explains its basis on hover, focus or tap', () => {
     const el = makePriceEl();
     renderPrice(el, { value: 4288, basis: 'sale' });
     expect(el.textContent).toBe('FMT:4288');
-    expect(el.title).toBe('BASIS:sale');
+    expect(el.dataset.label).toBe('BASIS:sale');
+    expect(el.tabIndex).toBe(0);
   });
 
   test('marks an approximate value with a leading "~"', () => {
@@ -127,7 +129,8 @@ describe('renderPrice (single-item card)', () => {
     const el = makePriceEl();
     renderPrice(el, price);
     expect(el.textContent).toBe('');
-    expect(el.hasAttribute('title')).toBe(false);
+    expect(el.hasAttribute('data-label')).toBe(false);
+    expect(el.hasAttribute('tabindex')).toBe(false);
     expect(global.formatPriceCents).not.toHaveBeenCalled();
   });
 
@@ -136,7 +139,8 @@ describe('renderPrice (single-item card)', () => {
     renderPrice(el, { value: 4288, basis: 'sale' });
     renderPrice(el, null);
     expect(el.textContent).toBe('');
-    expect(el.hasAttribute('title')).toBe(false);
+    expect(el.hasAttribute('data-label')).toBe(false);
+    expect(el.hasAttribute('tabindex')).toBe(false);
   });
 
   test('a card template without a price slot is tolerated', () => {

@@ -58,6 +58,8 @@ global.WEAR_ABBREVIATIONS = {
 // Behavioural wiring rather than rendering; asserted by call, not by effect.
 global.enableTooltip = jest.fn();
 global.enableLongPressCopy = jest.fn();
+// The real one: what the card owns is that a price's explanation can be opened by a tap.
+global.setTip = require('../wwwroot/decals.js').setTip;
 
 // Mutable page state owned by inventory.js. Bare reads of an undeclared identifier throw, so
 // these must exist (as null) even when a test does not care about them.
@@ -332,20 +334,23 @@ describe('price tag', () => {
     expect(tag.classList.contains('has-price')).toBe(true);
   });
 
-  test('the basis is explained on hover, not on the card', () => {
+  test('the basis is explained in a tooltip a tap can open, not on the card', () => {
     // A measured sale and a borrowed asking price are very different claims for the same number,
-    // and the card has no room to say which - so the distinction lives in the title.
+    // and the card has no room to say which - so the distinction lives in the tooltip. Not in a
+    // title attribute: a phone cannot open one.
     const price = { value: 4288, basis: 'nearest-wear-listing', approximate: true };
     const tag = field(makeCard({ name: 'X', price }), 'price');
     expect(global.describePriceBasis).toHaveBeenCalledWith(price);
-    expect(tag.title).toBe('BASIS:nearest-wear-listing');
+    expect(tag.dataset.label).toBe('BASIS:nearest-wear-listing');
+    expect(tag.tabIndex).toBe(0);
     expect(tag.textContent).toBe('~FMT:4288'); // and the card itself still says only the number
   });
 
-  test('clearing a price drops its hover text too', () => {
+  test('clearing a price drops its explanation too', () => {
     const el = makeCard({ name: 'X', price: { value: 4288, basis: 'sale' } });
     el.setItemData({ name: 'X' }, 0);
-    expect(field(el, 'price').hasAttribute('title')).toBe(false);
+    expect(field(el, 'price').hasAttribute('data-label')).toBe(false);
+    expect(field(el, 'price').hasAttribute('tabindex')).toBe(false);
   });
 
   test('no price leaves the tag empty and hidden', () => {
@@ -937,7 +942,7 @@ describe('a card standing for a stack of identical items', () => {
     el.setStackCount(12);
     const tag = field(el, 'price');
     expect(tag.textContent).toBe('FMT:85');
-    expect(tag.title).toBe('BASIS:sale');
+    expect(tag.dataset.label).toBe('BASIS:sale');
   });
 
   test('an approximate price keeps its "~"', () => {
@@ -960,7 +965,7 @@ describe('a card standing for a stack of identical items', () => {
     expect(field(el, 'stack-count').hidden).toBe(true);
     expect(field(el, 'stack-count').hasAttribute('title')).toBe(false);
     expect(field(el, 'price').textContent).toBe('FMT:85');
-    expect(field(el, 'price').title).toBe('BASIS:sale');
+    expect(field(el, 'price').dataset.label).toBe('BASIS:sale');
   });
 
   test('a count set before the card is connected is drawn when it connects', () => {
