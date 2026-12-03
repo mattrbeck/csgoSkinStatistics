@@ -330,6 +330,8 @@ test.describe('sticker value', () => {
     const loose = cards(page).filter({ hasText: 'Sticker | Shooter (Foil)' });
     await expect(loose).toHaveCount(1);
     await expect(loose.locator('.decal-total')).toHaveCount(0);
+    // Nor are they drawn as wearing themselves: the certificate of a loose sticker lists it.
+    await expect(loose.locator('.sticker-chip')).toHaveCount(0);
   });
 
   test('can be sorted by', async ({ page }) => {

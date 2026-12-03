@@ -1057,11 +1057,17 @@ class InventoryItem extends HTMLElement {
   // Applied stickers and charms, as a compact row of thumbnails (shared with the item page
   // via buildStickerChips). Sort/filter re-creates cards and re-calls updateWithDetails, so
   // this fully rebuilds the row each time.
+  //
+  // Not for an item that is itself a sticker, patch, graffiti or charm. Its certificate lists the
+  // one decal it is in the same field a gun lists the ones stuck to it, so the row showed a loose
+  // sticker as if it had itself applied - saying again, smaller, what the card's own picture and
+  // name already say.
   renderStickers(itemData) {
     const container = this.shadowRoot.querySelector('[data-field="stickers"]');
     if (!container) return;
 
-    const hasDecals = (itemData.stickers || []).length > 0 || (itemData.keychains || []).length > 0;
+    const hasDecals = !DECAL_ITEM_TYPES.has(this.itemData.item_type) &&
+      ((itemData.stickers || []).length > 0 || (itemData.keychains || []).length > 0);
     if (!hasDecals) {
       container.replaceChildren();
       container.hidden = true;
@@ -1074,6 +1080,9 @@ class InventoryItem extends HTMLElement {
     container.hidden = false;
   }
 }
+
+// Steam's "Type" tag for the items that are a decal rather than something decals go on.
+const DECAL_ITEM_TYPES = new Set(['Sticker', 'Patch', 'Graffiti', 'Charm']);
 
 // Register the custom element
 customElements.define('inventory-item', InventoryItem);

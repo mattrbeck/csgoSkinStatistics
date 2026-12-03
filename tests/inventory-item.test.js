@@ -792,6 +792,26 @@ describe('applied decals', () => {
     expect(field(el, 'stickers').childElementCount).toBe(0);
   });
 
+  // A loose sticker's certificate names the sticker it is in the field a gun uses for the ones
+  // stuck to it (a charm does the same in keychains), so the card drew it as wearing itself.
+  test.each([
+    ['Sticker', { stickers: [{ name: 'Shooter (Foil)', image: 's.png' }] }],
+    ['Patch', { stickers: [{ name: 'Bravo', image: 'b.png' }] }],
+    ['Graffiti', { stickers: [{ name: 'GGWP', image: 'g.png' }] }],
+    ['Charm', { keychains: [{ name: 'Lil Squirt', image: 'sq.png' }] }]
+  ])('a loose %s is not drawn as having itself applied', (itemType, decals) => {
+    const el = makeCard({ name: 'X', item_type: itemType });
+    el.updateWithDetails({ weapon: itemType, skin: '', ...decals }, null);
+    expect(field(el, 'stickers').hidden).toBe(true);
+    expect(field(el, 'stickers').childElementCount).toBe(0);
+  });
+
+  test('an agent still shows the patches on it', () => {
+    const el = makeCard({ name: 'X', item_type: 'Agent' });
+    el.updateWithDetails({ weapon: 'Agent', skin: '', stickers: [{ name: 'Bravo', image: 'b.png' }] }, null);
+    expect(field(el, 'stickers').querySelectorAll('.sticker-chip')).toHaveLength(1);
+  });
+
   test('a re-render rebuilds the row rather than appending to it', () => {
     const el = analysed({ stickers: [{ name: 'A', image: 'a.png' }] });
     el.updateWithDetails({
