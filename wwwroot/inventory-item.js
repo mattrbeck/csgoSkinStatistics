@@ -90,6 +90,25 @@ class InventoryItem extends HTMLElement {
         display: flex;
         align-items: center;
         justify-content: center;
+        position: relative;
+      }
+
+      /* "×12" on the thumbnail corner of a card that stands for several identical items. */
+      .stack-count {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background-color: rgba(13, 20, 28, 0.88);
+        color: var(--text, #ecf0f1);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+      .stack-count[hidden] {
+        display: none;
       }
       
       .item-image {
@@ -632,25 +651,8 @@ class InventoryItem extends HTMLElement {
       rarityElement.style.color = rarityColorOf(rarity);
     }
 
-    // Skinport value, top-right (the CSS gates visibility on the show-price host attribute;
-    // .has-price keeps it hidden for items we have no price for).
-    const priceTag = this.shadowRoot.querySelector('[data-field="price"]');
-    if (priceTag) {
-      const price = this.itemData.price;
-      const cents = price && price.value;
-      if (cents != null) {
-        // A leading "~" marks an approximate value. The basis is worth spelling out on hover but
-        // not on the card - a median of real sales and a borrowed asking price are very different
-        // claims, and only the tooltip has room to say which this is.
-        priceTag.textContent = (price.approximate ? '~' : '') + formatPriceCents(cents);
-        priceTag.title = describePriceBasis(price);
-        priceTag.classList.add('has-price');
-      } else {
-        priceTag.textContent = '';
-        priceTag.removeAttribute('title');
-        priceTag.classList.remove('has-price');
-      }
-    }
+    this.renderPrice();
+    this.renderStackCount();
 
     if (inspectElement) {
       inspectElement.href = this.itemData.inspect_link || '#';
@@ -703,6 +705,49 @@ class InventoryItem extends HTMLElement {
       this.hideSkinRows();
       if (inspectElement) inspectElement.style.display = 'none';
     }
+  }
+
+  // Skinport value, top-right (the CSS gates visibility on the show-price host attribute;
+  // .has-price keeps it hidden for items we have no price for). Always the price of one copy,
+  // on a stack too: the count is on the thumbnail, and the inventory's total is in the summary.
+  renderPrice() {
+    const priceTag = this.shadowRoot.querySelector('[data-field="price"]');
+    if (!priceTag) return;
+    const price = this.itemData.price;
+    const cents = price && price.value;
+    if (cents == null) {
+      priceTag.textContent = '';
+      priceTag.removeAttribute('title');
+      priceTag.classList.remove('has-price');
+      return;
+    }
+    // A leading "~" marks an approximate value. The basis is worth spelling out on hover but
+    // not on the card - a median of real sales and a borrowed asking price are very different
+    // claims, and only the tooltip has room to say which this is.
+    priceTag.textContent = (price.approximate ? '~' : '') + formatPriceCents(cents);
+    priceTag.title = describePriceBasis(price);
+    priceTag.classList.add('has-price');
+  }
+
+  // How many identical copies this card stands for (see stackItems in inventory.js). 1 for an
+  // ordinary card, which shows no count at all.
+  setStackCount(count) {
+    const next = count > 1 ? count : 1;
+    if (next === (this.stackCount || 1)) return;
+    this.stackCount = next;
+    if (this.shadowRoot && this.shadowRoot.firstChild) this.renderStackCount();
+  }
+
+  // The count sits on the thumbnail's corner, where an in-game inventory puts it, so it costs
+  // the card no text and no height.
+  renderStackCount() {
+    const badge = this.shadowRoot.querySelector('[data-field="stack-count"]');
+    if (!badge) return;
+    const count = this.stackCount || 1;
+    badge.hidden = count <= 1;
+    badge.textContent = count > 1 ? `×${count}` : '';
+    if (count > 1) badge.title = `${count} identical items`;
+    else badge.removeAttribute('title');
   }
 
   // Drop the rows only a painted item has: the float line, the wear pill and the pattern seed.

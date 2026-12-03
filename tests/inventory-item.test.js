@@ -867,3 +867,63 @@ describe('items Steam gives no inspect link', () => {
     expect(field(el, 'inspect-link').style.display).toBe('');
   });
 });
+
+describe('a card standing for a stack of identical items', () => {
+  const crate = { name: 'Kilowatt Case', rarity: 'Base Grade', inspect_link: null, price: { value: 85, basis: 'sale' } };
+
+  test('an ordinary card shows no count', () => {
+    const badge = field(makeCard(crate), 'stack-count');
+    expect(badge.hidden).toBe(true);
+    expect(badge.textContent).toBe('');
+  });
+
+  test('a stack shows its count on the thumbnail', () => {
+    const el = makeCard(crate);
+    el.setStackCount(12);
+    const badge = field(el, 'stack-count');
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe('×12');
+    expect(badge.title).toBe('12 identical items');
+    expect(badge.closest('.item-image-container')).not.toBeNull();
+  });
+
+  test('the price stays the price of one copy, whatever the count', () => {
+    const el = makeCard(crate);
+    el.setStackCount(12);
+    const tag = field(el, 'price');
+    expect(tag.textContent).toBe('FMT:85');
+    expect(tag.title).toBe('BASIS:sale');
+  });
+
+  test('an approximate price keeps its "~"', () => {
+    const el = makeCard({ ...crate, price: { value: 31, basis: 'listing', approximate: true } });
+    el.setStackCount(3);
+    expect(field(el, 'price').textContent).toBe('~FMT:31');
+  });
+
+  test('an unpriced stack still shows its count and no price', () => {
+    const el = makeCard({ ...crate, price: null });
+    el.setStackCount(4);
+    expect(field(el, 'stack-count').textContent).toBe('×4');
+    expect(field(el, 'price').classList.contains('has-price')).toBe(false);
+  });
+
+  test('a stack that shrinks back to one copy becomes an ordinary card again', () => {
+    const el = makeCard(crate);
+    el.setStackCount(12);
+    el.setStackCount(1);
+    expect(field(el, 'stack-count').hidden).toBe(true);
+    expect(field(el, 'stack-count').hasAttribute('title')).toBe(false);
+    expect(field(el, 'price').textContent).toBe('FMT:85');
+    expect(field(el, 'price').title).toBe('BASIS:sale');
+  });
+
+  test('a count set before the card is connected is drawn when it connects', () => {
+    const el = document.createElement('inventory-item');
+    el.setItemData({ ...crate }, 0);
+    el.setStackCount(5);
+    document.body.appendChild(el);
+    expect(field(el, 'stack-count').textContent).toBe('×5');
+    expect(field(el, 'price').textContent).toBe('FMT:85');
+  });
+});

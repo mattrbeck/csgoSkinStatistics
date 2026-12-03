@@ -442,6 +442,7 @@ function sortItems(items, field, order) {
         }
         break;
       case 'price':
+        // A stack sorts by one copy's price, which is the figure its card shows.
         valueA = a.steamData && a.steamData.price ? a.steamData.price.value : null;
         valueB = b.steamData && b.steamData.price ? b.steamData.price.value : null;
         // Unpriced items sink to the end in both directions (same as float above).
@@ -490,6 +491,56 @@ function getRarityValue(rarity) {
     'Contraband': 8        // gold - the M4A4 Howl, alone on top
   };
   return rarityOrder[rarity] || 0;
+}
+
+// The identity two copies must share to be drawn as one stack, or null for a copy that has
+// something of its own and so always gets its own card.
+//
+// "Nothing of its own" means no float, no pattern and no history: a case, a key, a capsule, an
+// unapplied sticker, a plain music kit. Anything painted is out (float and seed), and so is a
+// paint-less item that still carries per-copy state - a vanilla knife's wear, a StatTrak counter,
+// a charm's pattern, a rare-pattern label. An inspectable item that has not been decoded yet is
+// not known to be plain, so it stands alone until its analysis lands.
+//
+// Keyed on what the card shows (name, type, icon) rather than Steam's classid/instanceid: a copy
+// under a trade hold gets its own instanceid for the "tradable after" line, and those are still
+// the same item. Whatever is attached (a sticker item's own sticker, an agent's patches) is part
+// of the identity too.
+function stackKey(item) {
+  const steam = item.steamData;
+  const decoded = item.detailedData;
+  let attached = '';
+  if (steam.inspect_link) {
+    if (!decoded) return null;
+    if (Number(decoded.paintindex) !== 0 || Number(decoded.paintwear) > 0) return null;
+    if (decoded.stattrak || decoded.special) return null;
+    if (decoded.keychains && decoded.keychains.length) return null;
+    attached = (decoded.stickers || [])
+      .map(st => `${st.slot}:${st.sticker_id}:${st.wear || 0}`).join(',');
+    attached = `${decoded.defindex}|${attached}`;
+  }
+  return [steam.name, steam.market_name, steam.type, steam.quality, steam.icon_url, attached].join('\u0001');
+}
+
+// Collapse identical, non-unique items into one entry each, carrying how many it stands for in
+// `stackCount`. The copy that represents a stack is the earliest in Steam's order, whatever the
+// current sort, so the same card element stays put as the grid is re-sorted. Entries keep the
+// order of the list passed in; unique items pass through with a count of 1.
+function stackItems(items) {
+  const stacks = new Map(); // key -> representative
+  const out = [];
+  for (const item of items) {
+    item.stackCount = 1;
+    const key = stackKey(item);
+    const rep = key === null ? undefined : stacks.get(key);
+    if (rep) {
+      rep.stackCount += 1;
+    } else {
+      if (key !== null) stacks.set(key, item);
+      out.push(item);
+    }
+  }
+  return out;
 }
 
 // Items known to have no float: the paint-less ones the analysis decoded (medals, music kits,
@@ -618,6 +669,7 @@ function displayItems(items) {
     if (isNew && itemData.detailedData) {
       updateItemWithDetails(itemData.detailedData, itemData.originalIndex, itemData.steamData.inspect_link);
     }
+    if (el.setStackCount) el.setStackCount(itemData.stackCount || 1);
   }
 
   // The grid speaks for itself; only surface a message when filters hide everything.
@@ -654,7 +706,9 @@ function nameCardsForTransition() {
 }
 
 function applySortAndFilter(animate = true) {
-  filteredItems = filterItems(inventoryItems);
+  // Filter per item, then stack: a filter decides which copies exist at all, and so how many a
+  // stack stands for.
+  filteredItems = stackItems(filterItems(inventoryItems));
   filteredItems = sortItems(filteredItems, currentSort.field, currentSort.order);
 
   // Animated reorder: surviving cards glide to their new spots, removed ones fade out.
@@ -1419,7 +1473,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     uint32ToFloat32, normalizeSearchText, nameSortKey, getItemFloat, matchesSearch,
     getWearFromFloat, getRarityFromNumber, isStarItem, isKnifeOrGlove,
-    sortItems, getRarityValue, filterItems, hasNoFloat, validateSteamId, extractSteamIdFromInput,
+    sortItems, getRarityValue, filterItems, hasNoFloat, stackKey, stackItems, validateSteamId, extractSteamIdFromInput,
     // Exposed for the re-search race test: it drives analyzeInventory/cancelAnalysis directly and
     // injects a lightweight `elements` so it can assert a superseded run never touches shared state.
     analyzeInventory, cancelAnalysis,

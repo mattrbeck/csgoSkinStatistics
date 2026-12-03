@@ -162,4 +162,44 @@ describe('inventory items with no inspect link', () => {
     expect(field('steam-link').getAttribute('href'))
       .toBe(`https://steamcommunity.com/profiles/${OWNER}/inventory#730_2_2`);
   });
+
+  test('identical copies collapse into one card that carries the count, and the total still values every copy', async () => {
+    const copies = Array.from({ length: 12 }, (_, i) => ({ ...CASE, assetid: String(100 + i) }));
+    await loadInventory([DECODED_SKIN, ...copies]);
+    showItemsWithoutAFloat();
+
+    // Thirteen items, two cards.
+    expect(cardNames().sort()).toEqual(['AK-47 | Redline', 'Kilowatt Case']);
+    const stack = cards().find(c =>
+      c.shadowRoot.querySelector('[data-field="name"]').textContent === 'Kilowatt Case');
+    expect(stack.shadowRoot.querySelector('[data-field="stack-count"]').textContent).toBe('×12');
+    // The card prices one copy...
+    expect(stack.shadowRoot.querySelector('[data-field="price"]').textContent).toBe('$0.85');
+    // The skin beside it is a card of one.
+    const skin = cards().find(c => c !== stack);
+    expect(skin.shadowRoot.querySelector('[data-field="stack-count"]').hidden).toBe(true);
+
+    // ...while the summary counts items, not cards, and its total is every copy's price added
+    // up: $30.00 for the skin plus 12 x $0.85. Summing the cards instead would give $30.85.
+    const chips = () => [...document.getElementById('summary-highlights').children].map(c => c.textContent);
+    expect(chips()).toContain('13 CS2 items');
+    expect(chips()[0]).toBe('$40.20');
+    expect(chips()).not.toContain('$30.85');
+  });
+
+  test('the inventory total does not depend on what is stacked, shown or hidden', async () => {
+    const copies = Array.from({ length: 12 }, (_, i) => ({ ...CASE, assetid: String(100 + i) }));
+    await loadInventory([DECODED_SKIN, ...copies]);
+    const total = () => document.getElementById('summary-highlights').children[0].textContent;
+
+    // Cases hidden behind the default filter: still counted.
+    expect(cards()).toHaveLength(1);
+    expect(total()).toBe('$40.20');
+
+    // Shown as one stack: unchanged.
+    showItemsWithoutAFloat();
+    expect(cards()).toHaveLength(2);
+    expect(total()).toBe('$40.20');
+  });
 });
+

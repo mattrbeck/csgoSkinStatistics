@@ -11,6 +11,8 @@ const {
   sortItems,
   filterItems,
   hasNoFloat,
+  stackKey,
+  stackItems,
   validateSteamId,
   extractSteamIdFromInput
 } = require('../wwwroot/inventory.js');
@@ -258,6 +260,120 @@ describe('Inventory Filtering', () => {
       const shown = filterItems([medal, crate, skin, pending], { ...base, hideCommemorative: false });
       expect(shown).toHaveLength(4);
     });
+  });
+});
+
+describe('Stacking identical items', () => {
+  const link = 'steam://run/730//+csgo_econ_action_preview 00AB';
+  let nextIndex = 0;
+  const entry = (steamData, detailedData = null) =>
+    ({ originalIndex: nextIndex++, steamData, detailedData });
+
+  // Nothing to decode at all: a case, a key, a capsule.
+  const crate = (extra = {}) => entry({
+    name: 'Kilowatt Case', market_name: 'Kilowatt Case', type: 'Base Grade Container',
+    icon_url: 'crate-icon', inspect_link: null, price: { value: 85 }, ...extra
+  });
+  // Inspectable but plain once decoded: an unapplied sticker is its own sticker and nothing else.
+  const sticker = (decoded = {}) => entry(
+    { name: 'Sticker | Crown (Foil)', type: 'Sticker', icon_url: 'crown', inspect_link: link, price: { value: 90000 } },
+    { defindex: 1209, paintindex: 0, paintwear: 0, stickers: [{ slot: 0, sticker_id: 60 }], keychains: [], ...decoded });
+  const decodedPlain = (name, decoded = {}) => entry(
+    { name, type: 'x', icon_url: name, inspect_link: link },
+    { defindex: 1, paintindex: 0, paintwear: 0, stickers: [], keychains: [], ...decoded });
+
+  beforeEach(() => { nextIndex = 0; });
+
+  test('copies with no inspect link stack, and the stack carries its count', () => {
+    const stacked = stackItems([crate(), crate(), crate()]);
+    expect(stacked).toHaveLength(1);
+    expect(stacked[0].stackCount).toBe(3);
+  });
+
+  test('the earliest copy in Steam order represents the stack, wherever it sits in the list', () => {
+    const [first, second, third] = [crate(), crate(), crate()];
+    expect(stackItems([first, second, third])[0]).toBe(first);
+    // Handed over in another order, the count is the same and nothing is lost.
+    const reordered = stackItems([third, first, second]);
+    expect(reordered).toHaveLength(1);
+    expect(reordered[0].stackCount).toBe(3);
+  });
+
+  test('different items do not stack with each other', () => {
+    const stacked = stackItems([
+      crate(), crate({ name: 'Revolution Case', market_name: 'Revolution Case', icon_url: 'rev' }), crate()
+    ]);
+    expect(stacked.map(s => [s.steamData.name, s.stackCount]))
+      .toEqual([['Kilowatt Case', 2], ['Revolution Case', 1]]);
+  });
+
+  test('a trade-held copy stacks with the rest despite its own class and instance ids', () => {
+    // Steam mints a new instanceid for the "tradable after" line; it is still the same case.
+    const stacked = stackItems([
+      crate({ classid: '1', instanceid: '0' }), crate({ classid: '1', instanceid: '77' })
+    ]);
+    expect(stacked).toHaveLength(1);
+  });
+
+  test('decoded items with nothing of their own stack too', () => {
+    const stacked = stackItems([sticker(), sticker()]);
+    expect(stacked).toHaveLength(1);
+    expect(stacked[0].stackCount).toBe(2);
+  });
+
+  test('what is attached is part of the identity', () => {
+    // Two agents of one model, one with a patch: not the same item.
+    const bare = decodedPlain('Agent');
+    const patched = decodedPlain('Agent', { stickers: [{ slot: 0, sticker_id: 4550 }] });
+    expect(stackItems([bare, patched])).toHaveLength(2);
+  });
+
+  test.each([
+    ['a painted item (float and pattern)', { paintindex: 282, paintwear: 1047540363 }],
+    ['a vanilla knife, which still has a wear', { paintindex: 0, paintwear: 1047540363 }],
+    ['a StatTrak counter', { stattrak: true }],
+    ['a rare-pattern label', { special: 'Ruby' }],
+    ['a charm, which carries its own pattern', { keychains: [{ sticker_id: 1, pattern: 4242 }] }]
+  ])('%s never stacks', (_label, decoded) => {
+    const a = decodedPlain('Thing', decoded);
+    const b = decodedPlain('Thing', decoded);
+    expect(stackKey(a)).toBeNull();
+    expect(stackItems([a, b])).toHaveLength(2);
+  });
+
+  test('an inspectable item still awaiting analysis stands alone until it is known to be plain', () => {
+    const pending = () => entry({ name: 'Sticker | Crown (Foil)', inspect_link: link }, null);
+    const [a, b] = [pending(), pending()];
+    expect(stackKey(a)).toBeNull();
+    expect(stackItems([a, b])).toHaveLength(2);
+  });
+
+  test('unique items pass through in order with a count of 1', () => {
+    const skin = entry({ name: 'AK-47 | Redline', inspect_link: link }, { paintindex: 282, paintwear: 5 });
+    const [c1, c2] = [crate(), crate()];
+    const stacked = stackItems([c1, skin, c2]);
+    expect(stacked).toEqual([c1, skin]);
+    expect(skin.stackCount).toBe(1);
+  });
+
+  test('restacking a smaller list resets the count', () => {
+    // A filter change can shrink a stack; the old count must not linger on the representative.
+    const [a, b, c] = [crate(), crate(), crate()];
+    stackItems([a, b, c]);
+    expect(stackItems([a, b])[0].stackCount).toBe(2);
+    expect(stackItems([a])[0].stackCount).toBe(1);
+  });
+
+  test('a stack sorts by one copy\'s price, the figure its card shows', () => {
+    // Forty $0.85 cases are still $0.85 cases: they sort below a $30 skin, not above it.
+    const cases = Array.from({ length: 40 }, () => crate());
+    const skin = entry({ name: 'AK-47 | Redline', inspect_link: link, price: { value: 3000 } },
+      { paintindex: 282, paintwear: 5 });
+    const single = crate({ name: 'Revolution Case', icon_url: 'rev', price: { value: 60 } });
+
+    const sorted = sortItems(stackItems([skin, single, ...cases]), 'price', 'desc');
+
+    expect(sorted.map(s => s.steamData.name)).toEqual(['AK-47 | Redline', 'Kilowatt Case', 'Revolution Case']);
   });
 });
 
