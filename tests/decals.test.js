@@ -4,7 +4,7 @@
 
 const {
   rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage,
-  decalsValueCents, buildDecalTotal, setTip
+  decalsValueCents, buildDecalTotal, setTip, buildDecalList
 } = require('../wwwroot/decals.js');
 
 // inventory.js's formatter, which decals.js reads as a global in the browser.
@@ -161,6 +161,69 @@ describe('applied decal value', () => {
     expect(large.tabIndex).toBe(0);
 
     expect(buildDecalTotal([{ price: 123456 }], []).textContent).toBe('+$1,235');
+  });
+});
+
+describe('buildDecalList (the single-item page)', () => {
+  const rows = (stickers, keychains) => {
+    const list = document.createElement('ul');
+    list.appendChild(buildDecalList(stickers, keychains));
+    return [...list.children];
+  };
+  const text = (row, cls) => row.querySelector(cls)?.textContent ?? null;
+
+  test('a sticker is a row with its picture, name and price', () => {
+    const [row] = rows([{ name: 'Fnatic | Katowice 2014', image: 'https://community.akamai.steamstatic.com/economy/image/abc', price: 85000 }], []);
+    expect(text(row, '.decal-name')).toBe('Fnatic | Katowice 2014');
+    expect(text(row, '.decal-price')).toBe('$850.00');
+    expect(text(row, '.decal-note')).toBeNull(); // a plain, unworn sticker needs no note
+    expect(row.querySelector('img').getAttribute('src')).toContain('/abc/');
+  });
+
+  test('says what is not a plain sticker, how worn it is, and a charm\'s pattern', () => {
+    const [worn, patch, charm, slab] = rows(
+      [{ name: 'Shooter', wear: 0.4 }, { name: 'Crazy Banana', patch: true }],
+      [{ name: "Lil' Ava", pattern: 4242 }, { name: 'Shooter (Foil)', slab: true, pattern: 7 }]);
+    expect(text(worn, '.decal-note')).toBe('40% worn');
+    expect(text(patch, '.decal-note')).toBe('Patch');
+    expect(text(charm, '.decal-note')).toBe('Charm · Pattern 4242');
+    expect(text(slab, '.decal-note')).toBe('Slab');
+    expect(slab.querySelector('.decal-thumb').className).toBe('decal-thumb charm slab placeholder');
+  });
+
+  test('an unpriced decal has no price cell, and an unknown one still gets a row', () => {
+    const [row] = rows([{ sticker_id: 99999 }], []);
+    expect(text(row, '.decal-name')).toBe('Sticker #99999');
+    expect(text(row, '.decal-price')).toBeNull();
+    expect(text(row, '.decal-thumb')).toBe('?');
+  });
+
+  test('closes with the total only when there is more than one price to add up', () => {
+    const one = rows([{ name: 'a', price: 1400 }], []);
+    expect(one).toHaveLength(1);
+    expect(one[0].classList.contains('decal-sum')).toBe(false);
+
+    const two = rows([{ name: 'a', price: 1400 }], [{ name: 'b', price: 120 }]);
+    expect(two).toHaveLength(3);
+    expect(two[2].classList.contains('decal-sum')).toBe(true);
+    expect(text(two[2], '.decal-total')).toBe('+$15.20');
+  });
+
+  test('nothing applied is nothing at all', () => {
+    expect(rows([], [])).toHaveLength(0);
+    expect(rows(undefined, undefined)).toHaveLength(0);
+  });
+});
+
+describe('what is applied to an agent', () => {
+  test('is called patches where the total explains itself', () => {
+    const total = buildDecalTotal([{ price: 240, patch: true }], []);
+    expect(total.dataset.label).toBe("Applied patches: $2.40 to buy today. Not part of the item's price.");
+  });
+
+  test('an unknown patch is not labelled a sticker', () => {
+    const frag = buildStickerChips([{ sticker_id: 4999, patch: true }], []);
+    expect(frag.firstChild.dataset.label).toBe('Patch #4999');
   });
 });
 

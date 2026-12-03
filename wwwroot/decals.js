@@ -171,7 +171,7 @@ function buildStickerChips(stickers, keychains) {
   const frag = document.createDocumentFragment();
   for (const { s, charm } of decals) {
     const slab = !!s.slab;
-    const name = s.name || `${charm && !slab ? 'Charm' : 'Sticker'} #${slab ? s.wrapped_sticker : s.sticker_id}`;
+    const name = s.name || `${charm && !slab ? 'Charm' : s.patch ? 'Patch' : 'Sticker'} #${slab ? s.wrapped_sticker : s.sticker_id}`;
 
     const chip = document.createElement('span');
     chip.className = charm ? 'sticker-chip charm' : 'sticker-chip';
@@ -212,6 +212,82 @@ function buildStickerChips(stickers, keychains) {
   return frag;
 }
 
+// The same decals as a list, for the single-item page, which has the room to say outright what a
+// chip keeps behind a hover: each one's picture, its name, what kind of thing it is where that is
+// not a plain sticker, how worn it is, and what one more would cost.
+function buildDecalList(stickers, keychains) {
+  const frag = document.createDocumentFragment();
+  const decals = [
+    ...(stickers || []).map(s => ({ s, charm: false })),
+    ...(keychains || []).map(s => ({ s, charm: true })),
+  ];
+  for (const { s, charm } of decals) {
+    const slab = !!s.slab;
+    const kind = slab ? 'Slab' : charm ? 'Charm' : s.patch ? 'Patch' : '';
+    const name = s.name || `${kind || 'Sticker'} #${slab ? s.wrapped_sticker : s.sticker_id}`;
+    const wear = Number(s.wear) || 0;
+    const worn = !charm && wear > 0;
+
+    const row = document.createElement('li');
+    row.className = 'decal-row';
+
+    const thumb = document.createElement('span');
+    thumb.className = 'decal-thumb';
+    if (charm) thumb.classList.add('charm');
+    if (slab) thumb.classList.add('slab');
+    if (s.image) {
+      const img = document.createElement('img');
+      setSteamImage(img, s.image, 44, 44);
+      img.alt = '';
+      img.loading = 'lazy';
+      if (worn) img.style.opacity = String(1 - 0.6 * wear);
+      thumb.appendChild(img);
+    } else {
+      thumb.classList.add('placeholder');
+      thumb.textContent = '?';
+    }
+
+    const text = document.createElement('span');
+    text.className = 'decal-text';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'decal-name';
+    nameEl.textContent = name;
+    text.appendChild(nameEl);
+    // A charm's pattern decides how it looks, the way a skin's does; a sticker's is not shown.
+    const notes = [
+      kind,
+      worn ? `${Math.round(wear * 100)}% worn` : '',
+      charm && !slab && s.pattern != null ? `Pattern ${s.pattern}` : '',
+    ].filter(Boolean);
+    if (notes.length) {
+      const note = document.createElement('span');
+      note.className = 'decal-note';
+      note.textContent = notes.join(' · ');
+      text.appendChild(note);
+    }
+    row.append(thumb, text);
+
+    if (typeof s.price === 'number') {
+      const price = document.createElement('span');
+      price.className = 'decal-price';
+      price.textContent = formatPriceCents(s.price);
+      row.appendChild(price);
+    }
+    frag.appendChild(row);
+  }
+
+  // A total of one thing is that thing's price again, a line below it.
+  const priced = decals.filter(({ s }) => typeof s.price === 'number').length;
+  const total = priced > 1 ? buildDecalTotal(stickers, keychains) : null;
+  if (total) {
+    const row = document.createElement('li');
+    row.className = 'decal-row decal-sum';
+    row.appendChild(total);
+    frag.appendChild(row);
+  }
+  return frag;
+}
+
 // What the stickers and charm on an item cost to buy today, in cents, or null when none of them
 // is priced. This is the market price of the decals themselves, unapplied: money that was spent on
 // the item, not money it will fetch, so it is shown beside the item's price and never added to it.
@@ -238,7 +314,9 @@ function buildDecalTotal(stickers, keychains) {
   total.textContent = cents >= 10000
     ? `+$${Math.round(cents / 100).toLocaleString('en-US')}`
     : `+${formatPriceCents(cents)}`;
-  setTip(total, `Applied stickers and charm: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`);
+  // An agent wears patches; nothing wears both.
+  const what = (stickers || []).some(s => s.patch) ? 'Applied patches' : 'Applied stickers and charm';
+  setTip(total, `${what}: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`);
   return total;
 }
 
@@ -329,6 +407,7 @@ function buildWearPill(paintwearFloat) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, RARITY_COLORS,
-    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal, setTip
+    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal, setTip,
+    buildDecalList
   };
 }

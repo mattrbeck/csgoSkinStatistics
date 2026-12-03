@@ -172,7 +172,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000022",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -180,7 +180,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000023",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -188,7 +188,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000024",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -196,7 +196,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000025",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -204,7 +204,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000026",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -212,7 +212,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000027",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -220,7 +220,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000028",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -228,7 +228,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000029",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -236,7 +236,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000030",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -244,7 +244,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000031",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -252,7 +252,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000032",
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -268,7 +268,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000034",
-   "classid": "310000022",
+   "classid": "310000023",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -276,7 +276,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000035",
-   "classid": "310000022",
+   "classid": "310000023",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -292,7 +292,7 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000037",
-   "classid": "310000023",
+   "classid": "310000024",
    "instanceid": "302028390",
    "amount": "1"
   },
@@ -308,7 +308,23 @@
    "appid": 730,
    "contextid": "2",
    "assetid": "40000000039",
-   "classid": "310000024",
+   "classid": "310000025",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000040",
+   "classid": "310000025",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000041",
+   "classid": "310000026",
    "instanceid": "302028390",
    "amount": "1"
   }
@@ -648,6 +664,42 @@
    "appid": 730,
    "classid": "310000010",
    "instanceid": "302028390",
+   "name": "Desert Eagle | Printstream",
+   "market_name": "Desert Eagle | Printstream (Field-Tested)",
+   "market_hash_name": "Desert Eagle | Printstream (Field-Tested)",
+   "name_color": "EB4B4B",
+   "type": "Covert Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7OeRbKFsJ8-DHG6e1f1iouRoQha_nBovp3OGmdeqInyVP1V0XsYlRbEI50a5wNyzZr605AyI3t5MmCSohylAuC89_a9cBoMY9UkV",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7OeRbKFsJ8-DHG6e1f1iouRoQha_nBovp3OGmdeqInyVP1V0XsYlRbEI50a5wNyzZr605AyI3t5MmCSohylAuC89_a9cBoMY9UkV",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000011",
+   "instanceid": "302028390",
    "name": "AK-47 | Redline",
    "market_name": "AK-47 | Redline (Field-Tested)",
    "market_hash_name": "AK-47 | Redline (Field-Tested)",
@@ -682,7 +734,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000011",
+   "classid": "310000012",
    "instanceid": "302028390",
    "name": "AK-47 | Case Hardened",
    "market_name": "AK-47 | Case Hardened (Field-Tested)",
@@ -718,7 +770,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000012",
+   "classid": "310000013",
    "instanceid": "302028390",
    "name": "Desert Eagle | Blaze",
    "market_name": "Desert Eagle | Blaze (Factory New)",
@@ -754,7 +806,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000013",
+   "classid": "310000014",
    "instanceid": "302028390",
    "name": "Glock-18 | Fade",
    "market_name": "Glock-18 | Fade (Factory New)",
@@ -790,7 +842,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000014",
+   "classid": "310000015",
    "instanceid": "302028390",
    "name": "Glock-18 | Candy Apple",
    "market_name": "Glock-18 | Candy Apple (Factory New)",
@@ -826,7 +878,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000015",
+   "classid": "310000016",
    "instanceid": "302028390",
    "name": "MP7 | Forest DDPAT",
    "market_name": "MP7 | Forest DDPAT (Well-Worn)",
@@ -862,7 +914,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000016",
+   "classid": "310000017",
    "instanceid": "302028390",
    "name": "P250 | Boreal Forest",
    "market_name": "P250 | Boreal Forest (Battle-Scarred)",
@@ -898,7 +950,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000017",
+   "classid": "310000018",
    "instanceid": "302028390",
    "name": "AK-47 | Safari Mesh",
    "market_name": "AK-47 | Safari Mesh (Field-Tested)",
@@ -934,7 +986,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000018",
+   "classid": "310000019",
    "instanceid": "302028390",
    "name": "MAC-10 | Urban DDPAT",
    "market_name": "MAC-10 | Urban DDPAT (Minimal Wear)",
@@ -970,7 +1022,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000019",
+   "classid": "310000020",
    "instanceid": "302028390",
    "name": "P250 | Sand Dune",
    "market_name": "P250 | Sand Dune (Battle-Scarred)",
@@ -1006,7 +1058,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000020",
+   "classid": "310000021",
    "instanceid": "302028390",
    "name": "Nova | Sand Dune",
    "market_name": "Nova | Sand Dune (Battle-Scarred)",
@@ -1042,7 +1094,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000021",
+   "classid": "310000022",
    "instanceid": "302028390",
    "name": "Kilowatt Case",
    "market_name": "Kilowatt Case",
@@ -1068,7 +1120,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000022",
+   "classid": "310000023",
    "instanceid": "302028390",
    "name": "Chroma 3 Case Key",
    "market_name": "Chroma 3 Case Key",
@@ -1094,7 +1146,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000023",
+   "classid": "310000024",
    "instanceid": "302028390",
    "name": "Sealed Graffiti | GGWP (Battle Green)",
    "market_name": "Sealed Graffiti | GGWP (Battle Green)",
@@ -1120,7 +1172,7 @@
   },
   {
    "appid": 730,
-   "classid": "310000024",
+   "classid": "310000025",
    "instanceid": "302028390",
    "name": "Sticker | Shooter (Foil)",
    "market_name": "Sticker | Shooter (Foil)",
@@ -1140,6 +1192,38 @@
     {
      "category": "Rarity",
      "localized_tag_name": "High Grade"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000026",
+   "instanceid": "302028390",
+   "name": "Sir Bloody Miami Darryl | The Professionals",
+   "market_name": "Sir Bloody Miami Darryl | The Professionals",
+   "market_hash_name": "Sir Bloody Miami Darryl | The Professionals",
+   "name_color": "EB4B4B",
+   "type": "Master Agent",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIa-2lmxU-LR0dnuNm6E8Vl45Iv181z1fgn8oYby8iRe_OGnZ6psLM-FD3WWj-gn47Q-GH7qxkhwsWjWyN6pJynGZld0CJR3QOdbtRa4lIGxY7_g7wfAy9USZdxTISw",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIa-2lmxU-LR0dnuNm6E8Vl45Iv181z1fgn8oYby8iRe_OGnZ6psLM-FD3WWj-gn47Q-GH7qxkhwsWjWyN6pJynGZld0CJR3QOdbtRa4lIGxY7_g7wfAy9USZdxTISw",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Agent"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Master"
     }
    ],
    "actions": [
@@ -1237,7 +1321,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108AA0BE8195011807209A022805300438C1D192F30340076209080010011DCDCCCC3E700800000000"
+     "string_value": "00108AA0BE819501180120C207280630043889B6F8F00340DA057008A2010608001025600200000000"
     }
    ]
   },
@@ -1246,7 +1330,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108BA0BE8195011807202C2805300438AEB1FFF403409701700800000000"
+     "string_value": "00108BA0BE8195011807209A022805300438C1D192F30340076209080010011DCDCCCC3E700800000000"
     }
    ]
   },
@@ -1255,7 +1339,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108CA0BE819501180120252804300438ABB0D4E003405A700800000000"
+     "string_value": "00108CA0BE8195011807202C2805300438AEB1FFF403409701700800000000"
     }
    ]
   },
@@ -1264,7 +1348,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108DA0BE819501180420262804300438C0D9FBE803409C03700800000000"
+     "string_value": "00108DA0BE819501180120252804300438ABB0D4E003405A700800000000"
     }
    ]
   },
@@ -1273,7 +1357,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108EA0BE819501180420032803300438B5BCE9E9034005700800000000"
+     "string_value": "00108EA0BE819501180420262804300438C0D9FBE803409C03700800000000"
     }
    ]
   },
@@ -1282,7 +1366,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "00108FA0BE819501182120052803300438BC8BC8F60340E304700800000000"
+     "string_value": "00108FA0BE819501180420032803300438B5BCE9E9034005700800000000"
     }
    ]
   },
@@ -1291,7 +1375,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "001090A0BE8195011824204D2803300438B098D9F80340DE01700800000000"
+     "string_value": "001090A0BE819501182120052803300438BC8BC8F60340E304700800000000"
     }
    ]
   },
@@ -1300,7 +1384,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "001091A0BE819501180720482802300438F0BE9DF403408403700800000000"
+     "string_value": "001091A0BE8195011824204D2803300438B098D9F80340DE01700800000000"
     }
    ]
   },
@@ -1309,7 +1393,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "001092A0BE81950118112011280230043897EEC6F00340E405700800000000"
+     "string_value": "001092A0BE819501180720482802300438F0BE9DF403408403700800000000"
     }
    ]
   },
@@ -1318,7 +1402,7 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "001093A0BE819501182420632801300438B9F99FFA03408101700800000000"
+     "string_value": "001093A0BE81950118112011280230043897EEC6F00340E405700800000000"
     }
    ]
   },
@@ -1327,16 +1411,16 @@
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "001094A0BE819501182320632801300438DEE3E9F80340AD02700800000000"
+     "string_value": "001094A0BE819501182420632801300438B9F99FFA03408101700800000000"
     }
    ]
   },
   {
-   "assetid": "40000000038",
+   "assetid": "40000000021",
    "asset_properties": [
     {
      "propertyid": 6,
-     "string_value": "0010A6A0BE81950118B90920002803300438004000620408001002700800000000"
+     "string_value": "001095A0BE819501182320632801300438DEE3E9F80340AD02700800000000"
     }
    ]
   },
@@ -1348,9 +1432,27 @@
      "string_value": "0010A7A0BE81950118B90920002803300438004000620408001002700800000000"
     }
    ]
+  },
+  {
+   "assetid": "40000000040",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "0010A8A0BE81950118B90920002803300438004000620408001002700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000041",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "0010A9A0BE81950118F624200028063004380040006205080010C623700800000000"
+    }
+   ]
   }
  ],
- "total_inventory_count": 39,
+ "total_inventory_count": 41,
  "success": 1,
  "rwgrsn": -2
 }

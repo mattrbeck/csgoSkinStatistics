@@ -381,8 +381,6 @@
             <span class="card-rarity"></span>
           </div>
 
-          <div class="item-stickers"></div>
-
           <dl class="card-meta">
             <div><dt>Wear</dt><dd class="card-wear">-</dd></div>
             <div><dt>Quality</dt><dd class="card-quality">-</dd></div>
@@ -393,13 +391,19 @@
           <div class="card-loadtime"></div>
         </div>
 
-        <a class="card-inspect" href="#">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2" />
-            <line x1="14.8" y1="14.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-          Inspect In Game
-        </a>
+        <ul class="decal-list"></ul>
+
+        <div class="card-actions">
+          <a class="card-inspect" href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2" />
+              <line x1="14.8" y1="14.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            Inspect In Game
+          </a>
+          <a class="card-link" data-link="owner" hidden>Owner's inventory</a>
+          <a class="card-link" data-link="steam" target="_blank" rel="noopener noreferrer" hidden>Steam Market</a>
+        </div>
       </div>
     </template>
     <template id="inventory-item-template">

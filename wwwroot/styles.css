@@ -331,18 +331,18 @@ html {
 }
 body.mode-item #item-card-outer { display: flex; }
 
-/* Image top-left, data on the right, inspect button along the bottom (full width so it
-   doesn't strand a gap when the data column is taller than the image). On narrow screens
-   the three areas stack: image, then data, then the inspect button. */
+/* Picture top-left, data beside it; under both, what is applied to the item, one row each, and
+   then where to go from here. On narrow screens the four areas stack in that order. */
 .item-card {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 320px 1fr;
   grid-template-areas:
     "media body"
-    "inspect inspect";
-  gap: 12px 18px;
+    "decals decals"
+    "actions actions";
+  gap: 14px 20px;
   align-items: start;
-  width: min(620px, 100%);
+  width: min(760px, 100%);
   padding: 18px;
   border-radius: 8px;
   border-left: 4px solid var(--light);
@@ -403,7 +403,7 @@ body.mode-item #item-card-outer { display: flex; }
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 150px;
+  height: 240px;
   border-radius: 4px;
   background-color: var(--gray);
 }
@@ -597,6 +597,10 @@ body.mode-item #item-card-outer { display: flex; }
   gap: 8px;
 }
 
+.card-meta > div[hidden] {
+  display: none;
+}
+
 .card-meta dt {
   opacity: 0.6;
 }
@@ -649,9 +653,9 @@ body.mode-item #item-card-outer { display: flex; }
   color: var(--selfmade);
 }
 
-/* Float bar, wear pill, and decal chips are shared with the inventory card (decals.js
-   builds the DOM; the inventory component keeps its own copy of this CSS in its shadow
-   root). The bar stretches into the float line via this slot. */
+/* The float bar and wear pill are shared with the inventory card (decals.js builds the DOM; the
+   inventory component keeps its own copy of this CSS in its shadow root). The bar stretches into
+   the float line via this slot. */
 .card-float-bar-slot {
   display: flex;
   flex: 1;
@@ -746,12 +750,89 @@ body.mode-item #item-card-outer { display: flex; }
   background-color: var(--text);
 }
 
-/* Applied stickers / charms / slabs. */
-.item-stickers {
+/* What is applied to the item - stickers, a charm or slab, an agent's patches - as rows: picture,
+   name, what it costs. Two columns where the card is wide enough for two names. */
+.decal-list {
+  grid-area: decals;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--light);
+  list-style: none;
+}
+
+.decal-list:empty {
+  display: none;
+}
+
+.decal-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 4px 0 2px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.decal-thumb {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+  background-color: var(--gray);
+}
+
+.decal-thumb.charm { border-color: var(--pop); }
+.decal-thumb.charm.slab { border-color: #5e98d9; }
+
+.decal-thumb.placeholder {
+  color: color-mix(in srgb, var(--text) 50%, transparent);
+  font-weight: 700;
+}
+
+/* stylelint-disable-next-line no-descending-specificity -- unrelated to .recent-thumb.avatar img; both just end in `img` */
+.decal-thumb img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.decal-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+/* A long name wraps; it is the point of the row, so it is never cut short. */
+.decal-name {
+  color: var(--text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.decal-note {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.decal-price {
+  flex-shrink: 0;
+  color: var(--price, #7fdca4);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The total closes the list, under the prices it adds up. */
+.decal-sum {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
 }
 
 /* What the applied decals cost to buy, closing the row. */
@@ -795,71 +876,15 @@ body.mode-item #item-card-outer { display: flex; }
   right: 0;
 }
 
-/* The total follows the chips, wherever they end: centred over it, nudged back on-screen. */
+/* The total closes the list against the card's edge, where a centred box would hang off the
+   side of a phone: above it, from its right edge. */
 .decal-total[data-label]::after {
+  right: 0;
   bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(calc(-50% + var(--tt-shift, 0px)));
 }
 
 .card-price[data-label]:is(:hover, :focus)::after,
 .decal-total[data-label]:is(:hover, :focus)::after {
-  opacity: 1;
-}
-
-.sticker-chip {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-}
-
-.sticker-chip.charm { border-color: var(--pop); }
-.sticker-chip.charm.slab { border-color: #5e98d9; }
-
-/* stylelint-disable-next-line no-descending-specificity -- unrelated to .recent-thumb.avatar img; both just end in `img` */
-.sticker-chip img {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.sticker-chip.placeholder {
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 700;
-  opacity: 0.5;
-}
-
-.sticker-chip[data-label]::after {
-  content: attr(data-label);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  padding: 3px 8px;
-
-  /* --tt-shift nudges the tooltip back on-screen near a viewport edge (set by enableTooltip). */
-  transform: translateX(calc(-50% + var(--tt-shift, 0px)));
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.sticker-chip[data-label]:is(:hover, :focus)::after {
   opacity: 1;
 }
 
@@ -1054,11 +1079,51 @@ input[type="text"]:focus {
   max-width: 608px;
 }
 
-/* Spans the bottom of the card. Matches the inventory card's inspect button: outlined with
-   a green icon + label that fills green on hover. */
-.card-inspect {
-  grid-area: inspect;
+/* Along the bottom of the card: the inspect button, taking the room, and the places this item
+   leads to beside it. */
+.card-actions {
+  grid-area: actions;
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Quieter than the inspect button: these leave the page. */
+.card-link {
+  display: flex;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: var(--pop);
+    color: var(--pop);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  /* Off this site. */
+  &[target="_blank"]::after {
+    content: "\2197";
+    margin-left: 6px;
+    opacity: 0.6;
+  }
+}
+
+/* Matches the inventory card's inspect button: outlined with a green icon + label that fills
+   green on hover. */
+.card-inspect {
+  display: flex;
+  flex: 1 1 200px;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -1129,10 +1194,10 @@ input[type="text"]:focus {
    selectors' base rules, so the compound selectors don't precede them in source order.) */
 .item-card.error .card-float-line,
 .item-card.error .card-pattern-line,
-.item-card.error .item-stickers,
+.item-card.error .decal-list,
 .item-card.error .card-meta,
 .item-card.error .card-loadtime,
-.item-card.error .card-inspect {
+.item-card.error .card-actions {
   display: none;
 }
 
@@ -1154,18 +1219,37 @@ input[type="text"]:focus {
   }
 }
 
-/* Narrow screens: stack the card top to bottom - image, then data, then inspect button. */
-@media (width <= 520px) {
+/* Narrow screens: stack the card top to bottom - picture, data, what is applied, where to go. */
+@media (width <= 640px) {
   .item-card {
     grid-template-columns: 1fr;
     grid-template-areas:
       "media"
       "body"
-      "inspect";
+      "decals"
+      "actions";
   }
 
+  /* As wide as the card and in the art's own 4:3, so the picture is as large as the screen allows. */
   .card-image-frame {
-    height: 180px;
+    height: auto;
+    max-height: 300px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .decal-list {
+    grid-template-columns: 1fr;
+  }
+
+  /* The inspect button gets a row to itself and the links share the next, so none is left
+     alone on a third. */
+  .card-inspect {
+    flex-basis: 100%;
+  }
+
+  .card-link {
+    flex: 1;
+    justify-content: center;
   }
 }
 

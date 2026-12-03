@@ -14,6 +14,7 @@ page has a code path for on screen:
   - every rarity tier, so the rarity bar has every segment
   - Dopplers of two phases under one market name (priced per phase)
   - a StatTrak item, a Souvenir, a fade, applied stickers (valuable, cheap and scraped), a charm
+  - a Sticker Slab on a gun, and an agent wearing a patch
   - items with nothing of their own that stack: cases, keys, graffiti, two copies of a sticker
 
 Ids come from the repository's own catalog (const.json, skin-images.json, stickers.json), so what
@@ -22,7 +23,7 @@ the server decodes from each certificate agrees with what Steam's description sa
     python3 scripts/make_fixtures.py --large 2000 --out /some/scratch/dir
 
 writes the same inventory padded out to that many items, somewhere else: for measuring what a big
-inventory costs the page (render time, DOM size, scrolling), which 39 items cannot show. Three in
+inventory costs the page (render time, DOM size, scrolling), which 41 items cannot show. Three in
 four of the extra items are skins, each its own card; the rest are cases and the like in stacks.
 It is not committed and nothing tests against it - point a server at it with
 `dotnet run --no-launch-profile -- --Fixtures:Directory=/some/scratch/dir --urls=http://127.0.0.1:5199`.
@@ -91,7 +92,7 @@ def decal(slot, decal_id, wear=0.0, pattern=None):
 
 
 def certificate(itemid, defindex, paintindex, rarity, quality, wear, seed,
-                kills=None, stickers=(), keychains=()):
+                kills=None, stickers=(), keychains=(), origin=8):
     """The hex an inspect link carries: a key byte, the item, a four-byte checksum (unverified)."""
     body = field_varint(2, itemid) + field_varint(3, defindex) + field_varint(4, paintindex)
     body += field_varint(5, rarity) + field_varint(6, quality)
@@ -100,7 +101,7 @@ def certificate(itemid, defindex, paintindex, rarity, quality, wear, seed,
         body += field_varint(9, 0) + field_varint(10, kills)
     for sticker in stickers:
         body += field_bytes(12, sticker)
-    body += field_varint(14, 8)  # origin: Found in Crate
+    body += field_varint(14, origin)  # 8: Found in Crate
     for keychain in keychains:
         body += field_bytes(20, keychain)
     return (b"\x00" + body + b"\x00\x00\x00\x00").hex().upper()
@@ -238,6 +239,10 @@ skin("M4A1-S", "Hyper Beast", "Covert", "Rifle", 0.3301, 256, 38.00)
 # A charm, with its own pattern.
 skin("USP-S", "Kill Confirmed", "Covert", "Pistol", 0.0812, 44, 95.00,
      keychains=[decal(0, keychain_id("Lil' Ava"), pattern=4242)])
+# A Sticker Slab: a charm with a sticker sealed in it (field 12 of the charm), sold as itself.
+prices[("Sticker Slab | Shooter (Foil)", None)] = 12.00
+skin("Desert Eagle", "Printstream", "Covert", "Pistol", 0.1544, 730, 58.00,
+     keychains=[decal(0, 37) + field_varint(12, SHOOTER_FOIL)])
 # One sticker, scraped to 40%.
 skin("AK-47", "Redline", "Classified", "Rifle", 0.2233, 7, 31.00, stickers=[decal(0, SHOOTER, wear=0.4)])
 skin("AK-47", "Case Hardened", "Classified", "Rifle", 0.3122, 151, 210.00)
@@ -269,6 +274,20 @@ add({"name": "Sticker | Shooter (Foil)", "market_name": "Sticker | Shooter (Foil
               {"category": "Rarity", "localized_tag_name": "High Grade"}]},
     cert=lambda itemid: certificate(itemid, 1209, 0, 3, 4, 0, 0, stickers=[decal(0, SHOOTER_FOIL)]),
     copies=2)
+
+# An agent, and the patch on it: in the certificate's `stickers` like a sticker, sold as a patch.
+AGENT = "Sir Bloody Miami Darryl | The Professionals"
+CRAZY_BANANA = next(int(k) for k, v in STICKERS["patches"].items() if v["name"] == "Crazy Banana")
+prices[(AGENT, None)] = 45.00
+prices[("Patch | Crazy Banana", None)] = 2.40
+add({"name": AGENT, "market_name": AGENT, "market_hash_name": AGENT,
+     "name_color": RARITY_COLOR["Covert"], "type": "Master Agent",
+     "icon_url": icon(item_id(AGENT), 0), "icon_url_large": icon(item_id(AGENT), 0),
+     "tags": [{"category": "Type", "localized_tag_name": "Agent"},
+              {"category": "Quality", "localized_tag_name": "Unique"},
+              {"category": "Rarity", "localized_tag_name": "Master"}]},
+    cert=lambda itemid: certificate(itemid, item_id(AGENT), 0, 6, 4, 0, 0,
+                                    stickers=[decal(0, CRAZY_BANANA)]))
 
 # --- padding, for --large --------------------------------------------------------------------
 

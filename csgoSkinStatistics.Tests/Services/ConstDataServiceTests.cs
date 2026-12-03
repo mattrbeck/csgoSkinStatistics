@@ -226,4 +226,54 @@ public class ConstDataServiceTests
         Assert.Equal("", result.Name);
         Assert.Equal("", result.Special);
     }
+
+    // Gloves are 5027-5035 and 4725, not "5000 and up": medals, coins and some agents are numbered
+    // there too, and used to come back starred - and so priced under a name nothing is sold by.
+    [Theory]
+    [InlineData(507u, true)]    // Karambit
+    [InlineData(5030u, true)]   // Sport Gloves
+    [InlineData(4725u, true)]   // Broken Fang Gloves
+    [InlineData(5000u, false)]  // a medal
+    [InlineData(5105u, false)]  // an agent
+    [InlineData(7u, false)]     // AK-47
+    public void GetItemInformation_StarsOnlyKnivesAndGloves(uint defindex, bool starred)
+    {
+        using var catalogs = CatalogDirectory.Create(new ConstData
+        {
+            Items = new Dictionary<string, string> { { defindex.ToString(), "Thing" } },
+            Skins = new Dictionary<string, string> { { "0", "Vanilla" } },
+            Qualities = new Dictionary<string, string> { { "3", "\u2605" } },
+        });
+
+        var info = catalogs.Build().GetItemInformation(new CEconItemPreviewDataBlock { defindex = defindex });
+
+        Assert.Equal(starred, info.IsKnifeOrGlove);
+        Assert.Equal(starred ? "\u2605 Thing" : "Thing", info.MarketHashName);
+    }
+
+    // One tier number, three names: the game calls tier 6 "Covert" on a weapon, "Master" on an
+    // agent and "Extraordinary" on anything else.
+    [Theory]
+    [InlineData(7u, 44u, 6u, "Covert")]          // a painted gun
+    [InlineData(507u, 0u, 6u, "Covert")]         // a knife with no finish
+    [InlineData(4726u, 0u, 6u, "Master")]        // an agent
+    [InlineData(4726u, 0u, 3u, "Distinguished")]
+    [InlineData(1209u, 0u, 3u, "High Grade")]    // a sticker
+    [InlineData(1355u, 0u, 4u, "Remarkable")]    // a charm
+    [InlineData(1209u, 0u, 99u, "Unknown")]
+    public void GetItemInformation_NamesTheRarityTierForWhatTheItemIs(uint defindex, uint paintindex, uint rarity, string expected)
+    {
+        using var catalogs = CatalogDirectory.Create(new ConstData
+        {
+            Items = new Dictionary<string, string> { { defindex.ToString(), "Thing" } },
+            Skins = new Dictionary<string, string> { { "0", "Vanilla" }, { "44", "Case Hardened" } },
+            Rarities = ["Default", "Consumer Grade", "Industrial Grade", "Mil-Spec Grade", "Restricted", "Classified", "Covert", "Contraband"],
+            Agents = [4726],
+        });
+
+        var info = catalogs.Build().GetItemInformation(
+            new CEconItemPreviewDataBlock { defindex = defindex, paintindex = paintindex, rarity = rarity });
+
+        Assert.Equal(expected, info.RarityName);
+    }
 }

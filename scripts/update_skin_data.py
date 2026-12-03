@@ -4,13 +4,14 @@
 #
 #   - const.json "skins"  (paint index -> skin name) - adds new paint kits, fixes renames
 #   - const.json "items"  (defindex   -> item name) - weapons that have skins, plus
-#     collectibles (medals, coins, pins), crates/capsules, and keys, which all flow
+#     collectibles (medals, coins, pins), crates/capsules, keys and agents, which all flow
 #     through the same defindex -> name lookup when an inventory is decoded
+#   - const.json "agents" (the defindexes that are agents)
 #   - wwwroot/float-ranges.json (paint index -> [min_float, max_float]) - the wear range
 #     each paint kit can roll; the inventory page dims the unreachable parts of its
 #     float bars with this.
-#   - stickers.json (sticker/keychain id -> {name, image}) - the server loads this to
-#     name and illustrate the stickers and charms on each item, attaching the resolved
+#   - stickers.json (sticker/keychain/patch id -> {name, image}) - the server loads this to
+#     name and illustrate the stickers, charms and patches on each item, attaching the resolved
 #     name + image to every decal in the API response. The decoded item only carries the
 #     numeric sticker_id (and, for Sticker Slabs, a wrapped sticker id); this is the lookup.
 #
@@ -29,12 +30,17 @@ EXTRA_ITEM_SOURCES = [
     'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/collectibles.json',
     'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/crates.json',
     'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/keys.json',
+    'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/agents.json',
 ]
+# Of those, the kinds Steam gives an inspect link, and so the ones that can be looked up on their
+# own and want a picture there. A case or a key cannot.
+INSPECTABLE_KINDS = ('agent', 'collectible')
 CONST_PATH = 'const.json'
 RANGES_PATH = 'wwwroot/float-ranges.json'
 # Server-side, repo-root catalog (like stickers.json): the item page's decoded item carries
 # no image, so the server resolves one here. Keyed "<weapon_id>_<paint_index>" because a paint
-# kit (e.g. Case Hardened, idx 44) spans many weapons with a different image on each.
+# kit (e.g. Case Hardened, idx 44) spans many weapons with a different image on each. The things
+# with no paint that can still be inspected - agents, medals, coins, pins - are "<defindex>_0".
 SKIN_IMAGES_PATH = 'skin-images.json'
 # Lives at the repo root next to const.json (loaded by the server), not under wwwroot:
 # the browser no longer downloads the whole catalog - the server resolves each decal and
@@ -49,6 +55,10 @@ STICKER_SOURCES = [
      'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/stickers.json'),
     ('keychains', 'Charm | ',
      'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/keychains.json'),
+    # What an agent wears. A patch is a sticker kit in the game files and shares the stickers'
+    # id space, but it is its own item with its own name and price, so it gets its own map.
+    ('patches', 'Patch | ',
+     'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/patches.json'),
 ]
 
 
@@ -90,6 +100,7 @@ with open(CONST_PATH, encoding='utf-8') as f:
     const_data = json.load(f)
 const_data.setdefault('skins', {})
 const_data.setdefault('items', {})
+agents = set()
 
 float_ranges = {}
 skin_images = {}
@@ -126,12 +137,19 @@ for source in EXTRA_ITEM_SOURCES:
     entries = fetch_json(source)
     print(f'Fetched {len(entries)} entries from {source.rsplit("/", 1)[-1]}')
     for entry in entries:
-        defindex = (entry.get('id') or '').rsplit('-', 1)[-1]
+        kind, _, defindex = (entry.get('id') or '').rpartition('-')
         if defindex.isdigit() and entry.get('name'):
             merge(const_data['items'], defindex, entry['name'], 'item')
+            if kind in INSPECTABLE_KINDS and entry.get('image'):
+                skin_images.setdefault(f'{defindex}_0', entry['image'])
+            if kind == 'agent':
+                agents.add(int(defindex))
 
 const_data['skins'] = numeric_key_order(const_data['skins'])
 const_data['items'] = numeric_key_order(const_data['items'])
+# The definitions that are agents: the server names their rarity tiers as the game does
+# ("Master", where a weapon of the same tier is "Covert").
+const_data['agents'] = sorted(agents)
 
 with open(CONST_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(const_data, ensure_ascii=False, indent=2) + '\n')
@@ -162,7 +180,8 @@ for group, prefix, url in STICKER_SOURCES:
 with open(STICKERS_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(sticker_data, ensure_ascii=False, separators=(',', ':')) + '\n')
 print(f'Wrote {len(sticker_data["stickers"])} stickers / '
-      f'{len(sticker_data["keychains"])} keychains to {STICKERS_PATH}')
+      f'{len(sticker_data["keychains"])} keychains / '
+      f'{len(sticker_data["patches"])} patches to {STICKERS_PATH}')
 
 with open(SKIN_IMAGES_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(skin_images, ensure_ascii=False, separators=(',', ':')) + '\n')

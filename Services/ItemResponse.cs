@@ -15,14 +15,19 @@ namespace CSGOSkinAPI.Services
         internal static object CreateResponse(CEconItemPreviewDataBlock item, ConstDataService constDataService, PriceService priceService, ulong s, ulong a, ulong d, ulong m, ItemInformation? itemInfo = null, bool includePrice = true)
         {
             itemInfo ??= constDataService.GetItemInformation(item);
-            // Only a gun's decals are priced - see TakesStickers.
-            var decalPrices = TakesStickers(item.defindex) ? priceService : null;
+            // What is applied to an item is priced; what an item is, is not - see IsDecalItem.
+            var decalItem = IsDecalItem(item.defindex);
+            var decalPrices = decalItem ? null : priceService;
+            // A loose sticker is "Sticker" until it is named for the one kit it is.
+            var self = SelfDecal(item, constDataService);
+            var marketHashName = self?.MarketHashName ?? itemInfo.MarketHashName;
+            var skinImage = constDataService.ResolveSkinImage(item.defindex, item.paintindex);
 
             return new
             {
                 // Left out (null) when this is nested in an inventory item, which already carries
                 // the price one level up - see InventoryItemResponse.
-                price = includePrice ? BuildPrice(priceService, itemInfo.MarketHashName, itemInfo.PriceVersion) : null,
+                price = includePrice ? BuildPrice(priceService, marketHashName, itemInfo.PriceVersion) : null,
                 item.itemid,
                 item.defindex,
                 item.paintindex,
@@ -38,17 +43,19 @@ namespace CSGOSkinAPI.Services
                 // column (see below) - older cached rows that predate that column report null.
                 stattrak_kills = item.StatTrakKills(),
                 souvenir = itemInfo.IsSouvenir,
-                market_hash_name = itemInfo.MarketHashName,
+                market_hash_name = marketHashName,
                 special = itemInfo.Special,
-                weapon = itemInfo.Type,
-                skin = itemInfo.Name,
+                weapon = self?.Type ?? itemInfo.Type,
+                skin = self?.Kit.Name ?? itemInfo.Name,
                 wear_name = itemInfo.WearName,
                 rarity_name = itemInfo.RarityName,
                 quality_name = itemInfo.QualityName,
                 origin_name = itemInfo.OriginName,
                 paintwear_float = itemInfo.PaintWear,
                 is_knife_or_glove = itemInfo.IsKnifeOrGlove,
-                image = constDataService.ResolveSkinImage(item.defindex, item.paintindex),
+                image = skinImage.Length > 0 ? skinImage : self?.Kit.Image ?? "",
+                // True when `stickers`/`keychains` hold what this item IS and not what is on it.
+                decal_item = decalItem,
                 // Ordered arrays; `slot` is NOT unique — CS2 stacks multiple stickers in one
                 // slot (verified live), so these stay positional. Each decal is resolved to its
                 // name + image here so the client renders straight from the response and never
@@ -79,9 +86,15 @@ namespace CSGOSkinAPI.Services
         // `compact` leaves out `currency` and `source`, which are the same for every price we
         // serve: /api/inventory states them once for the whole response rather than once per item.
         internal static object? BuildPrice(PriceService priceService, string marketHashName,
-            string? version = null, bool compact = false)
+            string? version = null, bool compact = false) =>
+            BuildPrice(priceService, marketHashName, out _, version, compact);
+
+        // The same, also handing back the headline value for a caller that is adding them up.
+        internal static object? BuildPrice(PriceService priceService, string marketHashName,
+            out int? valueCents, string? version = null, bool compact = false)
         {
             var price = priceService.Resolve(marketHashName, version);
+            valueCents = price?.ValueCents;
             if (price == null || price.ValueCents == null)
             {
                 return null;
@@ -125,24 +138,67 @@ namespace CSGOSkinAPI.Services
         internal const string PriceSource = "skinport";
 
         // Stickers and charms are applied to guns, and guns are the item definitions below the
-        // first knife's (500). On anything else the "sticker" is not something applied: it is the
-        // item itself (an unapplied sticker lists its own kit, and is priced as the item it is) or
-        // a patch on an agent, which trades under another name. Pricing those as applied stickers
-        // would count the first twice and misname the second.
+        // first knife's (500).
         internal static bool TakesStickers(uint defindex) => defindex is > 0 and < 500;
+
+        // The definitions that ARE a decal: an unapplied sticker (1209), patch (4609), graffiti
+        // (1348 sealed, 1349 not) or charm (1355, which is also what a Sticker Slab is). Such an
+        // item lists its own kit in the field a gun uses for what is stuck to it. That is the item
+        // itself, priced as the item it is; pricing it again as something applied would count it
+        // twice.
+        internal static bool IsDecalItem(uint defindex) => defindex is 1209 or 4609 or 1348 or 1349 or 1355;
+
+        // What a decal item is: the one kit it lists, under the name it is sold by. Null for
+        // anything else, and for a kit the catalog does not have (graffiti are not in it).
+        internal sealed record DecalIdentity(string Type, StickerKit Kit)
+        {
+            public string MarketHashName => $"{Type} | {Kit.Name}";
+        }
+
+        internal static DecalIdentity? SelfDecal(CEconItemPreviewDataBlock item, ConstDataService constData)
+        {
+            if (!IsDecalItem(item.defindex))
+            {
+                return null;
+            }
+            if (item.defindex == 1355)
+            {
+                if (item.keychains.Count != 1) return null;
+                var wrapped = StickerSlab.GetWrappedStickerId(item.keychains[0]);
+                var charm = wrapped != 0
+                    ? constData.ResolveSticker(wrapped)
+                    : constData.ResolveKeychain(item.keychains[0].sticker_id);
+                return Named(wrapped != 0 ? SlabType : "Charm", charm);
+            }
+            if (item.stickers.Count != 1) return null;
+            var (kit, type) = ResolveStickerOrPatch(constData, item.stickers[0].sticker_id);
+            return Named(type, kit);
+
+            static DecalIdentity? Named(string type, StickerKit? kit) =>
+                kit is { Name.Length: > 0 } ? new DecalIdentity(type, kit) : null;
+        }
+
+        private const string SlabType = "Sticker Slab";
+
+        // Stickers and patches are both sticker kits in the game files and no id is both, so the
+        // id alone says which this is - and with it, which name it is sold under.
+        private static (StickerKit? Kit, string Type) ResolveStickerOrPatch(ConstDataService constData, uint id) =>
+            constData.ResolveSticker(id) is { } sticker ? (sticker, "Sticker")
+            : constData.ResolvePatch(id) is { } patch ? (patch, "Patch")
+            : (null, "Sticker");
 
         // What one more of this decal costs today, in cents, or null when we do not know. This is
         // the price of the unapplied sticker or charm - what was spent putting it there, not what
         // it adds to the item, which is a fraction of it and nobody's feed reports. So it is
         // reported beside the item's price and never added to it.
-        private static int? DecalPrice(PriceService? prices, string prefix, string? name) =>
-            prices == null || string.IsNullOrEmpty(name) ? null : prices.Resolve(prefix + name)?.ValueCents;
+        private static int? DecalPrice(PriceService? prices, string type, string? name) =>
+            prices == null || string.IsNullOrEmpty(name) ? null : prices.Resolve($"{type} | {name}")?.ValueCents;
 
         // `prices` is null for a caller that wants the decal described but not priced.
         internal static object MakeStickerDto(CEconItemPreviewDataBlock.Sticker s, ConstDataService constData,
             PriceService? prices = null)
         {
-            var kit = constData.ResolveSticker(s.sticker_id);
+            var (kit, type) = ResolveStickerOrPatch(constData, s.sticker_id);
             return new
             {
                 s.slot,
@@ -154,7 +210,9 @@ namespace CSGOSkinAPI.Services
                 pattern = s.Pattern(),
                 name = kit?.Name ?? "",
                 image = kit?.Image ?? "",
-                price = DecalPrice(prices, "Sticker | ", kit?.Name),
+                price = DecalPrice(prices, type, kit?.Name),
+                // An agent's patch, which the page words differently from a sticker.
+                patch = type == "Patch",
             };
         }
 
@@ -178,8 +236,9 @@ namespace CSGOSkinAPI.Services
                 pattern = k.Pattern(),
                 name = kit?.Name ?? "",
                 image = kit?.Image ?? "",
-                // A slab is not the sticker sealed in it, and we have no feed name for one.
-                price = wrapped != 0 ? null : DecalPrice(prices, "Charm | ", kit?.Name),
+                // A slab is not the sticker sealed in it: it sells under its own name, for its
+                // own price.
+                price = DecalPrice(prices, wrapped != 0 ? SlabType : "Charm", kit?.Name),
                 slab = wrapped != 0,
                 wrapped_sticker = wrapped,
             };

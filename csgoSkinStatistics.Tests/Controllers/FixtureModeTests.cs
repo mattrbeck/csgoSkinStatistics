@@ -116,14 +116,14 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
     {
         var items = await Inventory();
 
-        Assert.Equal(39, items.Length);
+        Assert.Equal(41, items.Length);
         // Every inspectable fixture item carries a self-contained link, so each arrives decoded and
         // the page has nothing to ask the Game Coordinator for.
         Assert.All(items.Where(i => i.GetProperty("inspect_link").ValueKind == JsonValueKind.String),
             i => Assert.Equal(JsonValueKind.Object, i.GetProperty("existing_data").ValueKind));
 
         var byId = await _factory.CreateClient().GetAsync($"/api/inventory?steamid={FixtureSteamId}");
-        Assert.Equal(39, (await ReadJson(byId)).GetProperty("total").GetInt32());
+        Assert.Equal(41, (await ReadJson(byId)).GetProperty("total").GetInt32());
 
         var profile = await ReadJson(await _factory.CreateClient().GetAsync($"/api/profile?steamid={FixtureSteamId}"));
         Assert.Equal("fixture", profile.GetProperty("hash").GetString());
@@ -151,6 +151,61 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
 
         // The item's own price is untouched by what is stuck to it.
         Assert.Equal(190000, Named(items, "Fire Serpent").GetProperty("price").GetProperty("value").GetInt32());
+    }
+
+    [Fact]
+    public async Task PatchesAndStickerSlabs_ArePricedUnderTheNamesTheySellBy()
+    {
+        var items = await Inventory();
+
+        // What an agent wears arrives as a "sticker" and is a patch: "Patch | <name>".
+        var agent = Named(items, "Sir Bloody Miami Darryl");
+        Assert.Equal([240], DecalPrices(agent, "stickers"));
+        var patch = agent.GetProperty("existing_data").GetProperty("stickers")[0];
+        Assert.Equal("Crazy Banana", patch.GetProperty("name").GetString());
+        Assert.True(patch.GetProperty("patch").GetBoolean());
+        // The agent is priced as itself, by the name the catalog now has for it.
+        Assert.Equal(4500, agent.GetProperty("price").GetProperty("value").GetInt32());
+
+        // A slab is not the sticker sealed in it ($9.50): it is "Sticker Slab | <name>" ($12).
+        var slab = Named(items, "Printstream");
+        Assert.Equal([1200], DecalPrices(slab, "keychains"));
+        Assert.True(slab.GetProperty("existing_data").GetProperty("keychains")[0].GetProperty("slab").GetBoolean());
+
+        // A sticker on a gun is not a patch.
+        Assert.False(Named(items, "Redline").GetProperty("existing_data").GetProperty("stickers")[0]
+            .GetProperty("patch").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SingleItemLookup_OfALooseSticker_NamesAndPricesItAsTheStickerItIs()
+    {
+        // The certificate says only "Sticker" and lists one kit. Looked up on its own there is no
+        // Steam description to supply the name, so the server reads it off the kit.
+        var link = Named(await Inventory(), "Sticker | Shooter (Foil)").GetProperty("inspect_link").GetString()!;
+
+        var item = await ReadJson(await _factory.CreateClient().GetAsync($"/api?url={Uri.EscapeDataString(link)}"));
+
+        Assert.Equal("Sticker", item.GetProperty("weapon").GetString());
+        Assert.Equal("Shooter (Foil)", item.GetProperty("skin").GetString());
+        Assert.Equal("Sticker | Shooter (Foil)", item.GetProperty("market_hash_name").GetString());
+        Assert.Equal(950, item.GetProperty("price").GetProperty("value").GetInt32());
+        Assert.Contains("steamstatic.com", item.GetProperty("image").GetString());
+        // Flagged, so the page does not also list it as something applied to itself.
+        Assert.True(item.GetProperty("decal_item").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("stickers")[0].GetProperty("price").ValueKind);
+    }
+
+    [Fact]
+    public async Task LinkToAnAgent_NamesTheAgent_AndCountsItsPatches()
+    {
+        var link = Named(await Inventory(), "Sir Bloody Miami Darryl").GetProperty("inspect_link").GetString()!;
+
+        var (html, _) = await Page(link[(link.LastIndexOf(' ') + 1)..]);
+
+        // Not "<agent> | Crazy Banana": only an item that IS a decal is named for its kit.
+        Assert.Equal("Sir Bloody Miami Darryl | The Professionals", Meta(html, "og:title"));
+        Assert.Equal("1 patch · $45.00", Meta(html, "og:description"));
     }
 
     [Fact]
@@ -257,6 +312,25 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
             Assert.Equal("Fixture Player's CS2 inventory", Meta(html, "og:title"));
             Assert.Equal("summary", Meta(html, "twitter:card"));
         }
+    }
+
+    [Fact]
+    public async Task LinkToAnInventory_SaysWhatIsInIt_OnceTheInventoryHasBeenBuilt()
+    {
+        await _factory.CreateClient().GetAsync("/api/profile?steamid=fixture");
+        var items = await Inventory();
+
+        var (html, _) = await Page("fixture");
+        var description = Meta(html, "og:description")!;
+
+        // The page's own two headline figures: every copy, and the sum of the ones with a price.
+        var cents = items
+            .Where(item => item.GetProperty("price").ValueKind == System.Text.Json.JsonValueKind.Object)
+            .Sum(item => item.GetProperty("price").GetProperty("value").GetInt64());
+        Assert.True(cents >= 10000, "the fixture inventory is worth more than $100");
+        var worth = Math.Round(cents / 100m, MidpointRounding.ToEven).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.StartsWith($"{items.Length} items worth about ${worth}. Floats, patterns", description);
+        Assert.EndsWith("On Steam since 2015.", description);
     }
 
     [Fact]

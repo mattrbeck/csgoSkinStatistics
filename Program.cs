@@ -166,7 +166,8 @@ builder.Services.AddSingleton<StaticAssetManifest>();
 // Open Graph tags for ?q= links, from what the server already knows - see LinkPreviewService.
 builder.Services.AddSingleton(sp => new LinkPreviewService(
     sp.GetRequiredService<DatabaseService>(), sp.GetRequiredService<ConstDataService>(),
-    sp.GetRequiredService<PriceService>(), sp.GetRequiredService<SteamProfileService>()));
+    sp.GetRequiredService<PriceService>(), sp.GetRequiredService<SteamProfileService>(),
+    sp.GetRequiredService<IMemoryCache>()));
 // Fixture mode (`Fixtures:Directory`): every answer that would come from Steam or Skinport comes
 // from files in that directory instead, no Steam account is used, and the database is a scratch
 // file. For working on the page, and for the browser smoke test, with nothing real behind it - see

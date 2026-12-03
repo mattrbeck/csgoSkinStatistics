@@ -84,6 +84,10 @@ namespace CSGOSkinAPI.Services
 
         public StickerKit? ResolveKeychain(uint keychainId) => Resolve(_stickers.Keychains, keychainId);
 
+        // What an agent wears. A patch arrives in the item's `stickers` like a sticker does and
+        // shares the stickers' id space (no id is both), but it is named and sold as a patch.
+        public StickerKit? ResolvePatch(uint patchId) => Resolve(_stickers.Patches, patchId);
+
         private static StickerKit? Resolve(Dictionary<string, StickerKit>? map, uint id)
             => map != null && map.TryGetValue(id.ToString(), out var kit) ? kit : null;
 
@@ -151,7 +155,7 @@ namespace CSGOSkinAPI.Services
                 Type = weaponType,
                 Special = special,
                 WearName = wearName,
-                RarityName = GetRarityFromNumber(item.rarity),
+                RarityName = GetRarityName(item),
                 QualityName = GetQualityFromNumber(item.quality),
                 OriginName = GetOriginFromNumber(item.origin),
                 PaintWear = paintWear,
@@ -275,11 +279,35 @@ namespace CSGOSkinAPI.Services
             return gem.Pb >= 30 ? $"{Pct(gem.Pb)}%" : "";
         }
 
-        private static bool IsKnifeOrGlove(uint defindex)
+        // Knives are the definitions from 500 up to 600. Gloves are 5027-5035, and the Broken Fang
+        // pair, which was given 4725. Not "5000 and up": medals, coins and some agents live there
+        // too, and treating those as gloves put a star on their names and priced them as nothing.
+        private static bool IsKnifeOrGlove(uint defindex) =>
+            defindex is (>= 500 and < 600) or (>= 5027 and <= 5035) or 4725;
+
+        // What the game calls each rarity tier on things that are not weapons (a sticker, a patch,
+        // a charm, a medal, a case), and on agents, which have their own words for four of them.
+        // The tiers are the same numbers a weapon uses; only the names differ.
+        private static readonly string[] OtherRarities =
+            ["Default", "Base Grade", "Medium Grade", "High Grade", "Remarkable", "Exotic", "Extraordinary", "Contraband"];
+        private static readonly Dictionary<uint, string> AgentRarities = new()
         {
-            // Knives typically have defindex 500-600
-            // Gloves typically have defindex 5000+
-            return (defindex >= 500 && defindex < 600) || defindex >= 5000;
+            [3] = "Distinguished", [4] = "Exceptional", [5] = "Superior", [6] = "Master",
+        };
+
+        private string GetRarityName(CEconItemPreviewDataBlock item)
+        {
+            // Guns, knives and gloves - and anything unknown, as before.
+            if (item.defindex < 600 || IsKnifeOrGlove(item.defindex) || item.paintindex != 0)
+            {
+                return GetRarityFromNumber(item.rarity);
+            }
+            if (_constData.Agents?.Contains(item.defindex) == true
+                && AgentRarities.TryGetValue(item.rarity, out var agentRarity))
+            {
+                return agentRarity;
+            }
+            return item.rarity < OtherRarities.Length ? OtherRarities[item.rarity] : "Unknown";
         }
     }
 

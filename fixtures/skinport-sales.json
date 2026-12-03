@@ -264,6 +264,39 @@
   }
  },
  {
+  "market_hash_name": "Desert Eagle | Printstream (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 58.0,
+   "max": 58.0,
+   "avg": 58.0,
+   "median": 58.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 58.0,
+   "max": 58.0,
+   "avg": 58.0,
+   "median": 58.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 58.0,
+   "max": 58.0,
+   "avg": 58.0,
+   "median": 58.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 58.0,
+   "max": 58.0,
+   "avg": 58.0,
+   "median": 58.0,
+   "volume": 240
+  }
+ },
+ {
   "market_hash_name": "Glock-18 | Candy Apple (Factory New)",
   "version": null,
   "currency": "USD",
@@ -594,6 +627,39 @@
   }
  },
  {
+  "market_hash_name": "Patch | Crazy Banana",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 2.4,
+   "max": 2.4,
+   "avg": 2.4,
+   "median": 2.4,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 2.4,
+   "max": 2.4,
+   "avg": 2.4,
+   "median": 2.4,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 2.4,
+   "max": 2.4,
+   "avg": 2.4,
+   "median": 2.4,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 2.4,
+   "max": 2.4,
+   "avg": 2.4,
+   "median": 2.4,
+   "volume": 240
+  }
+ },
+ {
   "market_hash_name": "Sealed Graffiti | GGWP (Battle Green)",
   "version": null,
   "currency": "USD",
@@ -623,6 +689,39 @@
    "max": 0.04,
    "avg": 0.04,
    "median": 0.04,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sir Bloody Miami Darryl | The Professionals",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 45.0,
+   "max": 45.0,
+   "avg": 45.0,
+   "median": 45.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 45.0,
+   "max": 45.0,
+   "avg": 45.0,
+   "median": 45.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 45.0,
+   "max": 45.0,
+   "avg": 45.0,
+   "median": 45.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 45.0,
+   "max": 45.0,
+   "avg": 45.0,
+   "median": 45.0,
    "volume": 240
   }
  },
@@ -689,6 +788,39 @@
    "max": 1900.0,
    "avg": 1900.0,
    "median": 1900.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sticker Slab | Shooter (Foil)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 12.0,
+   "max": 12.0,
+   "avg": 12.0,
+   "median": 12.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 12.0,
+   "max": 12.0,
+   "avg": 12.0,
+   "median": 12.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 12.0,
+   "max": 12.0,
+   "avg": 12.0,
+   "median": 12.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 12.0,
+   "max": 12.0,
+   "avg": 12.0,
+   "median": 12.0,
    "volume": 240
   }
  },

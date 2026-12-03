@@ -14,7 +14,8 @@ namespace CSGOSkinAPI.Services
     //   - an inspect link that carries its own certificate is decoded here, which is arithmetic;
     //   - an S/A/D link is described only if that item is already in the database;
     //   - a profile is named only if its profile is already in the cache (it is for ten minutes
-    //     after anyone views the inventory, which is when a link to it tends to be pasted).
+    //     after anyone views the inventory, which is when a link to it tends to be pasted), and
+    //     says how much is in the inventory only if this server built it in that time.
     //
     // It never asks the Game Coordinator or Steam for anything, never queues a warm, and gives up
     // (null: the page keeps its generic card) on anything it does not recognise. The page is not
@@ -31,15 +32,17 @@ namespace CSGOSkinAPI.Services
         private readonly ConstDataService _constData;
         private readonly PriceService _prices;
         private readonly SteamProfileService _profiles;
+        private readonly IMemoryCache _cache;
         private readonly TokenBucketRateLimiter _budget;
 
         public LinkPreviewService(DatabaseService db, ConstDataService constData, PriceService prices,
-            SteamProfileService profiles, int previewsPerSecond = 20)
+            SteamProfileService profiles, IMemoryCache cache, int previewsPerSecond = 20)
         {
             _db = db;
             _constData = constData;
             _prices = prices;
             _profiles = profiles;
+            _cache = cache;
             _budget = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
             {
                 TokenLimit = Math.Max(1, previewsPerSecond),
@@ -107,14 +110,10 @@ namespace CSGOSkinAPI.Services
                 return null;
             }
 
-            var title = info.MarketHashName;
+            // A sticker, patch or charm is "Sticker" until it is named for the one kit it is.
+            var self = ItemResponse.SelfDecal(item, _constData);
+            var title = self?.MarketHashName ?? info.MarketHashName;
             var hasSkin = item.paintindex != 0;
-            if (!hasSkin && !ItemResponse.TakesStickers(item.defindex) && item.stickers.Count == 1
-                && _constData.ResolveSticker(item.stickers[0].sticker_id)?.Name is { Length: > 0 } kitName)
-            {
-                // A sticker, patch or graffiti is "Sticker" until it is named for the one kit it is.
-                title = $"{info.Type} | {kitName}";
-            }
 
             var facts = new List<string>();
             if (hasSkin)
@@ -126,18 +125,24 @@ namespace CSGOSkinAPI.Services
             {
                 facts.Add(info.Special);
             }
-            if (ItemResponse.TakesStickers(item.defindex))
+            if (!ItemResponse.IsDecalItem(item.defindex))
             {
-                if (item.stickers.Count > 0) facts.Add(Count(item.stickers.Count, "sticker"));
+                // On a gun they are stickers; on anything else that has them, an agent's patches.
+                var decal = ItemResponse.TakesStickers(item.defindex) ? "sticker" : "patch";
+                if (item.stickers.Count > 0) facts.Add(Count(item.stickers.Count, decal));
                 if (item.keychains.Count > 0) facts.Add(Count(item.keychains.Count, "charm"));
             }
-            var price = _prices.Resolve(info.MarketHashName, info.PriceVersion);
+            var price = _prices.Resolve(title, info.PriceVersion);
             if (price?.ValueCents is int cents)
             {
                 facts.Add((price.Approximate ? "~$" : "$") + (cents / 100m).ToString("N2", CultureInfo.InvariantCulture));
             }
 
             var image = _constData.ResolveSkinImage(item.defindex, item.paintindex);
+            if (string.IsNullOrEmpty(image))
+            {
+                image = self?.Kit.Image;
+            }
             return new LinkPreview(
                 title,
                 facts.Count > 0 ? string.Join(" · ", facts) : null,
@@ -165,12 +170,34 @@ namespace CSGOSkinAPI.Services
             var since = profile.SinceYear is int year ? $" On Steam since {year}." : "";
             return new LinkPreview(
                 $"{profile.Persona.Trim()}'s CS2 inventory",
-                "Floats, patterns, stickers and prices for every skin in this inventory." + since,
+                Contents(profile.SteamId is ulong id ? InventorySummary.Peek(_cache, id) : null)
+                    + "Floats, patterns, stickers and prices for every skin in this inventory." + since,
                 IsHttps(profile.Avatar) ? profile.Avatar : null,
                 LargeImage: false);
         }
 
-        private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
+        // "41 items worth about $28,123. " - first, because a preview is cut short and this is the
+        // part that is about this inventory and no other. "About": the value is a sum of estimates,
+        // over the items that have one. Nothing when the inventory has not been built lately.
+        private static string Contents(InventorySummary? summary)
+        {
+            if (summary == null || summary.Items <= 0)
+            {
+                return "";
+            }
+            var items = Count(summary.Items, "item");
+            if (summary.ValueCents <= 0)
+            {
+                return items + ". ";
+            }
+            // Cents below $100, where they are some of the figure; whole dollars above.
+            var dollars = summary.ValueCents / 100m;
+            var worth = dollars.ToString(dollars < 100 ? "N2" : "N0", CultureInfo.InvariantCulture);
+            return $"{items} worth about ${worth}. ";
+        }
+
+        private static string Count(int n, string noun) =>
+            n == 1 ? $"1 {noun}" : $"{n} {noun}{(noun.EndsWith("ch", StringComparison.Ordinal) ? "es" : "s")}";
 
         private static bool IsHttps(string? url) =>
             !string.IsNullOrEmpty(url) && url.StartsWith("https://", StringComparison.Ordinal);

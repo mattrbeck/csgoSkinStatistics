@@ -19,12 +19,13 @@ namespace CSGOSkinAPI.Services
     // building a response needs no state beyond the document and the two catalog/price lookups.
     internal static class InventoryItemResponse
     {
-        // Builds the `csgo_items` array for one fetched inventory page, in Steam's asset order.
+        // Builds the `csgo_items` array for one fetched inventory page, in Steam's asset order, and
+        // what its priced items add up to - the same sum the page shows as the inventory's value.
         //
         // `inspectLogger` is the caller's own inspect-link category rather than a logger of this
         // type's: a malformed link is the *caller's* event to report (the endpoint logs these under
         // CSGOSkinAPI.InspectLinks, the warmer under its own), and the two must stay separable.
-        internal static async Task<List<object>> BuildItemsAsync(SteamInventoryDocument inventory,
+        internal static async Task<(List<object> Items, long ValueCents)> BuildItemsAsync(SteamInventoryDocument inventory,
             string ownerSteamId, DatabaseService dbService, ConstDataService constDataService,
             PriceService priceService, ILogger inspectLogger)
         {
@@ -56,12 +57,14 @@ namespace CSGOSkinAPI.Services
             var cachedItems = await dbService.GetItemsAsync(idsToLookUp);
 
             var csgoItems = new List<object>();
+            long valueCents = 0;
             foreach (var (asset, description, inspectLink, parsed) in prepared)
             {
                 csgoItems.Add(BuildItem(asset, description, inspectLink, parsed, cachedItems,
-                    constDataService, priceService));
+                    constDataService, priceService, out var itemCents));
+                valueCents += itemCents ?? 0;
             }
-            return csgoItems;
+            return (csgoItems, valueCents);
         }
 
         // One copy, as the browser reads it. The field names here ARE the contract (see
@@ -70,7 +73,7 @@ namespace CSGOSkinAPI.Services
         private static object BuildItem(SteamAsset asset, SteamDescription description, string? inspectLink,
             (ulong s, ulong a, ulong d, ulong m, CEconItemPreviewDataBlock? directItem)? parsed,
             Dictionary<ulong, CEconItemPreviewDataBlock> cachedItems,
-            ConstDataService constDataService, PriceService priceService)
+            ConstDataService constDataService, PriceService priceService, out int? valueCents)
         {
             // Extract wear, rarity, and item type from tags
             var wearTag = description.tags?.FirstOrDefault(t => t.category == "Exterior");
@@ -107,7 +110,7 @@ namespace CSGOSkinAPI.Services
                 // language-independent), so every item is priced even when it has no
                 // decoded existing_data yet. The decoded phase, when there is one, narrows it to
                 // that phase's own price. Its currency and source are stated once, on the response.
-                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? "", priceVersion, compact: true),
+                price = ItemResponse.BuildPrice(priceService, description.market_hash_name ?? "", out valueCents, priceVersion, compact: true),
                 type = description.type,
                 inspect_link = inspectLink,
                 wear = wearTag?.localized_tag_name,

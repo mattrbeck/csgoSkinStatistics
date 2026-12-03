@@ -88,7 +88,7 @@ function addRecentItem(iteminfo, reducedLink) {
   upsertRecent({
     type: "item",
     value: reducedLink,
-    name: (iteminfo.is_knife_or_glove ? "★ " : "") + `${iteminfo.weapon} | ${iteminfo.skin}`,
+    name: (iteminfo.is_knife_or_glove ? "★ " : "") + itemTitle(iteminfo),
     image: iteminfo.image || "",
     float, wearAbbr, wearClass,
     // Rare-pattern attribute + pattern name so the row can redraw the same chip the card shows.
@@ -249,36 +249,74 @@ function populateCard(card, iteminfo, url, loadTime) {
     if (chip) q(".card-seed").after(chip);
   }
 
-  // Secondary fields, always shown.
+  // Secondary fields. Wear is the float's band, and there is no float on anything unpainted.
+  q(".card-wear").parentElement.hidden = !hasSkin;
   q(".card-wear").textContent = iteminfo.wear_name || "-";
   q(".card-quality").textContent = iteminfo.quality_name || "-";
   q(".card-origin").textContent = iteminfo.origin_name || "-";
   q(".card-itemid").textContent = iteminfo.itemid == 0 ? "Unknown" : iteminfo.itemid;
 
-  // Skin image (server-resolved; "" for vanilla/unknown combos). With no src the CSS shows
-  // the placeholder glyph in the frame instead of an empty box.
+  // The item's picture (server-resolved; "" for anything the catalog has none of). With no src the
+  // CSS shows the placeholder glyph in the frame instead of an empty box.
   const img = q(".card-image");
   if (iteminfo.image) {
-    // The frame is 150px tall and the art is 4:3.
-    setSteamImage(img, iteminfo.image, 200, 150);
-    img.alt = `${iteminfo.weapon} | ${iteminfo.skin}`;
+    // The frame is 320x240 at its largest (the phone layout is narrower) and the art is 4:3.
+    setSteamImage(img, iteminfo.image, 320, 240);
+    img.alt = itemTitle(iteminfo);
   } else {
     img.removeAttribute("src");
     img.removeAttribute("srcset");
   }
 
-  // Applied stickers / charms / slabs (shared with the inventory card).
-  const hasDecals = (iteminfo.stickers || []).length > 0 || (iteminfo.keychains || []).length > 0;
-  const stickers = q(".item-stickers");
-  stickers.replaceChildren(hasDecals ? buildStickerChips(iteminfo.stickers, iteminfo.keychains) : "");
-  const decalTotal = hasDecals ? buildDecalTotal(iteminfo.stickers, iteminfo.keychains) : null;
-  if (decalTotal) stickers.appendChild(decalTotal);
-  stickers.style.display = hasDecals ? "" : "none";
+  // What is applied to it: stickers, a charm or slab, an agent's patches - one row each, named.
+  // Not for an item that is itself the decal (a loose sticker lists its own kit in the same
+  // field): the card is already about that sticker.
+  q(".decal-list").replaceChildren(
+    iteminfo.decal_item ? "" : buildDecalList(iteminfo.stickers, iteminfo.keychains));
 
   const inspect = q(".card-inspect");
   inspect.href = url;
   enableLongPressCopy(inspect); // long-press to copy the steam:// link (iOS Safari)
+  renderLinks(card, iteminfo, url);
   q(".card-loadtime").textContent = `Loaded in ${loadTime} seconds`;
+}
+
+// Where to go from an item: its owner's inventory here, and its listings on the Steam Market.
+// Each link is hidden until there is somewhere for it to lead.
+function renderLinks(card, iteminfo, url) {
+  const link = (name) => card.querySelector(`.card-link[data-link="${name}"]`);
+  const show = (el, href) => {
+    if (!el) return;
+    el.hidden = !href;
+    if (href) el.href = href; else el.removeAttribute("href");
+  };
+
+  // An S link names who holds the item. Read from the link's own text: the id is past what a
+  // JSON number keeps exactly, so the response's `s` cannot be trusted to the last digit.
+  const owner = /csgo_econ_action_preview(?:%20|\s)S(7656119\d{10})A/i.exec(url || "");
+  const ownerLink = link("owner");
+  show(ownerLink, owner ? "?q=" + owner[1] : "");
+  if (ownerLink && owner && !ownerLink.dataset.wired) {
+    ownerLink.dataset.wired = "1";
+    ownerLink.addEventListener("click", (e) => {
+      if (shouldLetBrowserOpen(e)) return;
+      e.preventDefault();
+      submitSearch(owner[1]);
+    });
+  }
+
+  // Without a price we do not know that it is sold anywhere (a medal is not), and a link to an
+  // empty listing is worse than none.
+  const name = iteminfo.price && iteminfo.price.value != null ? iteminfo.market_hash_name : "";
+  show(link("steam"), name ? "https://steamcommunity.com/market/listings/730/" + encodeURIComponent(name) : "");
+}
+
+// What the item is called. A skin is "Weapon | Finish", and so is a loose sticker, patch or charm
+// once the server has named it for its kit; anything else unpainted (an agent, a medal, a knife
+// with no finish) is just the thing itself, not "Thing | Vanilla".
+function itemTitle(iteminfo) {
+  const unpainted = Number(iteminfo.paintindex) === 0 && !iteminfo.decal_item;
+  return unpainted || !iteminfo.skin ? `${iteminfo.weapon}` : `${iteminfo.weapon} | ${iteminfo.skin}`;
 }
 
 // "Weapon | Skin", with a StatTrak badge and the quality/knife styling. The special-pattern
@@ -286,7 +324,7 @@ function populateCard(card, iteminfo, url, loadTime) {
 // Pattern seed instead (see the .card-pattern-line chip above).
 function renderName(nameEl, iteminfo) {
   nameEl.className = "card-name";
-  nameEl.textContent = `${iteminfo.weapon} | ${iteminfo.skin}`;
+  nameEl.textContent = itemTitle(iteminfo);
 
   if (iteminfo.is_knife_or_glove) {
     nameEl.classList.add("knife");
@@ -584,7 +622,10 @@ function post(url, key) {
 // Exposed for unit tests under Node/CommonJS. The browser has no `module`, so this is skipped
 // there and the functions stay ordinary globals loaded via <script>.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { renderName, renderPrice, renderErrorCard, submitSearch, __setControls: (c) => { controls = c; } };
+  module.exports = {
+    renderName, renderPrice, renderErrorCard, renderLinks, itemTitle, submitSearch,
+    __setControls: (c) => { controls = c; },
+  };
 }
 
 // Bootstrap last, so everything this module defines (post(), LOADING_DELAY_MS, …) is

@@ -2,7 +2,7 @@
  * Tests for post.js - exercises the real functions exported by the module.
  */
 
-const { renderName, renderPrice, submitSearch, __setControls } = require('../wwwroot/post.js');
+const { renderName, renderPrice, renderLinks, itemTitle, submitSearch, __setControls } = require('../wwwroot/post.js');
 
 function makeNameEl() {
   const el = document.createElement('span');
@@ -67,6 +67,72 @@ describe('renderName', () => {
     const badge = el.querySelector('.stattrak-badge');
     expect(badge).not.toBeNull();
     expect(badge.querySelector('.st-detail')).toBeNull();
+  });
+});
+
+describe('itemTitle', () => {
+  test('a skin is "Weapon | Finish"', () => {
+    expect(itemTitle({ weapon: 'AK-47', skin: 'Redline', paintindex: 282 })).toBe('AK-47 | Redline');
+  });
+
+  test('anything unpainted is just itself, not "| Vanilla"', () => {
+    expect(itemTitle({ weapon: 'Karambit', skin: 'Vanilla', paintindex: 0 })).toBe('Karambit');
+    expect(itemTitle({ weapon: 'Sir Bloody Miami Darryl | The Professionals', skin: 'Vanilla', paintindex: 0 }))
+      .toBe('Sir Bloody Miami Darryl | The Professionals');
+  });
+
+  test('a loose sticker is named for its kit, which the server puts where a finish goes', () => {
+    expect(itemTitle({ weapon: 'Sticker', skin: 'Shooter (Foil)', paintindex: 0, decal_item: true }))
+      .toBe('Sticker | Shooter (Foil)');
+  });
+});
+
+describe('renderLinks', () => {
+  const PREFIX = 'steam://run/730//+csgo_econ_action_preview%20';
+
+  function makeCard() {
+    const card = document.createElement('div');
+    for (const name of ['owner', 'steam']) {
+      const a = document.createElement('a');
+      a.className = 'card-link';
+      a.dataset.link = name;
+      a.hidden = true;
+      card.appendChild(a);
+    }
+    return card;
+  }
+  const link = (card, name) => card.querySelector(`[data-link="${name}"]`);
+  const priced = { market_hash_name: 'StatTrak™ AK-47 | Redline (Field-Tested)', price: { value: 3100 } };
+
+  test('a priced item links to where it is sold, by the name it is sold under', () => {
+    const card = makeCard();
+    renderLinks(card, priced, PREFIX + 'ABCDEF');
+    expect(link(card, 'steam').href).toBe(
+      'https://steamcommunity.com/market/listings/730/StatTrak%E2%84%A2%20AK-47%20%7C%20Redline%20(Field-Tested)');
+    expect(link(card, 'steam').hidden).toBe(false);
+  });
+
+  test('an item with no price is not known to be sold anywhere, and gets no such link', () => {
+    const card = makeCard();
+    renderLinks(card, { market_hash_name: 'Some Medal', price: null }, PREFIX + 'ABCDEF');
+    expect(link(card, 'steam').hidden).toBe(true);
+    expect(link(card, 'steam').hasAttribute('href')).toBe(false);
+  });
+
+  test('an S link names its owner, to the last digit', () => {
+    // 76561198000000001 is past what a JSON number keeps exactly, so it is read from the link.
+    const card = makeCard();
+    renderLinks(card, { ...priced, s: 76561198000000000 }, PREFIX + 'S76561198000000001A123D456');
+    expect(link(card, 'owner').getAttribute('href')).toBe('?q=76561198000000001');
+    expect(link(card, 'owner').hidden).toBe(false);
+  });
+
+  test('a link that names no owner has no inventory to offer', () => {
+    for (const command of ['M123A456D789', '00ABCDEF']) {
+      const card = makeCard();
+      renderLinks(card, priced, PREFIX + command);
+      expect(link(card, 'owner').hidden).toBe(true);
+    }
   });
 });
 

@@ -82,7 +82,7 @@ Playwright starts the app in fixture mode (`npm run dev:fixtures`, or uses one a
 
 ### Measuring a large inventory
 
-The fixture inventory is 39 items, which says nothing about what 2,000 cost. `python3 scripts/make_fixtures.py --large 2000 --out <dir>` writes a padded copy somewhere outside the repository; start a server on it and run `node scripts/measure_inventory_page.js [cpuSlowdown] [phone]` for load, filter, sort and scroll timings and the size of the DOM. The header of that script has the full commands and what the numbers do not include.
+The fixture inventory is 41 items, which says nothing about what 2,000 cost. `python3 scripts/make_fixtures.py --large 2000 --out <dir>` writes a padded copy somewhere outside the repository; start a server on it and run `node scripts/measure_inventory_page.js [cpuSlowdown] [phone]` for load, filter, sort and scroll timings and the size of the DOM. The header of that script has the full commands and what the numbers do not include.
 
 ## Test Categories
 

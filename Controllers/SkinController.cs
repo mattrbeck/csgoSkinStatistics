@@ -347,8 +347,10 @@ namespace CSGOSkinAPI.Controllers
                 // shares BuildPrice and CreateResponse with. It gets this controller's inspect-link
                 // logger because a malformed link found while serving a request belongs in
                 // CSGOSkinAPI.InspectLinks, not in the warmer's log.
-                var csgoItems = await InventoryItemResponse.BuildItemsAsync(
+                var (csgoItems, valueCents) = await InventoryItemResponse.BuildItemsAsync(
                     inventory, steamid, dbService, constDataService, priceService, _inspectLogger);
+                // For a link to this inventory pasted somewhere in the next few minutes.
+                InventorySummary.Remember(cache, steamId, new InventorySummary(csgoItems.Count, valueCents));
 
                 // Profile info (avatar, persona, trade-ban) is fetched separately by the browser
                 // via /api/profile so item rendering never waits on Steam's profile feed.

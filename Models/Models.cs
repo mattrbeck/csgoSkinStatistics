@@ -42,6 +42,8 @@ namespace CSGOSkinAPI.Models
         public List<string>? Rarities { get; set; }
         public Dictionary<string, string>? Qualities { get; set; }
         public Dictionary<string, string>? Origins { get; set; }
+        // The definitions that are agents, which name their rarity tiers differently.
+        public HashSet<uint>? Agents { get; set; }
 
         public static readonly string[] FireIceNames = ["", "1st Max", "2nd Max", "3rd Max", "4th Max", "5th Max", "6th Max", "7th Max", "8th Max", "9th Max", "10th Max", "FFI"];
     }
@@ -117,6 +119,7 @@ namespace CSGOSkinAPI.Models
     {
         public Dictionary<string, StickerKit>? Stickers { get; set; }
         public Dictionary<string, StickerKit>? Keychains { get; set; }
+        public Dictionary<string, StickerKit>? Patches { get; set; }
     }
 
     public class StickerKit
