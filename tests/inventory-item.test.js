@@ -30,6 +30,7 @@ const inventory = require('../wwwroot/inventory.js');
 // Real implementations, so a regression in the shared helpers fails here too.
 global.rarityColorOf = decals.rarityColorOf;
 global.buildStickerChips = decals.buildStickerChips;
+global.buildDecalTotal = decals.buildDecalTotal;
 global.setSteamImage = decals.setSteamImage;
 global.buildSpecialChip = buildSpecialChip;
 global.uint32ToFloat32 = inventory.uint32ToFloat32;
@@ -752,6 +753,32 @@ describe('applied decals', () => {
     const el = analysed({ stickers: [{ name: 'Titan', image: 't.png', wear: 0.5 }] });
     expect(field(el, 'stickers').querySelector('.sticker-chip').dataset.label)
       .toBe('Titan · 50% worn');
+  });
+
+  test('the row ends with what the decals cost, when that is worth saying', () => {
+    const el = analysed({
+      stickers: [{ name: 'Titan', image: 't.png', price: 85000 }, { name: 'Shooter', image: 's.png', price: 120 }],
+      keychains: [{ name: "Lil' Ava", image: 'a.png', price: 1400 }]
+    });
+    const row = field(el, 'stickers');
+    expect(row.querySelectorAll('.sticker-chip')).toHaveLength(3);
+    // After the chips, not among them.
+    expect(row.lastElementChild.className).toBe('decal-total');
+    expect(row.lastElementChild.textContent).toBe('+$865');
+  });
+
+  test('pennies of stickers add no total', () => {
+    const el = analysed({ stickers: [{ name: 'Shooter', image: 's.png', price: 12 }] });
+    expect(field(el, 'stickers').querySelector('.decal-total')).toBeNull();
+  });
+
+  test('a re-render does not leave an old total behind', () => {
+    const el = analysed({ stickers: [{ name: 'Titan', image: 't.png', price: 85000 }] });
+    el.updateWithDetails({
+      weapon: 'AK-47', skin: 'Redline', paintindex: 44, paintwear: PAINTWEAR_FT,
+      stickers: [{ name: 'B', image: 'b.png' }]
+    }, null);
+    expect(field(el, 'stickers').querySelectorAll('.decal-total')).toHaveLength(0);
   });
 
   test('an item with no decals hides the row entirely', () => {

@@ -3,12 +3,22 @@
  * so a regression in wwwroot/inventory.js fails the suite.
  */
 
+const decals = require('../wwwroot/decals.js');
+// inventory.js reads these as globals in the browser, where decals.js is an earlier <script>.
+global.rarityColorOf = decals.rarityColorOf;
+global.decalsValueCents = decals.decalsValueCents;
+
 const {
   uint32ToFloat32,
   getWearFromFloat,
   getRarityFromNumber,
   getRarityValue,
   sortItems,
+  rarityTierOf,
+  viewStateParams,
+  viewStateQuery,
+  parseViewState,
+  wearMatchingRange,
   filterItems,
   hasNoFloat,
   stackKey,
@@ -136,7 +146,7 @@ describe('Inventory Item Sorting', () => {
 
 describe('Inventory Filtering', () => {
   const base = {
-    rarity: '', wear: '', floatMin: null, floatMax: null, hideCommemorative: false,
+    rarities: [], wear: '', floatMin: null, floatMax: null, hideCommemorative: false,
     search: '', type: '', star: false, stattrak: false, souvenir: false, special: false
   };
 
@@ -147,10 +157,27 @@ describe('Inventory Filtering', () => {
       { steamData: { rarity: 'Consumer Grade' }, detailedData: null }
     ];
 
-    const filtered = filterItems(items, { ...base, rarity: 'Consumer Grade' });
+    const filtered = filterItems(items, { ...base, rarities: ['consumer'] });
 
     expect(filtered).toHaveLength(2);
     expect(filtered.every(item => item.steamData.rarity === 'Consumer Grade')).toBe(true);
+  });
+
+  test('a rarity tier is a colour: every name drawn in it matches', () => {
+    const items = [
+      { steamData: { rarity: 'Covert' }, detailedData: null },         // red weapon
+      { steamData: { rarity: 'Extraordinary' }, detailedData: null },  // red knife
+      { steamData: { rarity: 'Master' }, detailedData: null },         // red agent
+      { steamData: { rarity: 'Classified' }, detailedData: null },
+      { steamData: { rarity: 'Mil-Spec Grade' }, detailedData: null },
+      { steamData: {}, detailedData: null }                            // no rarity at all
+    ];
+
+    expect(filterItems(items, { ...base, rarities: ['covert'] })).toHaveLength(3);
+    // Several tiers are a union, not an intersection.
+    expect(filterItems(items, { ...base, rarities: ['covert', 'milspec'] })).toHaveLength(4);
+    // With none chosen nothing is filtered, the item without a rarity included.
+    expect(filterItems(items, { ...base, rarities: [] })).toHaveLength(6);
   });
 
   test('should filter by wear correctly', () => {
@@ -404,5 +431,159 @@ describe('Steam ID Validation', () => {
     ];
 
     cases.forEach(([input, expected]) => expect(extractSteamIdFromInput(input)).toBe(expected));
+  });
+});
+
+describe('rarityTierOf', () => {
+  test.each([
+    ['Contraband', 'contraband'],
+    ['Covert', 'covert'],
+    ['Extraordinary', 'covert'],
+    ['Exotic', 'classified'],
+    ['Remarkable', 'restricted'],
+    ['High Grade', 'milspec'],
+    ['Industrial Grade', 'industrial'],
+    ['Base Grade', 'consumer'],
+    ['Stock', 'stock'],
+  ])('%s is drawn in the %s tier', (rarity, tier) => {
+    expect(rarityTierOf(rarity)).toBe(tier);
+  });
+
+  test('an item with no rarity is in no tier', () => {
+    expect(rarityTierOf(undefined)).toBeNull();
+    expect(rarityTierOf('')).toBeNull();
+    expect(rarityTierOf('Unknown')).toBeNull();
+  });
+});
+
+describe('sorting by applied sticker value', () => {
+  const item = (name, stickers, keychains) => ({
+    originalIndex: 0, steamData: { name }, detailedData: stickers === undefined ? null : { stickers, keychains }
+  });
+  const items = [
+    item('cheap', [{ price: 120 }]),
+    item('unanalysed'),
+    item('dear', [{ price: 85000 }, { price: 950 }], [{ price: 1400 }]),
+    item('unpriced', [{ name: 'no price known' }]),
+  ];
+  const names = sorted => sorted.map(i => i.steamData.name);
+
+  test('dearest first, with nothing-priced items last', () => {
+    expect(names(sortItems(items, 'applied', 'desc')).slice(0, 2)).toEqual(['dear', 'cheap']);
+  });
+
+  test('and still last when the order is flipped', () => {
+    const sorted = names(sortItems(items, 'applied', 'asc'));
+    expect(sorted.slice(0, 2)).toEqual(['cheap', 'dear']);
+    expect(sorted.slice(2).sort()).toEqual(['unanalysed', 'unpriced']);
+  });
+});
+
+describe('the view in the URL', () => {
+  const defaults = () => parseViewState('?q=someone');
+
+  test('the default view adds nothing to the URL', () => {
+    const { sort, filters, showPrices } = defaults();
+    expect(sort).toEqual({ field: 'rarity', order: 'desc' });
+    expect(showPrices).toBe(false);
+    expect(viewStateParams(sort, filters, showPrices)).toEqual([]);
+    expect(viewStateQuery(sort, filters, showPrices)).toBe('');
+  });
+
+  test('only what differs from the default is written', () => {
+    const { sort, filters } = defaults();
+    sort.field = 'float';
+    sort.order = 'asc'; // float's own default direction: not worth saying
+    filters.rarities = ['milspec', 'covert']; // clicked in this order
+    filters.type = 'Sniper Rifle';
+    filters.search = 'dragon lore';
+    filters.star = true;
+    filters.special = true;
+    filters.hideCommemorative = false;
+
+    expect(viewStateQuery(sort, filters, true)).toBe(
+      '&sort=float&rarity=covert.milspec&type=Sniper%20Rifle&name=dragon%20lore&is=star.special&nofloat=1&prices=1');
+  });
+
+  test('a flipped order is written, for the default sort too', () => {
+    const { sort, filters } = defaults();
+    sort.order = 'asc';
+    expect(viewStateQuery(sort, filters, false)).toBe('&order=asc');
+  });
+
+  test('a wear condition is written as itself, any other float range as numbers', () => {
+    const { sort, filters } = defaults();
+    Object.assign(filters, { wear: 'Minimal Wear', floatMin: 0.07, floatMax: 0.15 });
+    expect(viewStateQuery(sort, filters, false)).toBe('&wear=mw');
+
+    Object.assign(filters, { wear: '', floatMin: 0.1, floatMax: null });
+    expect(viewStateQuery(sort, filters, false)).toBe('&float=0.1-');
+
+    Object.assign(filters, { floatMin: null, floatMax: 0.3333 });
+    expect(viewStateQuery(sort, filters, false)).toBe('&float=-0.333');
+  });
+
+  test('what is written reads back as the same view', () => {
+    const { sort, filters } = defaults();
+    Object.assign(sort, { field: 'price', order: 'asc' });
+    Object.assign(filters, {
+      rarities: ['contraband', 'classified'], type: 'Rifle', floatMin: 0.02, floatMax: 0.6,
+      search: 'ak 47', stattrak: true, hideCommemorative: false,
+    });
+
+    const back = parseViewState('?q=someone' + viewStateQuery(sort, filters, true));
+
+    expect(back.sort).toEqual(sort);
+    expect(back.filters).toEqual(filters);
+    expect(back.showPrices).toBe(true);
+  });
+
+  test('a sort starts in its own direction unless the link says otherwise', () => {
+    expect(parseViewState('?sort=name').sort).toEqual({ field: 'name', order: 'asc' });
+    expect(parseViewState('?sort=price').sort).toEqual({ field: 'price', order: 'desc' });
+    expect(parseViewState('?sort=price&order=asc').sort).toEqual({ field: 'price', order: 'asc' });
+    expect(parseViewState('?sort=applied').sort).toEqual({ field: 'applied', order: 'desc' });
+  });
+
+  test('a wear in the link brings its float range with it', () => {
+    const { filters } = parseViewState('?wear=ft');
+    expect(filters.wear).toBe('Field-Tested');
+    expect(filters.floatMin).toBeCloseTo(0.15);
+    expect(filters.floatMax).toBeCloseTo(0.38);
+  });
+
+  test('a float range that is exactly a wear condition selects it', () => {
+    expect(parseViewState('?float=0-0.07').filters.wear).toBe('Factory New');
+    expect(parseViewState('?float=0-0.08').filters.wear).toBe('');
+  });
+
+  test('the name is normalised the way typing it is', () => {
+    expect(parseViewState('?name=' + encodeURIComponent('★ Mjölnir | AK-47')).filters.search).toBe('mjolnir ak 47');
+  });
+
+  test.each([
+    ['?sort=constructor', f => f.sort.field, 'rarity'],
+    ['?sort=__proto__', f => f.sort.field, 'rarity'],
+    ['?order=sideways', f => f.sort.order, 'desc'],
+    ['?rarity=mythic.covert.covert', f => f.filters.rarities, ['covert']],
+    ['?wear=xx', f => f.filters.wear, ''],
+    ['?float=9-2', f => [f.filters.floatMin, f.filters.floatMax], [null, null]],
+    ['?float=0.5-0.2', f => [f.filters.floatMin, f.filters.floatMax], [null, null]],
+    ['?float=-', f => [f.filters.floatMin, f.filters.floatMax], [null, null]],
+    ['?float=abc', f => [f.filters.floatMin, f.filters.floatMax], [null, null]],
+    ['?is=shiny.star', f => [f.filters.star, f.filters.special], [true, false]],
+    // No item is both; the chips never allow the pair either.
+    ['?is=stattrak.souvenir', f => [f.filters.stattrak, f.filters.souvenir], [true, false]],
+    ['?nofloat=yes', f => f.filters.hideCommemorative, true],
+    ['?prices=true', f => f.showPrices, false],
+  ])('%s is ignored rather than obeyed', (search, read, expected) => {
+    expect(read(parseViewState(search))).toEqual(expected);
+  });
+
+  test('wearMatchingRange', () => {
+    expect(wearMatchingRange(0.38, 0.45)).toBe('Well-Worn');
+    expect(wearMatchingRange(0.38, null)).toBe('');
+    expect(wearMatchingRange(null, null)).toBe('');
+    expect(wearMatchingRange(0.2, 0.3)).toBe('');
   });
 });

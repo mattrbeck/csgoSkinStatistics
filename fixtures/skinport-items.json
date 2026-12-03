@@ -1,0 +1,226 @@
+[
+ {
+  "market_hash_name": "AK-47 | Case Hardened (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 252.0,
+  "min_price": 199.5,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "AK-47 | Redline (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 37.2,
+  "min_price": 29.45,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "AK-47 | Safari Mesh (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.58,
+  "min_price": 0.46,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "AK-47 | Vulcan (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 504.0,
+  "min_price": 399.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "AWP | Asiimov (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 132.0,
+  "min_price": 104.5,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Charm | Lil' Ava",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 16.8,
+  "min_price": 13.3,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Chroma 3 Case Key",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 3.12,
+  "min_price": 2.47,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Desert Eagle | Blaze (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 768.0,
+  "min_price": 608.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Glock-18 | Candy Apple (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 2.28,
+  "min_price": 1.8,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Glock-18 | Fade (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 1980.0,
+  "min_price": 1567.5,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Kilowatt Case",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 1.02,
+  "min_price": 0.81,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "M4A1-S | Hyper Beast (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 45.6,
+  "min_price": 36.1,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "M4A4 | Howl (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 6240.0,
+  "min_price": 4940.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "MAC-10 | Urban DDPAT (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.14,
+  "min_price": 0.11,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "MP7 | Forest DDPAT (Well-Worn)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.42,
+  "min_price": 0.33,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Nova | Sand Dune (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.06,
+  "min_price": 0.05,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "P250 | Boreal Forest (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.26,
+  "min_price": 0.21,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "P250 | Sand Dune (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.07,
+  "min_price": 0.06,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Sealed Graffiti | GGWP (Battle Green)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 0.05,
+  "min_price": 0.04,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Souvenir AWP | Dragon Lore (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 8880.0,
+  "min_price": 7030.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "StatTrak™ AK-47 | Fire Serpent (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 2280.0,
+  "min_price": 1805.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Sticker | Fnatic | Katowice 2014",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 1020.0,
+  "min_price": 807.5,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Sticker | Gold ESL Skull (Foil) | Katowice 2014",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 144.0,
+  "min_price": 114.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Sticker | Shooter",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 1.44,
+  "min_price": 1.14,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "Sticker | Shooter (Foil)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 11.4,
+  "min_price": 9.03,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "USP-S | Kill Confirmed (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "suggested_price": 114.0,
+  "min_price": 90.25,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "★ Karambit | Doppler (Factory New)",
+  "version": "Phase 1",
+  "currency": "USD",
+  "suggested_price": 1800.0,
+  "min_price": 1425.0,
+  "quantity": 12
+ },
+ {
+  "market_hash_name": "★ Karambit | Doppler (Factory New)",
+  "version": "Ruby",
+  "currency": "USD",
+  "suggested_price": 10800.0,
+  "min_price": 8550.0,
+  "quantity": 12
+ }
+]

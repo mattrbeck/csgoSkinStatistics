@@ -85,12 +85,24 @@ jobs:
     - name: Build application
       run: dotnet build --no-restore --configuration Release
 
+    # The real server, started in fixture mode (no Steam accounts, no network: every upstream
+    # answer comes from fixtures/), driven through Chromium. See playwright.config.js and e2e/.
+    # Last, so that a compile error or a failing unit test is reported as what it is rather than
+    # as a browser that timed out waiting for a server.
+    - name: Install Playwright's Chromium
+      run: npx playwright install --with-deps chromium
+
+    - name: Run browser smoke tests
+      run: npm run test:e2e
+
     - name: Upload test results
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       if: always()
       with:
         name: test-results
-        path: TestResults/
+        path: |
+          TestResults/
+          playwright-report/
 
   security-scan:
     runs-on: ubuntu-latest

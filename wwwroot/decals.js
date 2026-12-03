@@ -164,6 +164,8 @@ function buildStickerChips(stickers, keychains) {
     const wear = Number(s.wear) || 0;
     const worn = !charm && wear > 0;
     if (worn) label += ` · ${Math.round(wear * 100)}% worn`;
+    // What one more of this decal costs (see decalsValueCents), for the ones the server priced.
+    if (typeof s.price === 'number') label += ` · ${formatPriceCents(s.price)}`;
     chip.dataset.label = label;
     chip.setAttribute('aria-label', label);
     enableTooltip(chip);
@@ -187,6 +189,36 @@ function buildStickerChips(stickers, keychains) {
     frag.appendChild(chip);
   }
   return frag;
+}
+
+// What the stickers and charm on an item cost to buy today, in cents, or null when none of them
+// is priced. This is the market price of the decals themselves, unapplied: money that was spent on
+// the item, not money it will fetch, so it is shown beside the item's price and never added to it.
+function decalsValueCents(stickers, keychains) {
+  let total = null;
+  for (const decal of [...(stickers || []), ...(keychains || [])]) {
+    if (typeof decal.price === 'number') total = (total ?? 0) + decal.price;
+  }
+  return total;
+}
+
+// Below this the figure is noise: nearly every sticker in the game is a few cents.
+const DECAL_TOTAL_MIN_CENTS = 100;
+
+// The applied-decal total as a small "+$12.34" to end the chip row with, or null when there is
+// nothing worth saying.
+function buildDecalTotal(stickers, keychains) {
+  const cents = decalsValueCents(stickers, keychains);
+  if (cents === null || cents < DECAL_TOTAL_MIN_CENTS) return null;
+  const total = document.createElement('span');
+  total.className = 'decal-total';
+  // Whole dollars from $100 up, where the cents say nothing and the row has no room for them; the
+  // tooltip keeps the exact figure.
+  total.textContent = cents >= 10000
+    ? `+$${Math.round(cents / 100).toLocaleString('en-US')}`
+    : `+${formatPriceCents(cents)}`;
+  total.title = `Applied stickers and charm: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`;
+  return total;
 }
 
 // 0-1 wear scale with the five wear zones and a marker for where this item sits. The paint
@@ -276,6 +308,6 @@ function buildWearPill(paintwearFloat) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, RARITY_COLORS,
-    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage
+    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal
   };
 }

@@ -110,6 +110,50 @@ public class SteamServiceTests : IDisposable
         }
     }
 
+    // --- running without accounts ------------------------------------------------------
+
+    [Fact]
+    public void Create_ThrowsWithoutAccounts_UnlessToldTheyAreOptional()
+    {
+        if (File.Exists("steam-accounts.json"))
+        {
+            File.Delete("steam-accounts.json");
+        }
+        Environment.SetEnvironmentVariable("STEAM_USERNAME", null);
+        Environment.SetEnvironmentVariable("STEAM_PASSWORD", null);
+
+        // A deployment with no accounts is a broken deployment, and says so at startup.
+        var error = Assert.Throws<InvalidOperationException>(
+            () => SteamService.Create(NullLoggerFactory.Instance, requireAccounts: true));
+        Assert.Contains("No Steam accounts configured", error.Message);
+
+        // A development machine may have none, and still gets a service.
+        var optional = SteamService.Create(NullLoggerFactory.Instance, requireAccounts: false);
+        Assert.Equal((0, 0, 0), optional.AccountStatus);
+    }
+
+    [Fact]
+    public void Create_ToldNotToUseAccounts_IgnoresTheOnesThatAreThere()
+    {
+        File.WriteAllText("steam-accounts.json",
+            JsonSerializer.Serialize(new List<SteamAccount> { new() { Username = "u", Password = "p" } }));
+
+        // Fixture mode: a credentials file lying in the working directory must not be logged in.
+        var service = SteamService.Create(NullLoggerFactory.Instance, requireAccounts: true, useAccounts: false);
+
+        Assert.Equal((0, 0, 0), service.AccountStatus);
+    }
+
+    [Fact]
+    public async Task Lookup_WithNoAccounts_IsUnavailable_NotNotFound()
+    {
+        var service = SteamService.Create(NullLoggerFactory.Instance, requireAccounts: false, useAccounts: false);
+
+        // Null would be read as "the Game Coordinator has no such item", which nobody asked it.
+        await Assert.ThrowsAsync<GameCoordinatorUnavailableException>(
+            () => service.GetItemInfoAsync(76561198000000001, 1, 2, 0));
+    }
+
     [Fact]
     public void SteamAccountManager_ShouldInitializeCorrectly()
     {

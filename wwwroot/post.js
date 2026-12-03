@@ -271,6 +271,8 @@ function populateCard(card, iteminfo, url, loadTime) {
   const hasDecals = (iteminfo.stickers || []).length > 0 || (iteminfo.keychains || []).length > 0;
   const stickers = q(".item-stickers");
   stickers.replaceChildren(hasDecals ? buildStickerChips(iteminfo.stickers, iteminfo.keychains) : "");
+  const decalTotal = hasDecals ? buildDecalTotal(iteminfo.stickers, iteminfo.keychains) : null;
+  if (decalTotal) stickers.appendChild(decalTotal);
   stickers.style.display = hasDecals ? "" : "none";
 
   const inspect = q(".card-inspect");

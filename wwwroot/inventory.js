@@ -14,6 +14,10 @@ fetch('float-ranges.json')
 let elements;
 let analysisController = null; // AbortController for canceling requests; its signal.aborted is the
                               // single source of truth for whether the current run was cancelled
+// The controller of the search most recently STARTED. analysisController goes back to null the
+// moment a run finishes; this does not, so a run that has finished can still tell "nothing has
+// replaced me" from "a newer search took over".
+let latestRun = null;
 
 const conversionBuffer = new ArrayBuffer(4);
 const conversionView = new DataView(conversionBuffer);
@@ -28,11 +32,20 @@ let filteredItems = []; // Store currently filtered/sorted items
 // keep their shadow DOM state, so analysis results applied while an item is filtered
 // out are still there when it reappears.
 let itemElements = new Map();
-let currentSort = { field: 'rarity', order: 'desc' };
+// The direction each sort starts in, which is also the full list of sorts there are.
+const SORT_DEFAULT_ORDER = {
+  date: 'asc', name: 'asc', float: 'asc', rarity: 'desc', price: 'desc', applied: 'desc'
+};
+const DEFAULT_SORT_FIELD = 'rarity';
+
+function defaultSort() {
+  return { field: DEFAULT_SORT_FIELD, order: SORT_DEFAULT_ORDER[DEFAULT_SORT_FIELD] };
+}
+let currentSort = defaultSort();
 
 function defaultFilters() {
   return {
-    rarity: '', wear: '', floatMin: null, floatMax: null, hideCommemorative: true,
+    rarities: [], wear: '', floatMin: null, floatMax: null, hideCommemorative: true,
     search: '', type: '', star: false, stattrak: false, souvenir: false, special: false
   };
 }
@@ -101,8 +114,23 @@ const WEAR_TIERS = [
   { name: 'Battle-Scarred', abbr: 'BS', max: 1.00 }
 ];
 
-// eslint-disable-next-line no-unused-vars -- read by inventory-item.js (a separate <script>)
-const WEAR_ABBREVIATIONS = Object.fromEntries(WEAR_TIERS.map(t => [t.name, t.abbr]));
+// Also read by inventory-item.js (a separate <script>).
+const WEAR_ABBREVIATIONS =Object.fromEntries(WEAR_TIERS.map(t => [t.name, t.abbr]));
+
+// Float bounds per wear condition: each tier runs from the previous tier's upper bound to its own.
+const WEAR_RANGES = Object.fromEntries(WEAR_TIERS.map((t, i) => [
+  t.name, { min: i === 0 ? 0 : WEAR_TIERS[i - 1].max, max: t.max }
+]));
+
+// The wear condition a float range is exactly (to slider precision), or '' when it is none of them.
+function wearMatchingRange(min, max) {
+  if (min === null || max === null) return '';
+  const tolerance = 0.001;
+  for (const [name, range] of Object.entries(WEAR_RANGES)) {
+    if (Math.abs(min - range.min) < tolerance && Math.abs(max - range.max) < tolerance) return name;
+  }
+  return '';
+}
 
 function getWearFromFloat(float) {
   return (WEAR_TIERS.find(t => float < t.max) ?? WEAR_TIERS[WEAR_TIERS.length - 1]).name;
@@ -242,53 +270,106 @@ function updateSummary(inventoryData, processedItems) {
   // /api/profile fetch kicked off in analyzeInventory.
 }
 
-// Stacked bar + legend showing the rarity makeup of the inventory. Rarity comes from the
-// basic Steam data, so this is fully populated from the first render (no GC lookup needed).
+// The colour tiers the rarity bar is drawn in, rarest first, and the name each goes by in the URL.
+// A tier is a Steam colour, not a rarity name: players read an inventory by colour, and several
+// names share one (Covert weapons, Extraordinary knives and Master agents are all red).
+const RARITY_TIERS = [
+  { slug: 'contraband', color: '#E4AE39' },
+  { slug: 'covert', color: '#EB4B4B' },
+  { slug: 'classified', color: '#D32CE6' },
+  { slug: 'restricted', color: '#8847FF' },
+  { slug: 'milspec', color: '#4B69FF' },
+  { slug: 'industrial', color: '#5E98D9' },
+  { slug: 'consumer', color: '#B0C3D9' },
+  { slug: 'stock', color: '#DED6CC' }
+];
+const RARITY_TIER_BY_COLOR = Object.fromEntries(RARITY_TIERS.map(t => [t.color, t.slug]));
+
+// The tier an item's rarity is drawn in, or null for an item with no rarity at all (which the bar
+// leaves out, and which therefore no tier filter can match).
+function rarityTierOf(rarity) {
+  if (!rarity || rarity === 'Unknown') return null;
+  return RARITY_TIER_BY_COLOR[rarityColorOf(rarity)] || null;
+}
+
+// Stacked bar + legend showing the rarity makeup of the inventory, and the rarity filter: each
+// segment and each legend entry is a toggle for its tier. Rarity comes from the basic Steam data,
+// so this is fully populated from the first render (no GC lookup needed).
 function renderRarityBar() {
-  // Group by Steam color rather than rarity name: players read an inventory by color
-  // tier, and several names share one color (Covert/Extraordinary are both red, etc.).
-  const byColor = new Map(); // color -> { count, value, names }
+  const byTier = new Map(); // slug -> { count, names }
   for (const it of inventoryItems) {
     const rarity = it.steamData && it.steamData.rarity;
-    if (!rarity || rarity === 'Unknown') continue;
-    const color = rarityColorOf(rarity);
-    const group = byColor.get(color) || { count: 0, value: 0, names: new Set() };
+    const tier = rarityTierOf(rarity);
+    if (!tier) continue;
+    const group = byTier.get(tier) || { count: 0, names: new Set() };
     group.count += 1;
-    group.value = Math.max(group.value, getRarityValue(rarity));
     group.names.add(rarity);
-    byColor.set(color, group);
+    byTier.set(tier, group);
   }
 
-  // Highest tier first so the bar reads rare -> common, left to right.
-  const groups = [...byColor.entries()].sort((a, b) => b[1].value - a[1].value);
-  const total = groups.reduce((sum, [, g]) => sum + g.count, 0);
+  const total = [...byTier.values()].reduce((sum, g) => sum + g.count, 0);
 
   elements.rarityBar.replaceChildren();
   elements.rarityLegend.replaceChildren();
   if (total === 0) return;
 
-  for (const [color, group] of groups) {
-    // Several rarity names can share one Steam color (e.g. Covert + Extraordinary).
+  // Rarest first so the bar reads rare -> common, left to right.
+  for (const { slug, color } of RARITY_TIERS) {
+    const group = byTier.get(slug);
+    if (!group) continue;
     const tierName = [...group.names].sort((a, b) => getRarityValue(b) - getRarityValue(a)).join(' / ');
 
-    const segment = document.createElement('div');
+    // The segment is a pointer target only: the legend entry below is the same toggle with a
+    // name and a place in the tab order, and a sliver two pixels wide is no use to a keyboard.
+    const segment = document.createElement('button');
+    segment.type = 'button';
     segment.className = 'rarity-segment';
+    segment.dataset.tier = slug;
+    segment.tabIndex = -1;
+    segment.setAttribute('aria-hidden', 'true');
     segment.style.width = `${(group.count / total) * 100}%`;
     segment.style.backgroundColor = color;
     segment.title = `${group.count} ${tierName}`;
     elements.rarityBar.appendChild(segment);
 
-    const item = document.createElement('span');
+    const item = document.createElement('button');
+    item.type = 'button';
     item.className = 'rarity-legend-item';
+    item.dataset.tier = slug;
     item.title = tierName;
+    item.setAttribute('aria-label', `${group.count} ${tierName}`);
     const dot = document.createElement('span');
     dot.className = 'rarity-dot';
     dot.style.backgroundColor = color;
-    const label = document.createElement('span');
-    label.innerHTML = `<strong>${group.count}</strong>`;
-    item.append(dot, label);
+    const count = document.createElement('strong');
+    count.textContent = group.count;
+    item.append(dot, count);
     elements.rarityLegend.appendChild(item);
   }
+  syncRarityPressed();
+}
+
+// Show which tiers the filter is holding to: the chosen ones stay lit and the rest dim. Run on
+// every render of the bar too, since a filter can be in force (from the URL) before it is drawn.
+function syncRarityPressed() {
+  const chosen = currentFilters.rarities;
+  const filtering = chosen.length > 0;
+  for (const container of [elements.rarityBar, elements.rarityLegend]) {
+    if (!container || !container.children) continue;
+    container.classList.toggle('filtering', filtering);
+    for (const el of container.children) {
+      const on = chosen.includes(el.dataset.tier);
+      el.classList.toggle('selected', on);
+      if (container === elements.rarityLegend) el.setAttribute('aria-pressed', String(on));
+    }
+  }
+}
+
+function toggleRarityTier(slug) {
+  const chosen = currentFilters.rarities;
+  currentFilters.rarities = chosen.includes(slug) ? chosen.filter(t => t !== slug) : [...chosen, slug];
+  syncRarityPressed();
+  applySortAndFilter();
 }
 
 // Quick "what's notable in here" chips. The item count is known up front; StatTrak and
@@ -406,6 +487,16 @@ function sortItems(items, field, order) {
         valueA = a.steamData && a.steamData.price ? a.steamData.price.value : null;
         valueB = b.steamData && b.steamData.price ? b.steamData.price.value : null;
         // Unpriced items sink to the end in both directions (same as float above).
+        if (valueA == null || valueB == null) {
+          if (valueA == valueB) return 0;
+          return valueA == null ? 1 : -1;
+        }
+        break;
+      case 'applied':
+        // What the stickers and charm on it cost. Known only once the item is decoded.
+        valueA = a.detailedData ? decalsValueCents(a.detailedData.stickers, a.detailedData.keychains) : null;
+        valueB = b.detailedData ? decalsValueCents(b.detailedData.stickers, b.detailedData.keychains) : null;
+        // Items with nothing priced on them sink to the end in both directions.
         if (valueA == null || valueB == null) {
           if (valueA == valueB) return 0;
           return valueA == null ? 1 : -1;
@@ -551,8 +642,9 @@ function filterItems(items, filters = currentFilters) {
       return false;
     }
 
-    // Rarity filter
-    if (filters.rarity && item.steamData.rarity !== filters.rarity) {
+    // Rarity filter: any of the chosen colour tiers
+    if (filters.rarities && filters.rarities.length &&
+        !filters.rarities.includes(rarityTierOf(item.steamData.rarity))) {
       return false;
     }
 
@@ -595,6 +687,10 @@ function populateTypeFilter() {
   elements.filterType.length = 1; // keep "All Types"
   for (const t of sorted) elements.filterType.add(new Option(t, t));
   elements.filterTypeGroup.style.display = sorted.length > 1 ? '' : 'none';
+  // A type restored from the URL could not be shown until its option existed, and one this
+  // inventory has none of would hide everything behind a dropdown reading "All Types".
+  if (!types.has(currentFilters.type)) currentFilters.type = '';
+  elements.filterType.value = currentFilters.type;
 }
 
 function displayItems(items) {
@@ -665,7 +761,150 @@ function nameCardsForTransition() {
   children.forEach((el, i) => { el.style.viewTransitionName = names[i]; });
 }
 
+// --- The view in the URL ---------------------------------------------------------------------
+//
+// The sort and every filter ride along with ?q= so a view can be linked to ("this inventory's
+// Factory New knives, dearest first") and survives a reload. Only what differs from the defaults
+// is written, so a plain view keeps its plain URL. Changes REPLACE the current history entry: Back
+// leaves the inventory, it does not undo a filter.
+const ATTRIBUTE_FLAGS = ['star', 'stattrak', 'souvenir', 'special'];
+const WEAR_BY_SLUG = Object.fromEntries(WEAR_TIERS.map(t => [t.abbr.toLowerCase(), t.name]));
+
+function formatFloatBound(value) {
+  return value === null ? '' : String(Number(value.toFixed(3)));
+}
+
+// [name, value] pairs for everything about the view that is not the default.
+function viewStateParams(sort, filters, showPrices) {
+  const params = [];
+  if (sort.field !== DEFAULT_SORT_FIELD) params.push(['sort', sort.field]);
+  if (sort.order !== SORT_DEFAULT_ORDER[sort.field]) params.push(['order', sort.order]);
+  if (filters.rarities.length) {
+    // In the bar's order whatever order they were clicked in, so one view has one URL.
+    params.push(['rarity', RARITY_TIERS.map(t => t.slug).filter(t => filters.rarities.includes(t)).join('.')]);
+  }
+  if (filters.type) params.push(['type', filters.type]);
+  if (filters.wear) {
+    // A wear condition is its float range; saying both would be saying it twice.
+    params.push(['wear', WEAR_ABBREVIATIONS[filters.wear].toLowerCase()]);
+  } else if (filters.floatMin !== null || filters.floatMax !== null) {
+    params.push(['float', `${formatFloatBound(filters.floatMin)}-${formatFloatBound(filters.floatMax)}`]);
+  }
+  if (filters.search) params.push(['name', filters.search]);
+  const flags = ATTRIBUTE_FLAGS.filter(flag => filters[flag]);
+  if (flags.length) params.push(['is', flags.join('.')]);
+  if (!filters.hideCommemorative) params.push(['nofloat', '1']);
+  if (showPrices) params.push(['prices', '1']);
+  return params;
+}
+
+function viewStateQuery(sort, filters, showPrices) {
+  return viewStateParams(sort, filters, showPrices)
+    .map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join('');
+}
+
+// The reverse: a query string to the sort and filters it describes. A URL is something anyone can
+// type, so every value is checked against what the controls could have produced and anything else
+// is dropped, leaving that part of the view at its default.
+function parseViewState(search) {
+  const params = new URLSearchParams(search);
+  const sort = defaultSort();
+  const filters = defaultFilters();
+
+  const field = params.get('sort');
+  if (field && Object.hasOwn(SORT_DEFAULT_ORDER, field)) {
+    sort.field = field;
+    sort.order = SORT_DEFAULT_ORDER[field];
+  }
+  const order = params.get('order');
+  if (order === 'asc' || order === 'desc') sort.order = order;
+
+  const tiers = (params.get('rarity') || '').split('.');
+  filters.rarities = RARITY_TIERS.map(t => t.slug).filter(t => tiers.includes(t));
+
+  // Checked against the types this inventory actually has once it loads (populateTypeFilter).
+  filters.type = (params.get('type') || '').slice(0, 40);
+
+  const wear = WEAR_BY_SLUG[params.get('wear')];
+  const range = /^(\d*\.?\d*)-(\d*\.?\d*)$/.exec(params.get('float') || '');
+  if (wear) {
+    filters.wear = wear;
+    filters.floatMin = WEAR_RANGES[wear].min;
+    filters.floatMax = WEAR_RANGES[wear].max;
+  } else if (range) {
+    // An empty side is an open end. A side that is not a float at all (9, say) voids the range:
+    // clamping it would turn a typo into a filter that hides everything.
+    const bound = text => (text === '' ? null : parseFloat(text));
+    const valid = value => value === null || (value >= 0 && value <= 1);
+    const min = bound(range[1]);
+    const max = bound(range[2]);
+    if (valid(min) && valid(max) && (min !== null || max !== null) &&
+        (min === null || max === null || min <= max)) {
+      filters.floatMin = min;
+      filters.floatMax = max;
+      filters.wear = wearMatchingRange(min, max);
+    }
+  }
+
+  filters.search = normalizeSearchText((params.get('name') || '').slice(0, 100));
+
+  const flags = (params.get('is') || '').split('.');
+  for (const flag of ATTRIBUTE_FLAGS) filters[flag] = flags.includes(flag);
+  // No item is both, so the pair is an empty view; the chips never allow it either.
+  if (filters.stattrak && filters.souvenir) filters.souvenir = false;
+
+  filters.hideCommemorative = params.get('nofloat') !== '1';
+
+  return { sort, filters, showPrices: params.get('prices') === '1' };
+}
+
+// The address of the current view of the inventory `q` names.
+function inventoryUrl(q) {
+  return location.pathname + "?q=" + encodeURIComponent(q) +
+    viewStateQuery(currentSort, currentFilters, showPricesEnabled);
+}
+
+let viewStateTimer = null;
+
+// Put the current view in the URL shortly after it settles. Not on the spot: the name filter and
+// the float boxes change per keystroke, and Safari refuses more than 100 history writes in 30
+// seconds.
+function scheduleViewStateWrite() {
+  clearTimeout(viewStateTimer);
+  viewStateTimer = setTimeout(writeViewState, 150);
+}
+
+function writeViewState() {
+  viewStateTimer = null;
+  // The page may have moved on to an item, or back to the landing, while an analysis that is
+  // still finishing re-rendered: that URL is not this inventory's to write to.
+  if (!document.body.classList.contains('mode-inventory')) return;
+  const q = new URLSearchParams(location.search).get('q');
+  if (!q) return;
+  const url = inventoryUrl(q);
+  if (url === location.pathname + location.search) return;
+  try {
+    history.replaceState(history.state, "", url);
+  } catch {
+    // Rate-limited (see above). The view is unaffected and the next change writes the URL.
+  }
+}
+
+// Take the view from the URL: a link someone was sent, a reload, or Back/Forward. A search typed
+// into the box has just been pushed as a bare ?q=, so it starts from the defaults.
+function restoreViewState() {
+  const state = parseViewState(location.search);
+  currentSort = state.sort;
+  currentFilters = state.filters;
+  // Prices are a way of looking rather than a filter, and stay on from one search to the next: a
+  // link can turn them on, and nothing in a link turns them off.
+  if (state.showPrices || currentSort.field === 'price' || currentSort.field === 'applied') setShowPrices(true);
+  syncControlsFromState();
+}
+
 function applySortAndFilter(animate = true) {
+  scheduleViewStateWrite();
+
   // Filter per item, then stack: a filter decides which copies exist at all, and so how many a
   // stack stands for.
   filteredItems = stackItems(filterItems(inventoryItems));
@@ -677,10 +916,15 @@ function applySortAndFilter(animate = true) {
   if (animate && document.startViewTransition &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     nameCardsForTransition();
-    document.startViewTransition(() => {
+    const transition = document.startViewTransition(() => {
       displayItems(filteredItems);
       nameCardsForTransition();
     });
+    // A second change arriving mid-animation skips this transition (its render still runs), and
+    // the browser reports the skip by rejecting `ready`. The newer view winning is what should
+    // happen, so there is nothing to report - unhandled, it logged an error on every quick pair
+    // of clicks.
+    if (transition && transition.ready) transition.ready.catch(() => {});
   } else {
     displayItems(filteredItems);
   }
@@ -732,7 +976,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
   // refers to *this* invocation, never whatever later search may have replaced the module-level
   // analysisController. A fresh controller starts un-aborted, so it resets the cancellation state.
   // Declared outside the try so it stays in scope for the catch/finally ownership checks.
-  const controller = analysisController = new AbortController();
+  const controller = analysisController = latestRun = new AbortController();
 
   try {
     document.body.classList.remove('pre-search'); // glide the search up out of its centered landing
@@ -758,15 +1002,21 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         if (!profile || !profile.success) return;
         // A newer search may have taken over between this fetch resolving and this handler
         // running; don't paint a stale profile over its header.
-        if (analysisController !== controller) return;
+        // Asked of latestRun, not analysisController: an inventory that arrives fully decoded is
+        // finished (and analysisController cleared) before a slower profile lands, and that
+        // profile is still this search's - dropping it left the header without a name.
+        if (latestRun !== controller) return;
         updateProfileSummary(profile);
         // The profile endpoint is authoritative for the share hash: it returns the vanity name
         // when the user has one, otherwise the SteamId64. This is the only place the hash is set.
         if (profile.hash) {
           // Canonicalise the URL to the friendly vanity via replaceState — no extra history entry.
+          // Only while the URL still names this search: the page may have gone on to an item
+          // since, and that URL is not this profile's to rewrite.
           const current = new URLSearchParams(location.search).get("q");
-          if (current !== profile.hash) {
-            history.replaceState({ q: profile.hash }, "", location.pathname + "?q=" + encodeURIComponent(profile.hash));
+          if (current === userInput && current !== profile.hash) {
+            // inventoryUrl carries the view along: a shared link with filters keeps them.
+            history.replaceState({ q: profile.hash }, "", inventoryUrl(profile.hash));
           }
         }
         // Record this profile in the shared "Recent lookups" list (post.js owns it).
@@ -1029,21 +1279,24 @@ function updateSliderVisual() {
   elements.floatSliderDimRight.style.width = `${(1 - maxVal) * 100}%`;
 }
 
-// Reset every filter control to its default state, matching defaultFilters(). Used by
-// the Clear filters button and when a new analysis starts (resetInterface), so the
-// controls never show stale selections that no longer apply.
-function resetFilterControls() {
-  elements.searchInput.value = '';
-  elements.filterType.value = '';
-  elements.filterRarity.value = '';
-  elements.filterWear.value = '';
-  elements.filterFloatMin.value = '';
-  elements.filterFloatMax.value = '';
-  elements.floatSliderMin.value = 0;
-  elements.floatSliderMax.value = 1;
-  elements.showNoFloat.checked = false;
-  elements.attrChips.forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+// Make every sort and filter control show the current state. The one place this is done, for
+// every way the state changes without the control being touched: a new search, Clear filters, and
+// a view restored from the URL.
+function syncControlsFromState() {
+  elements.sortSelect.value = currentSort.field;
+  setOrderButton(currentSort.order);
+  elements.searchInput.value = currentFilters.search;
+  elements.filterType.value = currentFilters.type;
+  elements.filterWear.value = currentFilters.wear;
+  elements.filterFloatMin.value = currentFilters.floatMin === null ? '' : currentFilters.floatMin.toFixed(3);
+  elements.filterFloatMax.value = currentFilters.floatMax === null ? '' : currentFilters.floatMax.toFixed(3);
+  elements.floatSliderMin.value = currentFilters.floatMin ?? 0;
+  elements.floatSliderMax.value = currentFilters.floatMax ?? 1;
+  elements.showNoFloat.checked = !currentFilters.hideCommemorative;
+  elements.attrChips.forEach(chip =>
+    chip.setAttribute('aria-pressed', String(Boolean(currentFilters[chip.dataset.attr]))));
   updateSliderVisual();
+  syncRarityPressed();
 }
 
 function cancelAnalysis() {
@@ -1071,13 +1324,12 @@ function resetInterface() {
   filteredItems = [];
   itemsNeedingAnalysis = [];
   analyzedCount = 0;
-  currentSort = { field: 'rarity', order: 'desc' };
+  currentSort = defaultSort();
   currentFilters = defaultFilters();
+  clearTimeout(viewStateTimer);
 
   // Sync the controls so they don't show selections that no longer apply
-  elements.sortSelect.value = currentSort.field;
-  setOrderButton(currentSort.order);
-  resetFilterControls();
+  syncControlsFromState();
 
   // Cancel any ongoing analysis
   if (analysisController) {
@@ -1128,6 +1380,7 @@ function runInventorySearch(userInput) {
   // profile endpoint response (authoritative), not on input.
   const extractedSteamId = extractSteamIdFromInput(userInput);
   resetInterface();
+  restoreViewState();
   analyzeInventory(userInput, extractedSteamId);
 }
 
@@ -1169,7 +1422,6 @@ function initInventory() {
     filterType: document.getElementById("filter-type"),
     filterTypeGroup: document.getElementById("filter-type-group"),
     attrChips: Array.from(document.querySelectorAll(".attr-chip")),
-    filterRarity: document.getElementById("filter-rarity"),
     filterWear: document.getElementById("filter-wear"),
     filterFloatMin: document.getElementById("filter-float-min"),
     filterFloatMax: document.getElementById("filter-float-max"),
@@ -1194,22 +1446,11 @@ function initInventory() {
   // Sorting and filtering controls
   elements.sortSelect.addEventListener("change", function() {
     currentSort.field = this.value;
-    
-    // Set default order based on field type
-    switch (this.value) {
-      case 'float':
-      case 'date':
-      case 'name':
-        currentSort.order = 'asc';
-        break;
-      case 'rarity':
-      case 'price':
-        currentSort.order = 'desc';
-        break;
-    }
+    // Each field starts in the direction that puts what people sort it for first.
+    currentSort.order = SORT_DEFAULT_ORDER[this.value] || 'asc';
 
-    // Sorting by price is pointless if the prices are hidden, so turn them on.
-    if (this.value === 'price') setShowPrices(true);
+    // Sorting by a price is pointless if the prices are hidden, so turn them on.
+    if (this.value === 'price' || this.value === 'applied') setShowPrices(true);
 
     // Reflect the field's default direction on the order toggle.
     setOrderButton(currentSort.order);
@@ -1224,25 +1465,21 @@ function initInventory() {
     applySortAndFilter();
   });
 
-  // Auto-apply filters when rarity changes
-  elements.filterRarity.addEventListener("change", function() {
-    currentFilters.rarity = this.value;
-    applySortAndFilter();
-  });
-
-  // Float bounds per wear condition, derived from WEAR_TIERS: each tier runs from the previous
-  // tier's upper bound to its own.
-  const wearRanges = Object.fromEntries(WEAR_TIERS.map((t, i) => [
-    t.name, { min: i === 0 ? 0 : WEAR_TIERS[i - 1].max, max: t.max }
-  ]));
+  // The rarity bar is the rarity filter: a segment or a legend entry toggles its colour tier.
+  for (const container of [elements.rarityBar, elements.rarityLegend]) {
+    container.addEventListener("click", function(event) {
+      const target = event.target.closest('[data-tier]');
+      if (target) toggleRarityTier(target.dataset.tier);
+    });
+  }
 
   // Auto-apply filters when wear changes and update float controls
   elements.filterWear.addEventListener("change", function() {
     currentFilters.wear = this.value;
 
     // Update float range based on wear selection
-    if (this.value && wearRanges[this.value]) {
-      const range = wearRanges[this.value];
+    if (this.value && WEAR_RANGES[this.value]) {
+      const range = WEAR_RANGES[this.value];
       elements.filterFloatMin.value = range.min.toFixed(3);
       elements.filterFloatMax.value = range.max.toFixed(3);
       elements.floatSliderMin.value = range.min;
@@ -1264,33 +1501,10 @@ function initInventory() {
     applySortAndFilter();
   });
 
-  // Check if current float range matches a wear level and update dropdown
+  // A float range that is exactly one wear condition selects it in the dropdown; any other clears it.
   function syncWearFromFloat() {
-    const minVal = currentFilters.floatMin;
-    const maxVal = currentFilters.floatMax;
-
-    // If both are null, clear wear filter
-    if (minVal === null && maxVal === null) {
-      elements.filterWear.value = '';
-      currentFilters.wear = '';
-      return;
-    }
-
-    // Check if current range matches a wear level (with small tolerance for floating point)
-    const tolerance = 0.001;
-    for (const [wearName, range] of Object.entries(wearRanges)) {
-      if (minVal !== null && maxVal !== null &&
-          Math.abs(minVal - range.min) < tolerance &&
-          Math.abs(maxVal - range.max) < tolerance) {
-        elements.filterWear.value = wearName;
-        currentFilters.wear = wearName;
-        return;
-      }
-    }
-
-    // No exact match - clear wear filter
-    elements.filterWear.value = '';
-    currentFilters.wear = '';
+    currentFilters.wear = wearMatchingRange(currentFilters.floatMin, currentFilters.floatMax);
+    elements.filterWear.value = currentFilters.wear;
   }
 
   // Update input boxes and visual immediately on slider drag
@@ -1368,6 +1582,7 @@ function initInventory() {
   // the show-price attribute on every card and lets the shadow-DOM CSS do the rest.
   elements.showPrices.addEventListener("change", function() {
     setShowPrices(this.checked);
+    scheduleViewStateWrite();
   });
 
   // Initialize slider visual
@@ -1407,7 +1622,7 @@ function initInventory() {
   // Clear all filters (keeps the current sort) and reset the filter controls
   elements.clearFilters.addEventListener("click", function() {
     currentFilters = defaultFilters();
-    resetFilterControls();
+    syncControlsFromState();
     applySortAndFilter();
   });
 
@@ -1426,7 +1641,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     uint32ToFloat32, normalizeSearchText, nameSortKey, getItemFloat, matchesSearch,
     getWearFromFloat, getRarityFromNumber, isStarItem, isKnifeOrGlove,
-    sortItems, getRarityValue, filterItems, hasNoFloat, stackKey, stackItems, validateSteamId, extractSteamIdFromInput,
+    sortItems, getRarityValue, rarityTierOf, viewStateParams, viewStateQuery, parseViewState, wearMatchingRange,
+    filterItems, hasNoFloat, stackKey, stackItems, validateSteamId, extractSteamIdFromInput,
     // Exposed for the re-search race test: it drives analyzeInventory/cancelAnalysis directly and
     // injects a lightweight `elements` so it can assert a superseded run never touches shared state.
     analyzeInventory, cancelAnalysis,

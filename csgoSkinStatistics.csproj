@@ -59,6 +59,13 @@
     <Content Remove="steam-tokens.json;steam-accounts.json" />
   </ItemGroup>
 
+  <!-- Fixture mode's canned data and the browser smoke test are development material. The same
+       default glob would publish the fixtures' JSON; nothing under either belongs on a server. -->
+  <ItemGroup>
+    <Content Remove="fixtures/**;e2e/**;playwright-report/**;test-results/**" />
+    <None Remove="fixtures/**;e2e/**;playwright-report/**;test-results/**" />
+  </ItemGroup>
+
   <!-- Marketplace WIP bundle (gitignored). Excluding it from the default item globs keeps it out of
        the build entirely, so it isn't collected as a static web asset and can't ship until ready. -->
   <PropertyGroup>

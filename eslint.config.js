@@ -37,6 +37,9 @@ module.exports = [
         buildWearPill: "readonly",
         rarityColorOf: "readonly",
         setSteamImage: "readonly",
+        decalsValueCents: "readonly",
+        buildDecalTotal: "readonly",
+        formatPriceCents: "readonly",
         enableTooltip: "readonly",
         enableLongPressCopy: "readonly"
       }

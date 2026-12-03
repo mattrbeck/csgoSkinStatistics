@@ -2,8 +2,13 @@
  * Tests for decals.js - the rendering helpers shared by the inventory and item pages.
  */
 
-const { rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage } =
-  require('../wwwroot/decals.js');
+const {
+  rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage,
+  decalsValueCents, buildDecalTotal
+} = require('../wwwroot/decals.js');
+
+// inventory.js's formatter, which decals.js reads as a global in the browser.
+global.formatPriceCents = cents => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 describe('rarityColorOf', () => {
   test('maps known rarities to their Steam colors', () => {
@@ -117,6 +122,43 @@ describe('buildStickerChips', () => {
   test('surfaces sticker scrape in the label', () => {
     const frag = buildStickerChips([{ name: 'Worn', image: 'w.png', wear: 0.5 }], []);
     expect(frag.querySelector('.sticker-chip').getAttribute('aria-label')).toBe('Worn · 50% worn');
+  });
+});
+
+describe('applied decal value', () => {
+  test('a priced decal says what it costs in its label, after the scrape level', () => {
+    const frag = buildStickerChips(
+      [{ name: 'Titan', image: 't.png', wear: 0.4, price: 85000 }, { name: 'Unpriced', image: 'u.png' }],
+      [{ name: "Lil' Ava", image: 'a.png', price: 1400 }]);
+    const labels = [...frag.querySelectorAll('.sticker-chip')].map(chip => chip.dataset.label);
+
+    expect(labels).toEqual(['Titan · 40% worn · $850.00', 'Unpriced', "Lil' Ava · $14.00"]);
+  });
+
+  test('the total is every priced sticker and charm, or null when none is priced', () => {
+    expect(decalsValueCents([{ price: 120 }, { price: 950 }, {}], [{ price: 1400 }])).toBe(2470);
+    expect(decalsValueCents([{ name: 'x' }], [])).toBeNull();
+    expect(decalsValueCents(undefined, undefined)).toBeNull();
+    // A sticker known to be worth nothing is still a price, and not the same as not knowing.
+    expect(decalsValueCents([{ price: 0 }], [])).toBe(0);
+  });
+
+  test('a total under a dollar is not worth a line', () => {
+    expect(buildDecalTotal([{ price: 99 }], [])).toBeNull();
+    expect(buildDecalTotal([{ name: 'x' }], [])).toBeNull();
+  });
+
+  test('a total is shown to the cent below $100 and in whole dollars above', () => {
+    const small = buildDecalTotal([{ price: 120 }], [{ price: 1400 }]);
+    expect(small.className).toBe('decal-total');
+    expect(small.textContent).toBe('+$15.20');
+
+    const large = buildDecalTotal([{ price: 85000 }, { price: 12000 }, { price: 950 }, { price: 120 }], []);
+    expect(large.textContent).toBe('+$981');
+    // The exact figure stays reachable.
+    expect(large.title).toContain('$980.70');
+
+    expect(buildDecalTotal([{ price: 123456 }], []).textContent).toBe('+$1,235');
   });
 });
 

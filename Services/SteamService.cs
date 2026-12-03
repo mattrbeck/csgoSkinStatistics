@@ -53,6 +53,14 @@ namespace CSGOSkinAPI.Services
         {
         }
 
+        // What Program.cs builds. A deployment has to have accounts, and says so by throwing at
+        // startup; a developer's machine does not, and `Steam:RequireAccounts=false` lets the app
+        // run without them - everything works except the Game Coordinator leg of /api, which a
+        // modern self-contained inspect link never needs. With `useAccounts` false no account is
+        // loaded even if one is configured (fixture mode: nothing may dial Steam).
+        public static SteamService Create(ILoggerFactory loggerFactory, bool requireAccounts, bool useAccounts = true) =>
+            new(loadAccounts: useAccounts, loggerFactory, requireAccounts);
+
         // Test seam. The public constructor deliberately throws when no account is configured, so an
         // integration-test host cannot build one - and supplying real credentials instead would make
         // the startup ConnectAsync in Program.cs dial Steam for real. Skipping the load leaves an
@@ -60,7 +68,7 @@ namespace CSGOSkinAPI.Services
         // has nothing to connect and GetItemInfoAsync still throws "No Steam accounts configured".
         // Nothing else about the service changes. The logger defaults to the null sink so a test
         // that isn't looking at the log doesn't have to supply one.
-        internal SteamService(bool loadAccounts, ILoggerFactory? loggerFactory = null)
+        internal SteamService(bool loadAccounts, ILoggerFactory? loggerFactory = null, bool requireAccounts = true)
         {
             loggerFactory ??= NullLoggerFactory.Instance;
             _logger = loggerFactory.CreateLogger<SteamService>();
@@ -69,11 +77,11 @@ namespace CSGOSkinAPI.Services
 
             if (loadAccounts)
             {
-                LoadAndInitializeAccounts();
+                LoadAndInitializeAccounts(requireAccounts);
             }
         }
 
-        private void LoadAndInitializeAccounts()
+        private void LoadAndInitializeAccounts(bool required)
         {
             List<SteamAccount> accounts = [];
 
@@ -105,6 +113,11 @@ namespace CSGOSkinAPI.Services
                     accounts.Add(new SteamAccount { Username = steamUsername, Password = steamPassword });
                     _logger.LogInformation("Using Steam account from environment variables");
                 }
+            }
+
+            if (accounts.Count == 0 && !required)
+            {
+                return;
             }
 
             if (accounts.Count == 0)
@@ -151,7 +164,7 @@ namespace CSGOSkinAPI.Services
         {
             if (_accountManagers.Count == 0)
             {
-                throw new InvalidOperationException("No Steam accounts configured");
+                throw new GameCoordinatorUnavailableException();
             }
 
             if (!_isRunning)
@@ -895,6 +908,11 @@ namespace CSGOSkinAPI.Services
             }
         }
     }
+
+    // There is no account to ask: the server is running without Steam credentials. Still an
+    // InvalidOperationException, which is what this case has always thrown.
+    public sealed class GameCoordinatorUnavailableException()
+        : InvalidOperationException("No Steam accounts configured");
 
     // Every account that could have taken a lookup already has a full line of them waiting.
     public sealed class GameCoordinatorBusyException() : Exception("The Game Coordinator queue is full");

@@ -6,6 +6,14 @@ A very simple site designed to hit CS2's game coordinator and return information
 
 After cloning this repository, set the `STEAM_USERNAME` and `STEAM_PASSWORD` environment variables or create a `steam-accounts.json` file following the example in `steam-accounts.json.example` if you need multiple accounts. Run with dotnet. The page will be on localhost:5000.
 
+To work on the page without a Steam account, run it in fixture mode:
+
+```bash
+npm run dev:fixtures
+```
+
+That serves http://127.0.0.1:5199 with every Steam and Skinport answer read from `fixtures/` (open `/?q=fixture` for the canned inventory), logs in to nothing, and keeps its database in a scratch file. Inspect links that need the Game Coordinator answer 503 there. `scripts/make_fixtures.py` regenerates the fixtures.
+
 ### Operations
 
 `GET /health` answers 200 while Steam is accepting inventory fetches and at least one bot account is logged in, and 503 with the reason otherwise. Point an external monitor at it.

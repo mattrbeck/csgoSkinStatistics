@@ -116,26 +116,66 @@
   background-color: var(--gray);
 }
 
+/* The bar is the rarity filter: each segment toggles its colour tier, and once any tier is chosen
+   the others dim. Segments are pointer targets only; the legend entries below are the same
+   toggles for the keyboard and for fingers. */
 .rarity-segment {
+  appearance: none;
   height: 100%;
   min-width: 2px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.rarity-segment:hover {
+  filter: brightness(1.2);
+}
+
+.rarity-bar.filtering .rarity-segment:not(.selected) {
+  opacity: 0.22;
 }
 
 .rarity-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
-  margin-top: 8px;
+  gap: 0 2px;
+  margin-top: 4px;
   font-size: 13px;
   color: var(--text);
 }
 
 .rarity-legend-item {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   opacity: 0.9;
+  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.rarity-legend-item:hover {
+  border-color: var(--light);
+}
+
+.rarity-legend-item[aria-pressed="true"] {
+  background-color: var(--light);
+  border-color: var(--light);
+  opacity: 1;
+}
+
+.rarity-legend.filtering .rarity-legend-item[aria-pressed="false"] {
+  opacity: 0.45;
 }
 
 .rarity-legend-item strong {
@@ -732,8 +772,7 @@ inventory-item {
 
   .rarity-legend {
     font-size: 11px;
-    gap: 4px 12px;
-    margin-top: 10px;
+    margin-top: 6px;
   }
 
   .highlight-chip {

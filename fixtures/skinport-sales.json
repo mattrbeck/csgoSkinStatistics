@@ -1,0 +1,926 @@
+[
+ {
+  "market_hash_name": "AK-47 | Case Hardened (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 210.0,
+   "max": 210.0,
+   "avg": 210.0,
+   "median": 210.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 210.0,
+   "max": 210.0,
+   "avg": 210.0,
+   "median": 210.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 210.0,
+   "max": 210.0,
+   "avg": 210.0,
+   "median": 210.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 210.0,
+   "max": 210.0,
+   "avg": 210.0,
+   "median": 210.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "AK-47 | Redline (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 31.0,
+   "max": 31.0,
+   "avg": 31.0,
+   "median": 31.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 31.0,
+   "max": 31.0,
+   "avg": 31.0,
+   "median": 31.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 31.0,
+   "max": 31.0,
+   "avg": 31.0,
+   "median": 31.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 31.0,
+   "max": 31.0,
+   "avg": 31.0,
+   "median": 31.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "AK-47 | Safari Mesh (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.48,
+   "max": 0.48,
+   "avg": 0.48,
+   "median": 0.48,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.48,
+   "max": 0.48,
+   "avg": 0.48,
+   "median": 0.48,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.48,
+   "max": 0.48,
+   "avg": 0.48,
+   "median": 0.48,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.48,
+   "max": 0.48,
+   "avg": 0.48,
+   "median": 0.48,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "AK-47 | Vulcan (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 420.0,
+   "max": 420.0,
+   "avg": 420.0,
+   "median": 420.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 420.0,
+   "max": 420.0,
+   "avg": 420.0,
+   "median": 420.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 420.0,
+   "max": 420.0,
+   "avg": 420.0,
+   "median": 420.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 420.0,
+   "max": 420.0,
+   "avg": 420.0,
+   "median": 420.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "AWP | Asiimov (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 110.0,
+   "max": 110.0,
+   "avg": 110.0,
+   "median": 110.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 110.0,
+   "max": 110.0,
+   "avg": 110.0,
+   "median": 110.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 110.0,
+   "max": 110.0,
+   "avg": 110.0,
+   "median": 110.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 110.0,
+   "max": 110.0,
+   "avg": 110.0,
+   "median": 110.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Charm | Lil' Ava",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 14.0,
+   "max": 14.0,
+   "avg": 14.0,
+   "median": 14.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 14.0,
+   "max": 14.0,
+   "avg": 14.0,
+   "median": 14.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 14.0,
+   "max": 14.0,
+   "avg": 14.0,
+   "median": 14.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 14.0,
+   "max": 14.0,
+   "avg": 14.0,
+   "median": 14.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Chroma 3 Case Key",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 2.6,
+   "max": 2.6,
+   "avg": 2.6,
+   "median": 2.6,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 2.6,
+   "max": 2.6,
+   "avg": 2.6,
+   "median": 2.6,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 2.6,
+   "max": 2.6,
+   "avg": 2.6,
+   "median": 2.6,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 2.6,
+   "max": 2.6,
+   "avg": 2.6,
+   "median": 2.6,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Desert Eagle | Blaze (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 640.0,
+   "max": 640.0,
+   "avg": 640.0,
+   "median": 640.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 640.0,
+   "max": 640.0,
+   "avg": 640.0,
+   "median": 640.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 640.0,
+   "max": 640.0,
+   "avg": 640.0,
+   "median": 640.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 640.0,
+   "max": 640.0,
+   "avg": 640.0,
+   "median": 640.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Glock-18 | Candy Apple (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 1.9,
+   "max": 1.9,
+   "avg": 1.9,
+   "median": 1.9,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 1.9,
+   "max": 1.9,
+   "avg": 1.9,
+   "median": 1.9,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 1.9,
+   "max": 1.9,
+   "avg": 1.9,
+   "median": 1.9,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 1.9,
+   "max": 1.9,
+   "avg": 1.9,
+   "median": 1.9,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Glock-18 | Fade (Factory New)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 1650.0,
+   "max": 1650.0,
+   "avg": 1650.0,
+   "median": 1650.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 1650.0,
+   "max": 1650.0,
+   "avg": 1650.0,
+   "median": 1650.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 1650.0,
+   "max": 1650.0,
+   "avg": 1650.0,
+   "median": 1650.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 1650.0,
+   "max": 1650.0,
+   "avg": 1650.0,
+   "median": 1650.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Kilowatt Case",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.85,
+   "max": 0.85,
+   "avg": 0.85,
+   "median": 0.85,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.85,
+   "max": 0.85,
+   "avg": 0.85,
+   "median": 0.85,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.85,
+   "max": 0.85,
+   "avg": 0.85,
+   "median": 0.85,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.85,
+   "max": 0.85,
+   "avg": 0.85,
+   "median": 0.85,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "M4A1-S | Hyper Beast (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 38.0,
+   "max": 38.0,
+   "avg": 38.0,
+   "median": 38.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 38.0,
+   "max": 38.0,
+   "avg": 38.0,
+   "median": 38.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 38.0,
+   "max": 38.0,
+   "avg": 38.0,
+   "median": 38.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 38.0,
+   "max": 38.0,
+   "avg": 38.0,
+   "median": 38.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "M4A4 | Howl (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 5200.0,
+   "max": 5200.0,
+   "avg": 5200.0,
+   "median": 5200.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 5200.0,
+   "max": 5200.0,
+   "avg": 5200.0,
+   "median": 5200.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 5200.0,
+   "max": 5200.0,
+   "avg": 5200.0,
+   "median": 5200.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 5200.0,
+   "max": 5200.0,
+   "avg": 5200.0,
+   "median": 5200.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "MAC-10 | Urban DDPAT (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.12,
+   "max": 0.12,
+   "avg": 0.12,
+   "median": 0.12,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.12,
+   "max": 0.12,
+   "avg": 0.12,
+   "median": 0.12,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.12,
+   "max": 0.12,
+   "avg": 0.12,
+   "median": 0.12,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.12,
+   "max": 0.12,
+   "avg": 0.12,
+   "median": 0.12,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "MP7 | Forest DDPAT (Well-Worn)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.35,
+   "max": 0.35,
+   "avg": 0.35,
+   "median": 0.35,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.35,
+   "max": 0.35,
+   "avg": 0.35,
+   "median": 0.35,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.35,
+   "max": 0.35,
+   "avg": 0.35,
+   "median": 0.35,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.35,
+   "max": 0.35,
+   "avg": 0.35,
+   "median": 0.35,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Nova | Sand Dune (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.05,
+   "max": 0.05,
+   "avg": 0.05,
+   "median": 0.05,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.05,
+   "max": 0.05,
+   "avg": 0.05,
+   "median": 0.05,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.05,
+   "max": 0.05,
+   "avg": 0.05,
+   "median": 0.05,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.05,
+   "max": 0.05,
+   "avg": 0.05,
+   "median": 0.05,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "P250 | Boreal Forest (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.22,
+   "max": 0.22,
+   "avg": 0.22,
+   "median": 0.22,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.22,
+   "max": 0.22,
+   "avg": 0.22,
+   "median": 0.22,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.22,
+   "max": 0.22,
+   "avg": 0.22,
+   "median": 0.22,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.22,
+   "max": 0.22,
+   "avg": 0.22,
+   "median": 0.22,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "P250 | Sand Dune (Battle-Scarred)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.06,
+   "max": 0.06,
+   "avg": 0.06,
+   "median": 0.06,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.06,
+   "max": 0.06,
+   "avg": 0.06,
+   "median": 0.06,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.06,
+   "max": 0.06,
+   "avg": 0.06,
+   "median": 0.06,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.06,
+   "max": 0.06,
+   "avg": 0.06,
+   "median": 0.06,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sealed Graffiti | GGWP (Battle Green)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 0.04,
+   "max": 0.04,
+   "avg": 0.04,
+   "median": 0.04,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 0.04,
+   "max": 0.04,
+   "avg": 0.04,
+   "median": 0.04,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 0.04,
+   "max": 0.04,
+   "avg": 0.04,
+   "median": 0.04,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 0.04,
+   "max": 0.04,
+   "avg": 0.04,
+   "median": 0.04,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Souvenir AWP | Dragon Lore (Field-Tested)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 7400.0,
+   "max": 7400.0,
+   "avg": 7400.0,
+   "median": 7400.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 7400.0,
+   "max": 7400.0,
+   "avg": 7400.0,
+   "median": 7400.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 7400.0,
+   "max": 7400.0,
+   "avg": 7400.0,
+   "median": 7400.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 7400.0,
+   "max": 7400.0,
+   "avg": 7400.0,
+   "median": 7400.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "StatTrak™ AK-47 | Fire Serpent (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 1900.0,
+   "max": 1900.0,
+   "avg": 1900.0,
+   "median": 1900.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 1900.0,
+   "max": 1900.0,
+   "avg": 1900.0,
+   "median": 1900.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 1900.0,
+   "max": 1900.0,
+   "avg": 1900.0,
+   "median": 1900.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 1900.0,
+   "max": 1900.0,
+   "avg": 1900.0,
+   "median": 1900.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sticker | Fnatic | Katowice 2014",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 850.0,
+   "max": 850.0,
+   "avg": 850.0,
+   "median": 850.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 850.0,
+   "max": 850.0,
+   "avg": 850.0,
+   "median": 850.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 850.0,
+   "max": 850.0,
+   "avg": 850.0,
+   "median": 850.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 850.0,
+   "max": 850.0,
+   "avg": 850.0,
+   "median": 850.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sticker | Gold ESL Skull (Foil) | Katowice 2014",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 120.0,
+   "max": 120.0,
+   "avg": 120.0,
+   "median": 120.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 120.0,
+   "max": 120.0,
+   "avg": 120.0,
+   "median": 120.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 120.0,
+   "max": 120.0,
+   "avg": 120.0,
+   "median": 120.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 120.0,
+   "max": 120.0,
+   "avg": 120.0,
+   "median": 120.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sticker | Shooter",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 1.2,
+   "max": 1.2,
+   "avg": 1.2,
+   "median": 1.2,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 1.2,
+   "max": 1.2,
+   "avg": 1.2,
+   "median": 1.2,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 1.2,
+   "max": 1.2,
+   "avg": 1.2,
+   "median": 1.2,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 1.2,
+   "max": 1.2,
+   "avg": 1.2,
+   "median": 1.2,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "Sticker | Shooter (Foil)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 9.5,
+   "max": 9.5,
+   "avg": 9.5,
+   "median": 9.5,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 9.5,
+   "max": 9.5,
+   "avg": 9.5,
+   "median": 9.5,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 9.5,
+   "max": 9.5,
+   "avg": 9.5,
+   "median": 9.5,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 9.5,
+   "max": 9.5,
+   "avg": 9.5,
+   "median": 9.5,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "USP-S | Kill Confirmed (Minimal Wear)",
+  "version": null,
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 95.0,
+   "max": 95.0,
+   "avg": 95.0,
+   "median": 95.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 95.0,
+   "max": 95.0,
+   "avg": 95.0,
+   "median": 95.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 95.0,
+   "max": 95.0,
+   "avg": 95.0,
+   "median": 95.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 95.0,
+   "max": 95.0,
+   "avg": 95.0,
+   "median": 95.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "★ Karambit | Doppler (Factory New)",
+  "version": "Phase 1",
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 1500.0,
+   "max": 1500.0,
+   "avg": 1500.0,
+   "median": 1500.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 1500.0,
+   "max": 1500.0,
+   "avg": 1500.0,
+   "median": 1500.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 1500.0,
+   "max": 1500.0,
+   "avg": 1500.0,
+   "median": 1500.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 1500.0,
+   "max": 1500.0,
+   "avg": 1500.0,
+   "median": 1500.0,
+   "volume": 240
+  }
+ },
+ {
+  "market_hash_name": "★ Karambit | Doppler (Factory New)",
+  "version": "Ruby",
+  "currency": "USD",
+  "last_24_hours": {
+   "min": 9000.0,
+   "max": 9000.0,
+   "avg": 9000.0,
+   "median": 9000.0,
+   "volume": 3
+  },
+  "last_7_days": {
+   "min": 9000.0,
+   "max": 9000.0,
+   "avg": 9000.0,
+   "median": 9000.0,
+   "volume": 21
+  },
+  "last_30_days": {
+   "min": 9000.0,
+   "max": 9000.0,
+   "avg": 9000.0,
+   "median": 9000.0,
+   "volume": 80
+  },
+  "last_90_days": {
+   "min": 9000.0,
+   "max": 9000.0,
+   "avg": 9000.0,
+   "median": 9000.0,
+   "volume": 240
+  }
+ }
+]

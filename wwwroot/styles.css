@@ -750,6 +750,17 @@ body.mode-item #item-card-outer { display: flex; }
   margin: 4px 0 2px;
 }
 
+/* What the applied decals cost to buy, closing the row. */
+.decal-total {
+  align-self: center;
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
 .sticker-chip {
   position: relative;
   display: flex;

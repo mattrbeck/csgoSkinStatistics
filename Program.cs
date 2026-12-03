@@ -163,8 +163,45 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 builder.Services.AddSingleton<StaticAssetManifest>();
-builder.Services.AddSingleton<SteamService>();
-builder.Services.AddSingleton<DatabaseService>();
+// Fixture mode (`Fixtures:Directory`): every answer that would come from Steam or Skinport comes
+// from files in that directory instead, no Steam account is used, and the database is a scratch
+// file. For working on the page, and for the browser smoke test, with nothing real behind it - see
+// FixtureHttpHandler, and `npm run dev:fixtures`.
+var fixtureDirectory = builder.Configuration["Fixtures:Directory"];
+var fixtureMode = !string.IsNullOrWhiteSpace(fixtureDirectory);
+if (fixtureMode)
+{
+    fixtureDirectory = Path.GetFullPath(fixtureDirectory!);
+    if (!Directory.Exists(fixtureDirectory))
+    {
+        throw new InvalidOperationException($"Fixtures:Directory '{fixtureDirectory}' does not exist.");
+    }
+    // Re-registering a named client appends configuration and the last primary handler wins, so
+    // these replace the two SocketsHttpHandlers above: nothing in this process can reach either host.
+    foreach (var client in new[] { "steam", "skinport" })
+    {
+        builder.Services.AddHttpClient(client).ConfigurePrimaryHttpMessageHandler(sp =>
+            new FixtureHttpHandler(fixtureDirectory, sp.GetRequiredService<ILogger<FixtureHttpHandler>>()));
+    }
+}
+
+// A deployment must have Steam accounts and fails at startup without them. `Steam:RequireAccounts`
+// = false is for a development machine: the app then runs with whatever accounts it finds, or none.
+var requireSteamAccounts = !fixtureMode && builder.Configuration.GetValue("Steam:RequireAccounts", true);
+builder.Services.AddSingleton(sp => SteamService.Create(
+    sp.GetRequiredService<ILoggerFactory>(), requireSteamAccounts, useAccounts: !fixtureMode));
+// `Database:Path` moves the SQLite file; the default is searches.db in the working directory.
+// Fixture mode never touches that one: left unset, it gets a scratch file of its own, removed on
+// shutdown, so canned items cannot end up in a real item cache.
+var databasePath = builder.Configuration["Database:Path"];
+var scratchDatabase = fixtureMode && string.IsNullOrWhiteSpace(databasePath);
+if (scratchDatabase)
+{
+    databasePath = Path.Combine(Path.GetTempPath(), $"skinstats-fixtures-{Environment.ProcessId}.db");
+}
+builder.Services.AddSingleton(sp => new DatabaseService(
+    string.IsNullOrWhiteSpace(databasePath) ? null : databasePath,
+    sp.GetRequiredService<ILogger<DatabaseService>>()));
 builder.Services.AddSingleton<ConstDataService>();
 // The one gate on outbound inventory fetches (see SteamEgressGate), and the retention knobs for the
 // last-good snapshots the inventory endpoint serves while that gate is paused.
@@ -384,17 +421,33 @@ await dbService.InitializeDatabaseAsync();
 // is logged rather than left as an unobserved exception, and ConnectAsync resets its running flag
 // on failure so the on-demand reconnect in GetItemInfoAsync retries on the next lookup.
 var steamService = app.Services.GetRequiredService<SteamService>();
-_ = Task.Run(async () =>
+if (fixtureMode)
 {
-    try
+    startupLogger.LogWarning(
+        "FIXTURE MODE: every Steam and Skinport response comes from {FixtureDirectory}; nothing here is real",
+        fixtureDirectory);
+}
+if (steamService.AccountStatus.Total == 0)
+{
+    // Only reachable in fixture mode or with Steam:RequireAccounts=false; otherwise building the
+    // service has already thrown.
+    startupLogger.LogWarning(
+        "Running without Steam accounts: inspect links that need the Game Coordinator will answer 503");
+}
+else
+{
+    _ = Task.Run(async () =>
     {
-        await steamService.ConnectAsync();
-    }
-    catch (Exception ex)
-    {
-        startupLogger.LogError(ex, "Initial Steam connection failed");
-    }
-});
+        try
+        {
+            await steamService.ConnectAsync();
+        }
+        catch (Exception ex)
+        {
+            startupLogger.LogError(ex, "Initial Steam connection failed");
+        }
+    });
+}
 
 // Construct ConstDataService now rather than inside whichever request first needs it. Its
 // constructor reads and deserializes the whole catalog set - const.json, stickers.json,
@@ -418,5 +471,16 @@ lifetime.ApplicationStopping.Register(() =>
     startupLogger.LogInformation("Application stopping, disconnecting from Steam...");
     steamService.Disconnect();
 });
+if (scratchDatabase)
+{
+    lifetime.ApplicationStopped.Register(() =>
+    {
+        SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            try { File.Delete(databasePath + suffix); } catch (IOException) { /* best effort */ }
+        }
+    });
+}
 
 app.Run();

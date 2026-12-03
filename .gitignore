@@ -17,6 +17,10 @@ TestResults/
 *.coverage
 junit.xml
 
+# Playwright
+playwright-report/
+test-results/
+
 # Jest
 __snapshots__/
 .jest/

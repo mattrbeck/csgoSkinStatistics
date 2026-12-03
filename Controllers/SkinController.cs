@@ -42,6 +42,8 @@ namespace CSGOSkinAPI.Controllers
 
         private const string RateLimitedMessage =
             "Steam is rate limiting inventory requests right now. Please try again in a minute.";
+        private const string NoGameCoordinatorMessage =
+            "This server is running without Steam accounts, so it can only look up self-contained inspect links.";
         private const string BusyMessage =
             "Steam lookups are busy right now. Please try again in a few seconds.";
 
@@ -129,6 +131,12 @@ namespace CSGOSkinAPI.Controllers
             catch (GameCoordinatorBusyException)
             {
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
+            }
+            catch (GameCoordinatorUnavailableException)
+            {
+                // Running without Steam accounts (a development machine, or fixture mode). The
+                // certificate and cache paths above answered everything they could.
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = NoGameCoordinatorMessage });
             }
             if (itemInfo == null)
             {

@@ -9,6 +9,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:e2e": "playwright test",
+    "dev:fixtures": "dotnet run --no-launch-profile -- --Fixtures:Directory=fixtures --SteamEgress:MinIntervalSeconds=0 --urls=http://127.0.0.1:5199",
     "lint:js": "eslint wwwroot/*.js",
     "lint:css": "stylelint wwwroot/*.css",
     "lint": "npm run lint:js && npm run lint:css"
@@ -18,6 +20,7 @@
   },
   "devDependencies": {
     "@babel/preset-env": "^7.28.3",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.4.8",
     "eslint": "^9.9.1",

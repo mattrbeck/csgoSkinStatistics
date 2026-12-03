@@ -69,6 +69,17 @@ npm test -- --coverage
 npm run test:watch
 ```
 
+### Browser Smoke Tests
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+Playwright starts the app in fixture mode (`npm run dev:fixtures`, or uses one already running on port 5199) and drives the inventory page in Chromium against the canned inventory in `fixtures/`: the rarity filter, the view in the URL, sticker value, a phone-sized viewport. Nothing leaves the machine; Steam's image CDN is answered by the test.
+
+`e2e/inventory.spec.js` also holds the page's budgets: compressed bytes of scripts and stylesheets, bytes of the inventory response, image requests on the first screen, and DOM elements per card. Each is set a little above what was measured, and the measured figure is beside it. Raise one on purpose or not at all.
+
 ## Test Categories
 
 ### Backend Tests (.NET/C#)

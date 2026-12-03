@@ -495,6 +495,21 @@ class InventoryItem extends HTMLElement {
         display: none;
       }
 
+      /* What the applied decals cost, closing the row. A price, so it shows only while prices do. */
+      .decal-total {
+        display: none;
+        align-self: center;
+        margin-left: auto;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text, #ecf0f1);
+        opacity: 0.6;
+        white-space: nowrap;
+      }
+      :host([show-price]) .decal-total {
+        display: inline;
+      }
+
       .sticker-chip {
         position: relative;
         width: 28px;
@@ -1016,6 +1031,9 @@ class InventoryItem extends HTMLElement {
       return;
     }
     container.replaceChildren(buildStickerChips(itemData.stickers, itemData.keychains));
+    // Shown with the prices (see .decal-total), like every other dollar figure on the card.
+    const total = buildDecalTotal(itemData.stickers, itemData.keychains);
+    if (total) container.appendChild(total);
     container.hidden = false;
   }
 }

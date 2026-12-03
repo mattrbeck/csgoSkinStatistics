@@ -1,0 +1,1356 @@
+{
+ "assets": [
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000001",
+   "classid": "310000001",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000002",
+   "classid": "310000002",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000003",
+   "classid": "310000003",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000004",
+   "classid": "310000004",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000005",
+   "classid": "310000005",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000006",
+   "classid": "310000006",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000007",
+   "classid": "310000007",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000008",
+   "classid": "310000008",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000009",
+   "classid": "310000009",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000010",
+   "classid": "310000010",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000011",
+   "classid": "310000011",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000012",
+   "classid": "310000012",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000013",
+   "classid": "310000013",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000014",
+   "classid": "310000014",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000015",
+   "classid": "310000015",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000016",
+   "classid": "310000016",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000017",
+   "classid": "310000017",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000018",
+   "classid": "310000018",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000019",
+   "classid": "310000019",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000020",
+   "classid": "310000020",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000021",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000022",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000023",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000024",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000025",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000026",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000027",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000028",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000029",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000030",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000031",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000032",
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000033",
+   "classid": "310000022",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000034",
+   "classid": "310000022",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000035",
+   "classid": "310000022",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000036",
+   "classid": "310000023",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000037",
+   "classid": "310000023",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000038",
+   "classid": "310000024",
+   "instanceid": "302028390",
+   "amount": "1"
+  },
+  {
+   "appid": 730,
+   "contextid": "2",
+   "assetid": "40000000039",
+   "classid": "310000024",
+   "instanceid": "302028390",
+   "amount": "1"
+  }
+ ],
+ "descriptions": [
+  {
+   "appid": 730,
+   "classid": "310000001",
+   "instanceid": "302028390",
+   "name": "M4A4 | Howl",
+   "market_name": "M4A4 | Howl (Field-Tested)",
+   "market_hash_name": "M4A4 | Howl (Field-Tested)",
+   "name_color": "E4AE39",
+   "type": "Contraband Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwiFO0P_6afVSKP-EAm6extF6ueZhW2exwkl2tmTXwt39eCiUPQR2DMN4TOVetUK8xoLgM-K341eM2otDnC6okGoXufBz_TAB",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwiFO0P_6afVSKP-EAm6extF6ueZhW2exwkl2tmTXwt39eCiUPQR2DMN4TOVetUK8xoLgM-K341eM2otDnC6okGoXufBz_TAB",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Contraband"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000002",
+   "instanceid": "302028390",
+   "name": "★ Karambit | Doppler",
+   "market_name": "★ Karambit | Doppler (Factory New)",
+   "market_hash_name": "★ Karambit | Doppler (Factory New)",
+   "name_color": "EB4B4B",
+   "type": "★ Covert Knife",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Knife"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "★"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Factory New"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000003",
+   "instanceid": "302028390",
+   "name": "★ Karambit | Doppler",
+   "market_name": "★ Karambit | Doppler (Factory New)",
+   "market_hash_name": "★ Karambit | Doppler (Factory New)",
+   "name_color": "EB4B4B",
+   "type": "★ Covert Knife",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iUzv5mvOR7cDm7lA4i4gKJk4jxNWXFb1cpDJR2FOFbsBTql9bjYbzq7gPZiN1MxH7_2ytNuCdpte1UB_Ui5OSJ2GbkVqni",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iUzv5mvOR7cDm7lA4i4gKJk4jxNWXFb1cpDJR2FOFbsBTql9bjYbzq7gPZiN1MxH7_2ytNuCdpte1UB_Ui5OSJ2GbkVqni",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Knife"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "★"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Factory New"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000004",
+   "instanceid": "302028390",
+   "name": "Souvenir AWP | Dragon Lore",
+   "market_name": "Souvenir AWP | Dragon Lore (Field-Tested)",
+   "market_hash_name": "Souvenir AWP | Dragon Lore (Field-Tested)",
+   "name_color": "EB4B4B",
+   "type": "Souvenir Covert Sniper Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk4veqYaF7IfysCnWRxuF4j-B-Xxa_nBovp3Pdwtj9cC_GaAd0DZdwQu9fuhS4kNy0NePntVTbjYpCyyT_3CgY5i9j_a9cBkcCWUKV",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk4veqYaF7IfysCnWRxuF4j-B-Xxa_nBovp3Pdwtj9cC_GaAd0DZdwQu9fuhS4kNy0NePntVTbjYpCyyT_3CgY5i9j_a9cBkcCWUKV",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Sniper Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Souvenir"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000005",
+   "instanceid": "302028390",
+   "name": "StatTrak™ AK-47 | Fire Serpent",
+   "market_name": "StatTrak™ AK-47 | Fire Serpent (Minimal Wear)",
+   "market_hash_name": "StatTrak™ AK-47 | Fire Serpent (Minimal Wear)",
+   "name_color": "EB4B4B",
+   "type": "StatTrak™ Covert Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0PSneqF-JeKDC2mE_u995LZWTTuygxIYvzSCkpu3cnvFPQB2DpUkROFY4Rntw93lP7i241DbiI1BxSuviHlKunk_6-sHU71lpPMTRLyP4Q",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0PSneqF-JeKDC2mE_u995LZWTTuygxIYvzSCkpu3cnvFPQB2DpUkROFY4Rntw93lP7i241DbiI1BxSuviHlKunk_6-sHU71lpPMTRLyP4Q",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "StatTrak™"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Minimal Wear"
+    }
+   ],
+   "descriptions": [
+    {
+     "name": "stattrak_score",
+     "value": "StatTrak™ Confirmed Kills: 1,234"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000006",
+   "instanceid": "302028390",
+   "name": "AWP | Asiimov",
+   "market_name": "AWP | Asiimov (Field-Tested)",
+   "market_hash_name": "AWP | Asiimov (Field-Tested)",
+   "name_color": "EB4B4B",
+   "type": "Covert Sniper Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6V-Kf2cGFidxOp_pewnF3nhxEt0sGnSzN76dH3GOg9xC8FyEORftRe-x9PuYurq71bW3d8UnjK-0H0YSTpMGQ",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6V-Kf2cGFidxOp_pewnF3nhxEt0sGnSzN76dH3GOg9xC8FyEORftRe-x9PuYurq71bW3d8UnjK-0H0YSTpMGQ",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Sniper Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000007",
+   "instanceid": "302028390",
+   "name": "AK-47 | Vulcan",
+   "market_name": "AK-47 | Vulcan (Minimal Wear)",
+   "market_hash_name": "AK-47 | Vulcan (Minimal Wear)",
+   "name_color": "EB4B4B",
+   "type": "Covert Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSMuWRDGKC_uJ_t-l9AXCxxEh14zjTztivci2ePQZ2W8NzTecD4BKwloLiYeqxtAOIj9gUyyngznQeF7I6QE8",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSMuWRDGKC_uJ_t-l9AXCxxEh14zjTztivci2ePQZ2W8NzTecD4BKwloLiYeqxtAOIj9gUyyngznQeF7I6QE8",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Minimal Wear"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000008",
+   "instanceid": "302028390",
+   "name": "M4A1-S | Hyper Beast",
+   "market_name": "M4A1-S | Hyper Beast (Field-Tested)",
+   "market_hash_name": "M4A1-S | Hyper Beast (Field-Tested)",
+   "name_color": "EB4B4B",
+   "type": "Covert Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwjFS4_ega6F_H_OGMWrEwL9JuPh5SjuMlxgmoCm6lob-KT-JbwF1WZEjR-YJskK9k9XiYePltAeNjYlAxSn5j34dvCZstb4LB6Ut-7qX0V8Xkv5_2A",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwjFS4_ega6F_H_OGMWrEwL9JuPh5SjuMlxgmoCm6lob-KT-JbwF1WZEjR-YJskK9k9XiYePltAeNjYlAxSn5j34dvCZstb4LB6Ut-7qX0V8Xkv5_2A",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000009",
+   "instanceid": "302028390",
+   "name": "USP-S | Kill Confirmed",
+   "market_name": "USP-S | Kill Confirmed (Minimal Wear)",
+   "market_hash_name": "USP-S | Kill Confirmed (Minimal Wear)",
+   "name_color": "EB4B4B",
+   "type": "Covert Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLkjYbf7itX6vytbbZSI-WsG3SA_uV_vO1WTCa9kxQ1vjiBpYPwJiPTcFB2Xpp5TO5cskG9lYCxZu_jsVCL3o4Xnij23ClO5ik9tegFA_It8qHJz1aWe-uc160",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLkjYbf7itX6vytbbZSI-WsG3SA_uV_vO1WTCa9kxQ1vjiBpYPwJiPTcFB2Xpp5TO5cskG9lYCxZu_jsVCL3o4Xnij23ClO5ik9tegFA_It8qHJz1aWe-uc160",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Covert"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Minimal Wear"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000010",
+   "instanceid": "302028390",
+   "name": "AK-47 | Redline",
+   "market_name": "AK-47 | Redline (Field-Tested)",
+   "market_hash_name": "AK-47 | Redline (Field-Tested)",
+   "name_color": "D32CE6",
+   "type": "Classified Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Classified"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000011",
+   "instanceid": "302028390",
+   "name": "AK-47 | Case Hardened",
+   "market_name": "AK-47 | Case Hardened (Field-Tested)",
+   "market_hash_name": "AK-47 | Case Hardened (Field-Tested)",
+   "name_color": "D32CE6",
+   "type": "Classified Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Classified"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000012",
+   "instanceid": "302028390",
+   "name": "Desert Eagle | Blaze",
+   "market_name": "Desert Eagle | Blaze (Factory New)",
+   "market_hash_name": "Desert Eagle | Blaze (Factory New)",
+   "name_color": "8847FF",
+   "type": "Restricted Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7vORbqhsLfWAMWuZxuZi_uI_TX6wxxkjsGXXnImsJ37COlUoWcByEOMOtxa5kdXmNu3htVPZjN1bjXKpkHLRfQU",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7vORbqhsLfWAMWuZxuZi_uI_TX6wxxkjsGXXnImsJ37COlUoWcByEOMOtxa5kdXmNu3htVPZjN1bjXKpkHLRfQU",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Restricted"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Factory New"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000013",
+   "instanceid": "302028390",
+   "name": "Glock-18 | Fade",
+   "market_name": "Glock-18 | Fade (Factory New)",
+   "market_hash_name": "Glock-18 | Fade (Factory New)",
+   "name_color": "8847FF",
+   "type": "Restricted Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1a7s2oaaBoH_yaCW-Ej-8u5bZvHnq1w0Vz62TUzNj4eCiVblMmXMAkROJeskLpkdXjMrzksVTAy9US8PY25So",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1a7s2oaaBoH_yaCW-Ej-8u5bZvHnq1w0Vz62TUzNj4eCiVblMmXMAkROJeskLpkdXjMrzksVTAy9US8PY25So",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Restricted"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Factory New"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000014",
+   "instanceid": "302028390",
+   "name": "Glock-18 | Candy Apple",
+   "market_name": "Glock-18 | Candy Apple (Factory New)",
+   "market_hash_name": "Glock-18 | Candy Apple (Factory New)",
+   "name_color": "4B69FF",
+   "type": "Mil-Spec Grade Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1I4M28baBSLPmUBnPelb93teA-FivjzB5wsjzTyI2pIn_CPAMoW8N3ROJZshm5w9zgNbnk5xue1dyMA9ZU_Q",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1I4M28baBSLPmUBnPelb93teA-FivjzB5wsjzTyI2pIn_CPAMoW8N3ROJZshm5w9zgNbnk5xue1dyMA9ZU_Q",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Mil-Spec Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Factory New"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000015",
+   "instanceid": "302028390",
+   "name": "MP7 | Forest DDPAT",
+   "market_name": "MP7 | Forest DDPAT (Well-Worn)",
+   "market_hash_name": "MP7 | Forest DDPAT (Well-Worn)",
+   "name_color": "4B69FF",
+   "type": "Mil-Spec Grade SMG",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8jsHf9Ttk6_a-abBSLPmUBnPek79w4eNoGnC2xx5x4WvRy43_I3-QOA4iWZJwFu5e5xfpl9HvM-_r5Bue1dxLI7RHCA",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8jsHf9Ttk6_a-abBSLPmUBnPek79w4eNoGnC2xx5x4WvRy43_I3-QOA4iWZJwFu5e5xfpl9HvM-_r5Bue1dxLI7RHCA",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "SMG"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Mil-Spec Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Well-Worn"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000016",
+   "instanceid": "302028390",
+   "name": "P250 | Boreal Forest",
+   "market_name": "P250 | Boreal Forest (Battle-Scarred)",
+   "market_hash_name": "P250 | Boreal Forest (Battle-Scarred)",
+   "name_color": "4B69FF",
+   "type": "Mil-Spec Grade Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLhzMOwwipC0PSheqF-NM-RAXWVwOJJvOhuRz39wEsm4WXRz4urcXvEZw8pXJp1RrEIuhC_lNfiYeLj51TXg4JAyyT_jTQJsHgo2RMlUQ",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLhzMOwwipC0PSheqF-NM-RAXWVwOJJvOhuRz39wEsm4WXRz4urcXvEZw8pXJp1RrEIuhC_lNfiYeLj51TXg4JAyyT_jTQJsHgo2RMlUQ",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Mil-Spec Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Battle-Scarred"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000017",
+   "instanceid": "302028390",
+   "name": "AK-47 | Safari Mesh",
+   "market_name": "AK-47 | Safari Mesh (Field-Tested)",
+   "market_hash_name": "AK-47 | Safari Mesh (Field-Tested)",
+   "name_color": "5E98D9",
+   "type": "Industrial Grade Rifle",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wjFL0P-re6xSNPGdMWuZxuZi_rIxSirkkElyt2qEzI2heXiTaVIiX5siROQJtxnul4XnYbvgswOMgolbjXKpnRk9Yjk",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wjFL0P-re6xSNPGdMWuZxuZi_rIxSirkkElyt2qEzI2heXiTaVIiX5siROQJtxnul4XnYbvgswOMgolbjXKpnRk9Yjk",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Rifle"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Industrial Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Field-Tested"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000018",
+   "instanceid": "302028390",
+   "name": "MAC-10 | Urban DDPAT",
+   "market_name": "MAC-10 | Urban DDPAT (Minimal Wear)",
+   "market_hash_name": "MAC-10 | Urban DDPAT (Minimal Wear)",
+   "name_color": "5E98D9",
+   "type": "Industrial Grade SMG",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8n5WxrR1T9s2qbLRsNM-GHGWvzedxuPUnGXnlwhh-5m7XmYmrJHiUaFJzD8QmTeIC5EG-moKyYerg7g3Z34pMnDK-0H2xTdMbHg",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8n5WxrR1T9s2qbLRsNM-GHGWvzedxuPUnGXnlwhh-5m7XmYmrJHiUaFJzD8QmTeIC5EG-moKyYerg7g3Z34pMnDK-0H2xTdMbHg",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "SMG"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Industrial Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Minimal Wear"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000019",
+   "instanceid": "302028390",
+   "name": "P250 | Sand Dune",
+   "market_name": "P250 | Sand Dune (Battle-Scarred)",
+   "market_hash_name": "P250 | Sand Dune (Battle-Scarred)",
+   "name_color": "B0C3D9",
+   "type": "Consumer Grade Pistol",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLhzMOwwjFU0OGvZqBSLPmUBnPelesn5-RrSXDlwRhx5TjSwtmocCifPwQpDpshReBfsxPrk4DhNu3jshue1dy8VcXxuA",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLhzMOwwjFU0OGvZqBSLPmUBnPelesn5-RrSXDlwRhx5TjSwtmocCifPwQpDpshReBfsxPrk4DhNu3jshue1dy8VcXxuA",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Pistol"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Consumer Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Battle-Scarred"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000020",
+   "instanceid": "302028390",
+   "name": "Nova | Sand Dune",
+   "market_name": "Nova | Sand Dune (Battle-Scarred)",
+   "market_hash_name": "Nova | Sand Dune (Battle-Scarred)",
+   "name_color": "B0C3D9",
+   "type": "Consumer Grade Shotgun",
+   "icon_url": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL_kYDhwjFU0OGvZqBSLPmUBnPek75ysrZoHnnkw0V0tjndwo6tcnqSawEoWMQkR-Rf5hLul9S1M-vkthue1dyxC6rLqQ",
+   "icon_url_large": "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL_kYDhwjFU0OGvZqBSLPmUBnPek75ysrZoHnnkw0V0tjndwo6tcnqSawEoWMQkR-Rf5hLul9S1M-vkthue1dyxC6rLqQ",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Shotgun"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Consumer Grade"
+    },
+    {
+     "category": "Exterior",
+     "localized_tag_name": "Battle-Scarred"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000021",
+   "instanceid": "302028390",
+   "name": "Kilowatt Case",
+   "market_name": "Kilowatt Case",
+   "market_hash_name": "Kilowatt Case",
+   "name_color": "B0C3D9",
+   "type": "Base Grade Container",
+   "icon_url": "",
+   "icon_url_large": "",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Container"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Base Grade"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000022",
+   "instanceid": "302028390",
+   "name": "Chroma 3 Case Key",
+   "market_name": "Chroma 3 Case Key",
+   "market_hash_name": "Chroma 3 Case Key",
+   "name_color": "B0C3D9",
+   "type": "Base Grade Key",
+   "icon_url": "",
+   "icon_url_large": "",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Key"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Base Grade"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000023",
+   "instanceid": "302028390",
+   "name": "Sealed Graffiti | GGWP (Battle Green)",
+   "market_name": "Sealed Graffiti | GGWP (Battle Green)",
+   "market_hash_name": "Sealed Graffiti | GGWP (Battle Green)",
+   "name_color": "B0C3D9",
+   "type": "Base Grade Graffiti",
+   "icon_url": "",
+   "icon_url_large": "",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Graffiti"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "Base Grade"
+    }
+   ]
+  },
+  {
+   "appid": 730,
+   "classid": "310000024",
+   "instanceid": "302028390",
+   "name": "Sticker | Shooter (Foil)",
+   "market_name": "Sticker | Shooter (Foil)",
+   "market_hash_name": "Sticker | Shooter (Foil)",
+   "name_color": "4B69FF",
+   "type": "High Grade Sticker",
+   "icon_url": "",
+   "tags": [
+    {
+     "category": "Type",
+     "localized_tag_name": "Sticker"
+    },
+    {
+     "category": "Quality",
+     "localized_tag_name": "Unique"
+    },
+    {
+     "category": "Rarity",
+     "localized_tag_name": "High Grade"
+    }
+   ],
+   "actions": [
+    {
+     "name": "Inspect in Game...",
+     "link": "steam://run/730//+csgo_econ_action_preview %propid:6%"
+    }
+   ]
+  }
+ ],
+ "asset_properties": [
+  {
+   "assetid": "40000000001",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001081A0BE819501181020B5022807300438DF8EB8F20340AC02700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000002",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001082A0BE81950118FB03209F032806300338F08BA6E203409C03700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000003",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001083A0BE81950118FB0320A2032806300338ED8AFBE703404D700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000004",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001084A0BE819501180920D8022806300C389FE8B3F103408004700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000005",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001085A0BE819501180720B40128063009388091FDED03409505480050D209620408001037620408011064620408021002620408031001700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000006",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001086A0BE81950118092097022806300438C496B2F4034012700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000007",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001087A0BE819501180720AE0228063004388AE186EF03408707700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000008",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001088A0BE819501183C20AE032806300438DE85A4F503408002700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000009",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001089A0BE819501183D20F8032806300438B09899ED03402C7008A201070800100150922100000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000010",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108AA0BE8195011807209A022805300438C1D192F30340076209080010011DCDCCCC3E700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000011",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108BA0BE8195011807202C2805300438AEB1FFF403409701700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000012",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108CA0BE819501180120252804300438ABB0D4E003405A700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000013",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108DA0BE819501180420262804300438C0D9FBE803409C03700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000014",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108EA0BE819501180420032803300438B5BCE9E9034005700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000015",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "00108FA0BE819501182120052803300438BC8BC8F60340E304700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000016",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001090A0BE8195011824204D2803300438B098D9F80340DE01700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000017",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001091A0BE819501180720482802300438F0BE9DF403408403700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000018",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001092A0BE81950118112011280230043897EEC6F00340E405700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000019",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001093A0BE819501182420632801300438B9F99FFA03408101700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000020",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "001094A0BE819501182320632801300438DEE3E9F80340AD02700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000038",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "0010A6A0BE81950118B90920002803300438004000620408001002700800000000"
+    }
+   ]
+  },
+  {
+   "assetid": "40000000039",
+   "asset_properties": [
+    {
+     "propertyid": 6,
+     "string_value": "0010A7A0BE81950118B90920002803300438004000620408001002700800000000"
+    }
+   ]
+  }
+ ],
+ "total_inventory_count": 39,
+ "success": 1,
+ "rwgrsn": -2
+}
