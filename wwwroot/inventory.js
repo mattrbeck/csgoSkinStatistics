@@ -51,6 +51,17 @@ function defaultFilters() {
 }
 let currentFilters = defaultFilters();
 
+// Whether this inventory's cards animate at all: as they arrive, and their float needles as
+// each float lands (inventory-item.js reads this). Decided once per inventory, in
+// analyzeInventory - not for a grid too big to animate cheaply, nor for anyone who has asked
+// their system for less motion.
+let animateCards = false;
+
+// Every way the inventory now on the page has been asked for or is known by - what was typed,
+// its SteamId64, its vanity name - so that a return to it (Back from an item) is recognised.
+// Emptied whenever the page is reset for another search.
+const shownAs = new Set();
+
 // Analysis queue management
 let itemsNeedingAnalysis = []; // Items that need detailed analysis
 let analyzedCount = 0; // Track how many items have been analyzed
@@ -180,9 +191,11 @@ function formatFetchedAt(iso) {
 
 // Format integer cents as a price, e.g. 4288 -> "$42.88" (thousands separated). Prices come from
 // Skinport's USD feed, so the symbol is fixed for now. Read by inventory-item.js and post.js too.
-function formatPriceCents(cents) {
+function formatPriceCents(cents, exact) {
   if (cents == null) return '';
-  return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // From $1,000 the cents say nothing and cost a card room it does not have; `exact` keeps them.
+  const digits = cents >= 100000 && !exact ? 0 : 2;
+  return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 // Explain where a price came from, for the hover title on a card's price tag. The number itself
@@ -273,14 +286,14 @@ function updateSummary(inventoryData, processedItems) {
 // A tier is a Steam colour, not a rarity name: players read an inventory by colour, and several
 // names share one (Covert weapons, Extraordinary knives and Master agents are all red).
 const RARITY_TIERS = [
-  { slug: 'contraband', color: '#E4AE39' },
-  { slug: 'covert', color: '#EB4B4B' },
-  { slug: 'classified', color: '#D32CE6' },
-  { slug: 'restricted', color: '#8847FF' },
-  { slug: 'milspec', color: '#4B69FF' },
-  { slug: 'industrial', color: '#5E98D9' },
-  { slug: 'consumer', color: '#B0C3D9' },
-  { slug: 'stock', color: '#DED6CC' }
+  { slug: 'contraband', label: 'Contraband', color: '#E4AE39' },
+  { slug: 'covert', label: 'Covert', color: '#EB4B4B' },
+  { slug: 'classified', label: 'Classified', color: '#D32CE6' },
+  { slug: 'restricted', label: 'Restricted', color: '#8847FF' },
+  { slug: 'milspec', label: 'Mil-Spec', color: '#4B69FF' },
+  { slug: 'industrial', label: 'Industrial', color: '#5E98D9' },
+  { slug: 'consumer', label: 'Consumer', color: '#B0C3D9' },
+  { slug: 'stock', label: 'Stock', color: '#DED6CC' }
 ];
 const RARITY_TIER_BY_COLOR = Object.fromEntries(RARITY_TIERS.map(t => [t.color, t.slug]));
 
@@ -328,7 +341,7 @@ function renderRarityBar() {
   }
 
   // Rarest first so the bar reads rare -> common, left to right.
-  for (const { slug, color } of RARITY_TIERS) {
+  for (const { slug, label, color } of RARITY_TIERS) {
     // A tier with nothing to show is left out - unless it is being filtered to (by a link to
     // another inventory's view, or because its items have just been hidden), when its entry
     // stays, reading 0, so that there is still something to press to let go of it.
@@ -345,7 +358,8 @@ function renderRarityBar() {
     segment.dataset.tier = slug;
     segment.tabIndex = -1;
     segment.setAttribute('aria-hidden', 'true');
-    segment.style.width = `${total ? (group.count / total) * 100 : 0}%`;
+    // A share of the bar in proportion to its count (the gaps between segments are the bar's).
+    segment.style.flexGrow = group.count;
     segment.style.backgroundColor = color;
     segment.title = `${group.count} ${tierName}`;
     elements.rarityBar.appendChild(segment);
@@ -359,9 +373,12 @@ function renderRarityBar() {
     const dot = document.createElement('span');
     dot.className = 'rarity-dot';
     dot.style.backgroundColor = color;
+    // The tier's short name (dropped on a phone, where the dot and the count are enough).
+    const name = document.createElement('span');
+    name.textContent = label;
     const count = document.createElement('strong');
     count.textContent = group.count;
-    item.append(dot, count);
+    item.append(dot, name, count);
     elements.rarityLegend.appendChild(item);
   }
   syncRarityPressed();
@@ -395,36 +412,65 @@ function toggleRarityTier(slug) {
   applySortAndFilter();
 }
 
-// Quick "what's notable in here" chips. The item count is known up front; StatTrak and
-// special-pattern counts come from the GC analysis, so they grow as items resolve.
+// What the inventory holds, as a line of counts under the owner's name, and what it is worth, as
+// the one big figure of the page. The item count is known up front; StatTrak and special-pattern
+// counts come from the GC analysis, so they grow as items resolve.
 function renderHighlights(processedItems) {
   const knives = inventoryItems.filter(it => isStarItem(it.steamData)).length;
   const stattrak = processedItems.filter(item => item && item.stattrak).length;
   const special = processedItems.filter(item => item && item.special).length;
 
-  const chips = [`${inventoryItems.length} CS2 items`];
-  if (knives) chips.push(`${knives} knives/gloves`);
-  if (stattrak) chips.push(`${stattrak} StatTrak`);
-  if (special) chips.push({ text: `${special} Rare Patterns`, cls: 'special' });
+  const counts = [[inventoryItems.length, 'items']];
+  if (knives) counts.push([knives, 'knives/gloves']);
+  if (stattrak) counts.push([stattrak, 'StatTrak']);
+  if (special) counts.push([special, 'rare patterns']);
+
+  elements.summaryHighlights.replaceChildren();
+  for (const [count, what] of counts) {
+    const el = document.createElement('span');
+    el.className = 'highlight-chip';
+    const number = document.createElement('b');
+    number.textContent = count.toLocaleString('en-US');
+    el.append(number, ` ${what}`);
+    elements.summaryHighlights.appendChild(el);
+  }
 
   // Total Skinport value, summed over the items we have a price for (some items aren't priced, so
   // it's a floor). Uses each item's sale-based value where we have one rather than its asking
-  // price, which otherwise overstates the total by roughly a quarter. Shown first as the headline
-  // number for the inventory.
+  // price, which otherwise overstates the total by roughly a quarter.
   const totalCents = inventoryItems.reduce(
     (sum, it) => sum + ((it.steamData && it.steamData.price && it.steamData.price.value) || 0), 0);
-  if (totalCents > 0) {
-    chips.unshift({ text: formatPriceCents(totalCents), cls: 'value', title: 'Total Skinport value of priced items' });
-  }
+  showTotal(totalCents);
+}
 
-  elements.summaryHighlights.replaceChildren();
-  for (const chip of chips) {
-    const el = document.createElement('span');
-    el.className = typeof chip === 'string' ? 'highlight-chip' : `highlight-chip ${chip.cls}`;
-    el.textContent = typeof chip === 'string' ? chip : chip.text;
-    if (typeof chip !== 'string' && chip.title) el.title = chip.title;
-    elements.summaryHighlights.appendChild(el);
+// The total counts up to itself the first time it shows (and from the old figure to the new if
+// it ever changes): 0.9s, quick at first and settling. The figure is set outright where nothing
+// should move - reduced motion, a page in the background, a test.
+let shownTotalCents = 0;
+let totalAnimation = 0;
+
+function showTotal(cents) {
+  if (!elements.summaryValue || !elements.summaryTotal) return;
+  elements.summaryValue.hidden = !(cents > 0);
+  elements.summaryValue.title = 'Total Skinport value of priced items';
+  if (cents === shownTotalCents && elements.summaryTotal.textContent) return;
+  cancelAnimationFrame(totalAnimation);
+  const from = shownTotalCents;
+  shownTotalCents = cents;
+  const still = !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.hidden;
+  if (still || !(cents > 0)) {
+    elements.summaryTotal.textContent = formatPriceCents(cents);
+    return;
   }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 900);
+    const eased = 1 - Math.pow(1 - t, 3);
+    elements.summaryTotal.textContent = formatPriceCents(Math.round(from + (cents - from) * eased));
+    if (t < 1) totalAnimation = requestAnimationFrame(step);
+  };
+  totalAnimation = requestAnimationFrame(step);
 }
 
 function updateProfileSummary(inventoryData) {
@@ -444,7 +490,7 @@ function updateProfileSummary(inventoryData) {
 
   // Account age line (from the profile feed's memberSince year); hidden when unknown.
   if (elements.summarySince) {
-    elements.summarySince.textContent = inventoryData.since_year ? `Since ${inventoryData.since_year}` : '';
+    elements.summarySince.textContent = inventoryData.since_year ? `On Steam since ${inventoryData.since_year}` : '';
   }
 
   // Show the avatar only when we have a valid URL; never render a broken image.
@@ -753,8 +799,17 @@ function displayItems(items) {
 
   // The grid speaks for itself; only surface a message when filters hide everything.
   if (elements.gridStatus) {
-    elements.gridStatus.textContent =
-      (inventoryItems.length > 0 && items.length === 0) ? 'No items match your filters.' : '';
+    const none = inventoryItems.length > 0 && items.length === 0;
+    elements.gridStatus.textContent = none ? 'No items match these filters.' : '';
+    // ...and the way out is offered where the eye already is.
+    if (none && elements.clearFilters && elements.gridStatus.append) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'tb-clear';
+      clear.textContent = 'Clear filters';
+      clear.onclick = () => elements.clearFilters.click();
+      elements.gridStatus.append(clear);
+    }
   }
 }
 
@@ -933,8 +988,26 @@ function restoreViewState() {
 // two on a desktop and under a tenth of a second on a slow phone.
 const TRANSITION_CARD_LIMIT = 200;
 
+// Say, on the row of controls itself, which filters are in force: the Type select and the "Wear
+// and float" chip are lit like a pressed chip while they narrow the view (the chip's panel is
+// shut most of the time, and a filter nobody can see is a puzzle), and Clear is offered only
+// when there is something to clear.
+function markActiveFilters() {
+  const f = currentFilters;
+  if (elements.filterType) elements.filterType.classList.toggle('active', Boolean(f.type));
+  if (elements.floatPop) {
+    elements.floatPop.classList.toggle('active',
+      Boolean(f.wear) || f.floatMin !== null || f.floatMax !== null || !f.hideCommemorative);
+  }
+  if (elements.clearFilters) {
+    const base = defaultFilters();
+    elements.clearFilters.hidden = Object.keys(base).every(key => String(f[key]) === String(base[key]));
+  }
+}
+
 function applySortAndFilter(animate = true) {
   scheduleViewStateWrite();
+  markActiveFilters();
 
   // Filter per item, then stack: a filter decides which copies exist at all, and so how many a
   // stack stands for.
@@ -1004,6 +1077,23 @@ function reorderAnalysisQueue() {
   itemsNeedingAnalysis.splice(analyzedCount, unanalyzed.length, ...sortedVisibleItems, ...notVisibleItems);
 }
 
+// While the inventory itself is on its way, the grid holds the outlines of a first screen of
+// cards (.skeleton in inventory.css), so the page has its shape before it has its contents. The
+// first real render replaces them; a failure takes them away (see the catch below).
+function showSkeleton() {
+  const grid = elements.inventoryGrid;
+  if (!grid || !grid.replaceChildren) {
+    elements.inventoryContainer.style.display = 'none';
+    return;
+  }
+  grid.replaceChildren(...Array.from({ length: 12 }, () => {
+    const outline = document.createElement('div');
+    outline.className = 'skeleton';
+    return outline;
+  }));
+  elements.inventoryContainer.style.display = 'block';
+}
+
 async function analyzeInventory(userInput, resolvedSteamId = null) {
   // Capture this run's controller in a local so every signal read and UI-ownership check below
   // refers to *this* invocation, never whatever later search may have replaced the module-level
@@ -1019,8 +1109,8 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     
     elements.errorDisplay.style.display = 'none';
     elements.status.textContent = '';
-    elements.inventoryStatus.style.display = 'block';
-    elements.inventoryContainer.style.display = 'none';
+    elements.inventoryStatus.style.display = 'flex';
+    showSkeleton();
     elements.inventorySummary.style.display = 'none';
 
     elements.loadingMessage.textContent = 'Fetching inventory data...';
@@ -1040,6 +1130,9 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         // profile is still this search's - dropping it left the header without a name.
         if (latestRun !== controller) return;
         updateProfileSummary(profile);
+        for (const name of [profile.hash, profile.steamid]) {
+          if (name) shownAs.add(String(name).toLowerCase());
+        }
         // The profile endpoint is authoritative for the share hash: it returns the vanity name
         // when the user has one, otherwise the SteamId64. This is the only place the hash is set.
         if (profile.hash) {
@@ -1123,6 +1216,9 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     // "view in Steam inventory" links. The share hash is set separately by the profile
     // endpoint response, which is authoritative for it.
     currentOwnerSteamId = actualSteamId;
+    for (const name of [userInput, actualSteamId]) {
+      if (name) shownAs.add(String(name).toLowerCase());
+    }
 
     // Show the inventory container and render all items immediately
     elements.inventoryContainer.style.display = 'block';
@@ -1168,11 +1264,22 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     // order instead of appending in Steam order and reshuffling on the next applySortAndFilter,
     // which removes a full-grid relayout and the visible reorder flash on load.
     const renderOrder = sortItems([...inventoryItems], currentSort.field, currentSort.order);
+    animateCards = csgoItems.length <= TRANSITION_CARD_LIMIT && Boolean(window.matchMedia) &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let position = 0;
     for (const itemData of renderOrder) {
       const i = itemData.originalIndex;
       const itemElement = createItemElement(itemData.steamData, i);
       itemElements.set(i, itemElement);
       inventoryGrid.appendChild(itemElement); // connects the card, building its shadow DOM
+      // The first screen of cards rises into place one after another; the rest are simply there.
+      // Run from here, once: a CSS animation would start again each time a re-sort moved the card.
+      if (animateCards && position < 36 && itemElement.animate) {
+        itemElement.animate(
+          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 420, delay: Math.min(position, 16) * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      }
+      position++;
       if (itemData.detailedData) {
         // updateWithDetails reads the shadow DOM, so it must run after the append above.
         updateItemWithDetails(itemData.detailedData, i, itemData.steamData.inspect_link);
@@ -1185,7 +1292,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     // Show sidebar controls immediately after rendering items
     // This allows users to interact with sort/filter while analysis continues
     populateTypeFilter();
-    elements.sidebar.style.display = 'block';
+    elements.sidebar.style.display = '';
 
     // Apply the initial sort/filter (it populates filteredItems from inventoryItems).
     applySortAndFilter(false);
@@ -1281,6 +1388,9 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     // stomped by this run's cancellation/error banner.
     if (analysisController === controller) {
       elements.inventoryStatus.style.display = 'none';
+      if (elements.inventoryGrid && elements.inventoryGrid.querySelectorAll) {
+        elements.inventoryGrid.querySelectorAll('.skeleton').forEach(outline => outline.remove());
+      }
 
       // Handle different types of errors
       if (error.name === 'AbortError' || error.message === 'Analysis was cancelled') {
@@ -1357,6 +1467,8 @@ function resetInterface() {
   filteredItems = [];
   itemsNeedingAnalysis = [];
   analyzedCount = 0;
+  shownAs.clear();
+  shownTotalCents = 0;
   currentSort = defaultSort();
   currentFilters = defaultFilters();
   clearTimeout(viewStateTimer);
@@ -1400,10 +1512,16 @@ function setAnalyzeButtons(analyzing) {
 }
 
 // Run the inventory analysis for a raw user input (SteamID64 / profile URL / vanity). Exposed as
-// window.SkinInventory.run; the dispatcher (post.js) calls it when a profile is entered.
-function runInventorySearch(userInput) {
+// window.SkinInventory.run; the dispatcher (post.js) calls it when a profile is entered, saying
+// whether that was the user's doing or the browser's Back/Forward.
+function runInventorySearch(userInput, fromHistory) {
   elements.button.blur();
   userInput = (userInput || "").trim();
+  // Back from one of its items (a card is a link to its item's page): the inventory is still
+  // here, as it was left - sorted, filtered, scrolled, and analysed as far as it had got. Show
+  // that rather than fetch and build it all again. Only for Back and Forward: asking for the
+  // same profile again in the search box is asking for it afresh.
+  if (fromHistory && shownAs.has(userInput.toLowerCase()) && itemElements.size > 0) return;
   if (!userInput) {
     elements.errorDisplay.textContent = 'Please enter a Steam profile URL';
     elements.errorDisplay.style.display = 'block';
@@ -1464,7 +1582,10 @@ function initInventory() {
     floatSliderMin: document.getElementById("float-slider-min"),
     floatSliderMax: document.getElementById("float-slider-max"),
     floatSliderDimLeft: document.getElementById("float-slider-dim-left"),
-    floatSliderDimRight: document.getElementById("float-slider-dim-right")
+    floatSliderDimRight: document.getElementById("float-slider-dim-right"),
+    floatPop: document.getElementById("float-pop"),
+    summaryValue: document.getElementById("summary-value"),
+    summaryTotal: document.getElementById("summary-total")
   };
 
   // The search bar and its #hash are owned by post.js (the dispatcher) on this shared page; here we
@@ -1658,6 +1779,25 @@ function initInventory() {
     currentFilters = defaultFilters();
     syncControlsFromState();
     applySortAndFilter();
+  });
+
+  // The "Wear and float" panel shuts like a menu: on Escape, and on a press anywhere outside it.
+  document.addEventListener("click", function(event) {
+    if (elements.floatPop.open && !elements.floatPop.contains(event.target)) elements.floatPop.open = false;
+  });
+  // It opens under its chip, and is moved back inside the window where that would run it off the
+  // edge (a narrow window puts the chip near the right-hand side).
+  elements.floatPop.addEventListener("toggle", function() {
+    const panel = this.querySelector(".tb-panel");
+    if (!this.open || !panel || !panel.getBoundingClientRect) return;
+    panel.style.left = "";
+    const over = panel.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+    if (over > 0 && getComputedStyle(panel).position === "absolute") panel.style.left = `${-over}px`;
+  });
+  elements.floatPop.addEventListener("keydown", function(event) {
+    if (event.key !== "Escape" || !this.open) return;
+    this.open = false;
+    this.querySelector("summary").focus();
   });
 
   // Filters toggle (mobile) - expands the collapsible filter panel under the sticky bar

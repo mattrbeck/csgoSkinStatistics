@@ -16,11 +16,11 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 34,666 B: every script and stylesheet, as sent (comments out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 36,568 B: every script and stylesheet, as sent (comments out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
-const NODES_PER_CARD_BUDGET = 42;    // 37.5: elements per card, shadow tree included
-const PAGE_NODES_BUDGET = 230;       // 207: elements on the page outside the grid
+const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
+const PAGE_NODES_BUDGET = 245;       // 222: elements on the page outside the grid
 
 // A 1x1 transparent PNG, served in place of every Steam CDN image.
 const PIXEL = Buffer.from(
@@ -56,6 +56,22 @@ async function openInventory(page, query = '?q=fixture') {
 const cards = page => page.locator('#inventory-grid inventory-item');
 const cardNames = page => cards(page).locator('[data-field="name"]').allTextContents();
 const legend = (page, tier) => page.locator(`.rarity-legend-item[data-tier="${tier}"]`);
+// A legend toggle is a dot, the rarity's name and how many items choosing it shows.
+const legendCount = (page, tier) => legend(page, tier).locator('strong');
+
+// The wear, the float range and "Items without a float" are in the "Wear and float" panel, which
+// is closed until asked for.
+async function openFloatPanel(page) {
+  const panel = page.locator('#float-pop');
+  if (await panel.evaluate(el => !el.open)) await panel.locator('summary').click();
+}
+
+async function showItemsWithoutAFloat(page) {
+  await openFloatPanel(page);
+  await page.locator('#show-no-float').check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+}
 
 test.beforeEach(async ({ page, baseURL }, testInfo) => {
   testInfo.external = await stubExternalRequests(page, baseURL);
@@ -80,7 +96,7 @@ test.describe('loading an inventory', () => {
     expect((await cardNames(page))[0]).toContain('Howl');
 
     // The rest of the inventory is there once asked for, twelve cases to a card.
-    await page.locator('#show-no-float').check();
+    await showItemsWithoutAFloat(page);
     await expect(cards(page)).toHaveCount(26);
     const cases = cards(page).filter({ hasText: 'Kilowatt Case' });
     await expect(cases).toHaveCount(1);
@@ -261,33 +277,33 @@ test.describe('the rarity bar is the rarity filter', () => {
     await expect(legend(page, 'covert')).toHaveAttribute('aria-pressed', 'true');
     await expect(cards(page)).toHaveCount(9);
     // The tiers not chosen dim.
-    await expect(page.locator('.rarity-segment[data-tier="consumer"]')).toHaveCSS('opacity', '0.22');
+    await expect(page.locator('.rarity-segment[data-tier="consumer"]')).toHaveCSS('opacity', '0.32');
   });
 
   test('each count is the number of items choosing that colour shows', async ({ page }) => {
     await openInventory(page);
 
     // Seventeen of the nineteen grey items are cases, graffiti and the like, hidden by default.
-    await expect(legend(page, 'consumer')).toHaveText('2');
+    await expect(legendCount(page, 'consumer')).toHaveText('2');
     await legend(page, 'consumer').click();
     await expect(cards(page)).toHaveCount(2);
 
     // Showing them puts them in the count; the twelve identical cases are one card of twelve.
-    await page.locator('#show-no-float').check();
-    await expect(legend(page, 'consumer')).toHaveText('19');
+    await showItemsWithoutAFloat(page);
+    await expect(legendCount(page, 'consumer')).toHaveText('19');
     await expect(legend(page, 'consumer')).toHaveAttribute('aria-pressed', 'true');
     const shown = await cards(page).evaluateAll(els => els.reduce((sum, el) => sum + (el.stackCount || 1), 0));
     expect(shown).toBe(19);
 
     await page.locator('#clear-filters').click();
-    await expect(legend(page, 'consumer')).toHaveText('2');
+    await expect(legendCount(page, 'consumer')).toHaveText('2');
   });
 
   test('a colour the link holds to and the inventory lacks can still be let go of', async ({ page }) => {
     // A view shared from an inventory with default-skin items in it, opened on one without.
     await page.goto('/?q=fixture&rarity=stock');
 
-    await expect(legend(page, 'stock')).toHaveText('0');
+    await expect(legendCount(page, 'stock')).toHaveText('0');
     await expect(legend(page, 'stock')).toHaveAttribute('aria-pressed', 'true');
     await expect(cards(page)).toHaveCount(0);
 
@@ -316,6 +332,7 @@ test.describe('the view lives in the URL', () => {
     const entries = await page.evaluate(() => history.length);
 
     await page.locator('#sort-select').selectOption('float');
+    await openFloatPanel(page);
     await page.locator('#filter-wear').selectOption('Factory New');
     await page.locator('.attr-chip[data-attr="star"]').click();
     await expect(page).toHaveURL(/\?q=fixture&sort=float&wear=fn&is=star$/);
@@ -389,7 +406,7 @@ test.describe('sticker value', () => {
       .toHaveAttribute('data-label', 'Fnatic | Katowice 2014 · $850.00');
 
     // The unapplied stickers in the inventory are items, priced as items - not as applied value.
-    await page.locator('#show-no-float').check();
+    await showItemsWithoutAFloat(page);
     const loose = cards(page).filter({ hasText: 'Sticker | Shooter (Foil)' });
     await expect(loose).toHaveCount(1);
     await expect(loose.locator('.decal-total')).toHaveCount(0);
@@ -422,7 +439,8 @@ test.describe('sticker value', () => {
     const card = page.locator('#item-card-outer');
     const rows = card.locator('.decal-row:not(.decal-sum)');
     await expect(rows).toHaveCount(4);
-    await expect(rows.first()).toContainText('Fnatic | Katowice 2014');
+    await expect(rows.first().locator('.decal-name')).toHaveText('Fnatic');
+    await expect(rows.first().locator('.decal-note')).toHaveText('Katowice 2014');
     await expect(rows.first().locator('.decal-price')).toHaveText('$850.00');
     await expect(card.locator('.decal-total')).toHaveText('+$981');
 
@@ -436,7 +454,7 @@ test.describe('sticker value', () => {
   test('an agent\'s patch and a Sticker Slab are priced as what they are', async ({ page }) => {
     await openInventory(page);
     await page.locator('#show-prices').check();
-    await page.locator('#show-no-float').check();
+    await showItemsWithoutAFloat(page);
 
     const agent = cards(page).filter({ hasText: 'Sir Bloody Miami Darryl' });
     await expect(agent.locator('.sticker-chip')).toHaveAttribute('data-label', 'Crazy Banana · $2.40');
@@ -457,7 +475,7 @@ test.describe('sticker value', () => {
     await expect(card.locator('.card-image')).toHaveAttribute('src', /steamstatic\.com/);
     // Nothing is applied to a sticker, and it has no float to have a wear band.
     await expect(card.locator('.decal-row')).toHaveCount(0);
-    await expect(card.locator('.card-wear')).toBeHidden();
+    await expect(card.locator('.card-float-line')).toBeHidden();
   });
 });
 
@@ -518,18 +536,20 @@ test.describe('on a phone', () => {
       return { text: box.content, opacity: Number(box.opacity), left: tag.right - parseFloat(box.width) };
     });
 
-    expect((await explanation()).opacity).toBe(0);
+    // Until it is asked for the explanation has no box at all: a hidden one is still laid out,
+    // and one hanging off a card at the screen's edge widened the page.
+    expect((await explanation()).text).toBe('none');
     await price.click();
+    await expect.poll(async () => (await explanation()).text).toContain('Skinport');
     await expect.poll(async () => (await explanation()).opacity).toBe(1);
     const shown = await explanation();
-    expect(shown.text).toContain('Skinport');
     // Hung from the price's right edge and wrapped, so it stays inside its own card.
     expect(shown.left).toBeGreaterThanOrEqual((await card.boundingBox()).x);
 
     // The total of what is applied explains itself the same way.
     const total = card.locator('.decal-total');
     await total.click();
-    await expect.poll(() => total.evaluate(el => Number(getComputedStyle(el, '::after').opacity))).toBe(1);
+    await expect.poll(() => total.evaluate(el => getComputedStyle(el, '::after').content)).toContain('Not part of');
   });
 });
 

@@ -130,8 +130,11 @@ describe('inventory items with no inspect link', () => {
     await loadInventory([DECODED_SKIN, CASE, UNDECODED_SKIN]);
 
     const chips = [...document.getElementById('summary-highlights').children].map(c => c.textContent);
-    expect(chips).toContain('3 CS2 items');
-    expect(chips[0]).toBe('$5,030.85'); // 30.00 + 0.85 + 5,000.00
+    expect(chips).toContain('3 items');
+    // 30.00 + 0.85 + 5,000.00, in the summary's own figure and not among the chips. From $1,000
+    // a figure is shown to the dollar.
+    expect(document.getElementById('summary-total').textContent).toBe('$5,031');
+    expect(document.getElementById('summary-value').hidden).toBe(false);
   });
 
   test('are hidden with the other float-less items until asked for', async () => {
@@ -185,15 +188,14 @@ describe('inventory items with no inspect link', () => {
     // ...while the summary counts items, not cards, and its total is every copy's price added
     // up: $30.00 for the skin plus 12 x $0.85. Summing the cards instead would give $30.85.
     const chips = () => [...document.getElementById('summary-highlights').children].map(c => c.textContent);
-    expect(chips()).toContain('13 CS2 items');
-    expect(chips()[0]).toBe('$40.20');
-    expect(chips()).not.toContain('$30.85');
+    expect(chips()).toContain('13 items');
+    expect(document.getElementById('summary-total').textContent).toBe('$40.20');
   });
 
   test('the inventory total does not depend on what is stacked, shown or hidden', async () => {
     const copies = Array.from({ length: 12 }, (_, i) => ({ ...CASE, assetid: String(100 + i) }));
     await loadInventory([DECODED_SKIN, ...copies]);
-    const total = () => document.getElementById('summary-highlights').children[0].textContent;
+    const total = () => document.getElementById('summary-total').textContent;
 
     // Cases hidden behind the default filter: still counted.
     expect(cards()).toHaveLength(1);

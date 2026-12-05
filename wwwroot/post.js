@@ -127,7 +127,6 @@ function recentRow(entry) {
   row.href = "?q=" + encodeURIComponent(entry.value);
   row.className = isProfile ? "recent-row recent-profile" : "recent-row";
   row.title = entry.name;
-  if (entry.rarityColor) row.style.borderLeftColor = entry.rarityColor;
   row.addEventListener("click", (e) => {
     if (shouldLetBrowserOpen(e)) return; // new-tab/window click — let the browser follow the href
     e.preventDefault();
@@ -151,7 +150,7 @@ function recentRow(entry) {
   nameBlock.className = "recent-nameblock";
   const name = document.createElement("span");
   name.className = "recent-name";
-  name.textContent = entry.name;
+  setNameParts(name, entry.name);
   nameBlock.appendChild(name);
   // Rare-pattern chip (fade %, Ruby, blue gem, tier, ...) right after the name, so recents scan
   // the same way the item/inventory cards do.
@@ -171,10 +170,10 @@ function recentRow(entry) {
     row.appendChild(meta);
   } else if (entry.float) {
     const wear = document.createElement("span");
-    wear.className = "recent-wear";
+    wear.className = `wear-pill ${entry.wearClass}`;
     wear.textContent = entry.wearAbbr;
     const fl = document.createElement("span");
-    fl.className = `recent-float wear-${entry.wearClass}`;
+    fl.className = "recent-float";
     fl.textContent = entry.float;
     meta.append(wear, fl);
     row.appendChild(meta);
@@ -188,9 +187,9 @@ function renderRecents() {
   // Items and profiles both show now; ignore any malformed / unknown-type entries.
   const list = loadRecents().filter((e) => e && (e.type === "item" || e.type === "profile"));
   if (!list.length) { host.hidden = true; host.replaceChildren(); return; }
-  const head = document.createElement("div");
-  head.className = "recents-head";
-  head.textContent = "Recent lookups";
+  const head = document.createElement("h2");
+  head.className = "recents-head eyebrow";
+  head.textContent = "Recent";
   const rows = document.createElement("div");
   rows.className = "recents-list";
   // Show only the first few until the user asks for more.
@@ -209,66 +208,79 @@ function renderRecents() {
   host.hidden = false;
 }
 
-// Fill a freshly-cloned card with one item's data. All lookups are scoped to the card so
-// many results can coexist on the page. Built as DOM nodes, never innerHTML: the names are
-// remote data.
-function populateCard(card, iteminfo, url, loadTime) {
+// "Weapon | Finish" into an element as a quiet weapon and the finish, the bar between them kept
+// in the text but not drawn (.wpn / .sep in styles.css). Anything without the bar is set whole.
+// DOM nodes, never innerHTML: the name is remote data.
+function setNameParts(el, text) {
+  const cut = text.indexOf(" | ");
+  if (cut === -1) {
+    el.textContent = text;
+    return;
+  }
+  const weapon = document.createElement("span");
+  weapon.className = "wpn";
+  weapon.textContent = text.slice(0, cut);
+  const bar = document.createElement("span");
+  bar.className = "sep";
+  bar.textContent = " | ";
+  el.replaceChildren(weapon, bar, text.slice(cut + 3));
+}
+
+// Fill a freshly-cloned card with one item's data. All lookups are scoped to the card so a
+// card that was replaced can be shown again as it was. Built as DOM nodes, never innerHTML: the
+// names are remote data.
+function populateCard(card, iteminfo, url) {
   card.classList.remove("loading");
   const q = (sel) => card.querySelector(sel);
 
   renderName(q(".card-name"), iteminfo);
-  renderPrice(q(".card-price"), iteminfo.price);
+  // What the figure rests on is said beside it: this page has the room a card does not.
+  renderPrice(q(".card-price"), iteminfo.price, q(".card-basis"));
 
-  // Color the card's left edge and the rarity label by Steam rarity tier.
+  // The stage is lit in the rarity's colour, and names the rarity in its corner.
   const rarityColor = rarityColorOf(iteminfo.rarity_name);
-  card.style.borderLeftColor = rarityColor;
-  const rarity = q(".card-rarity");
-  rarity.textContent = iteminfo.rarity_name || "";
-  rarity.style.color = rarityColor;
+  card.style.setProperty("--rc", rarityColor);
+  q(".card-rarity").textContent = iteminfo.rarity_name || "";
+  renderTag(q(".card-tag"), iteminfo);
+  followPointer(q(".card-image-frame"));
 
   // Paint-less items (medals, music kits, vanilla knives, ...) have no meaningful float or
   // pattern seed, so drop those rows.
   const hasSkin = Number(iteminfo.paintindex) > 0;
   if (hasSkin && iteminfo.paintwear_float != null) {
-    const paintwear = Number(iteminfo.paintwear_float);
-    q(".card-float").textContent = iteminfo.paintwear_float;
-    q(".card-wear-pill").appendChild(buildWearPill(paintwear));
-    q(".card-float-bar-slot").appendChild(buildFloatBar(paintwear, Number(iteminfo.paintindex), floatRanges));
+    renderFloat(card, iteminfo);
   } else {
     q(".card-float-line").style.display = "none";
   }
   q(".card-seed").style.display = hasSkin ? "" : "none";
   q(".card-paintseed").textContent = iteminfo.paintseed;
 
-  // Rare-pattern chip (fade %, Ruby, blue gem, tier, ...) sits right after the seed, between
-  // "Pattern: <n>" and the rarity label. Its dot color signals which kind of pattern it is.
-  const patternLine = q(".card-pattern-line");
-  patternLine.querySelector(".special-chip")?.remove();
+  // Rare-pattern chip (fade %, Ruby, blue gem, tier, ...) sits right after the seed. Its dot
+  // color signals which kind of pattern it is.
+  q(".card-seed .special-chip")?.remove();
   if (hasSkin && iteminfo.special) {
     const chip = buildSpecialChip(iteminfo.special, iteminfo.skin);
-    if (chip) q(".card-seed").after(chip);
+    if (chip) q(".card-paintseed").after(chip);
   }
 
-  // Secondary fields. Wear is the float's band, and there is no float on anything unpainted.
-  q(".card-wear").parentElement.hidden = !hasSkin;
-  q(".card-wear").textContent = iteminfo.wear_name || "-";
   q(".card-quality").textContent = iteminfo.quality_name || "-";
   q(".card-origin").textContent = iteminfo.origin_name || "-";
   q(".card-itemid").textContent = iteminfo.itemid == 0 ? "Unknown" : iteminfo.itemid;
 
   // The item's picture (server-resolved; "" for anything the catalog has none of). With no src the
-  // CSS shows the placeholder glyph in the frame instead of an empty box.
+  // CSS shows the placeholder glyph on the stage instead of an empty box.
   const img = q(".card-image");
   if (iteminfo.image) {
-    // The frame is 320x240 at its largest (the phone layout is narrower) and the art is 4:3.
-    setSteamImage(img, iteminfo.image, 320, 240);
+    // The stage is the page's centrepiece, so this is Steam's whole render (512x384), once.
+    img.removeAttribute("srcset");
+    img.src = steamImageAt(iteminfo.image, 512, 384);
     img.alt = itemTitle(iteminfo);
   } else {
     img.removeAttribute("src");
     img.removeAttribute("srcset");
   }
 
-  // What is applied to it: stickers, a charm or slab, an agent's patches - one row each, named.
+  // What is applied to it: stickers, a charm or slab, an agent's patches - one tile each, named.
   // Not for an item that is itself the decal (a loose sticker lists its own kit in the same
   // field): the card is already about that sticker.
   q(".decal-list").replaceChildren(
@@ -278,7 +290,90 @@ function populateCard(card, iteminfo, url, loadTime) {
   inspect.href = url;
   enableLongPressCopy(inspect); // long-press to copy the steam:// link (iOS Safari)
   renderLinks(card, iteminfo, url);
-  q(".card-loadtime").textContent = `Loaded in ${loadTime} seconds`;
+  wireCopyLink(q(".card-copy"));
+}
+
+// StatTrak (with what it has counted) or Souvenir, in the stage's corner.
+function renderTag(tagEl, iteminfo) {
+  if (!tagEl) return;
+  const kills = iteminfo.stattrak_kills;
+  const text = iteminfo.stattrak
+    ? "StatTrak™" + (kills != null ? ` · ${kills.toLocaleString()} kills` : "")
+    : iteminfo.souvenir || iteminfo.quality === 12 ? "Souvenir" : "";
+  tagEl.textContent = text;
+  tagEl.className = iteminfo.stattrak ? "card-tag" : "card-tag souvenir";
+  tagEl.hidden = !text;
+}
+
+// The float as an instrument: the reading (exact to about seven places, so the digits past the
+// sixth are dimmed), the wear it falls in, the scale with the needle on it, and - once the
+// per-skin ranges have loaded - what this skin can roll at all.
+function renderFloat(card, iteminfo) {
+  const q = (sel) => card.querySelector(sel);
+  const paintwear = Number(iteminfo.paintwear_float);
+  const text = String(iteminfo.paintwear_float);
+  const dot = text.indexOf(".");
+  const cut = dot !== -1 && !text.includes("e") ? dot + 7 : text.length;
+  const rest = document.createElement("span");
+  rest.textContent = text.slice(cut);
+  q(".card-float").replaceChildren(text.slice(0, cut), rest);
+
+  const pill = buildWearPill(paintwear);
+  const zone = pill.className.split(" ").pop(); // fn / mw / ft / ww / bs
+  if (iteminfo.wear_name) pill.textContent = iteminfo.wear_name;
+  q(".card-wear-pill").replaceChildren(pill);
+  const zones = q(".card-zones");
+  zones.style.setProperty("--wc", `var(--${zone})`);
+  [...zones.children].forEach((el) => el.classList.toggle("on", el.textContent.toLowerCase() === zone));
+
+  const paintIndex = Number(iteminfo.paintindex);
+  q(".card-float-bar-slot").replaceChildren(buildFloatBar(paintwear, paintIndex, floatRanges));
+  const range = floatRanges && floatRanges[paintIndex];
+  const says = q(".card-range");
+  says.replaceChildren();
+  if (range) {
+    const bound = (value) => {
+      const el = document.createElement("b");
+      el.textContent = value;
+      return el;
+    };
+    says.append("This skin can be anywhere from ", bound(range[0]), " to ", bound(range[1]), ".");
+  }
+}
+
+// The stage's light follows the pointer, and goes back to rest when the pointer leaves
+// (styles.css reads --lx / --ly and glides between them).
+function followPointer(stage) {
+  if (!stage || stage.dataset.lit) return;
+  stage.dataset.lit = "1";
+  stage.addEventListener("pointermove", (e) => {
+    const box = stage.getBoundingClientRect();
+    stage.style.setProperty("--lx", `${((e.clientX - box.left) / box.width * 100).toFixed(1)}%`);
+    stage.style.setProperty("--ly", `${((e.clientY - box.top) / box.height * 100).toFixed(1)}%`);
+  });
+  stage.addEventListener("pointerleave", () => {
+    stage.style.removeProperty("--lx");
+    stage.style.removeProperty("--ly");
+  });
+}
+
+// "Copy link" puts this page's address - the one that brings anyone straight to this item - on
+// the clipboard, and says so on the button for a moment.
+function wireCopyLink(button) {
+  if (!button || button.dataset.wired) return;
+  button.dataset.wired = "1";
+  const label = button.querySelector("span");
+  button.addEventListener("click", () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(location.href).then(() => {
+      button.dataset.done = "1";
+      label.textContent = "Copied";
+      setTimeout(() => {
+        delete button.dataset.done;
+        label.textContent = "Copy link";
+      }, 1400);
+    }).catch(() => { /* clipboard blocked (insecure context / denied); the button stays as it is */ });
+  });
 }
 
 // Where to go from an item: its owner's inventory here, and its listings on the Steam Market.
@@ -296,6 +391,10 @@ function renderLinks(card, iteminfo, url) {
   const owner = /csgo_econ_action_preview(?:%20|\s)S(7656119\d{10})A/i.exec(url || "");
   const ownerLink = link("owner");
   show(ownerLink, owner ? "?q=" + owner[1] : "");
+  // Reached from that inventory, the way back says whose it is.
+  const persona = owner && typeof currentOwnerSteamId !== "undefined" && currentOwnerSteamId === owner[1] &&
+    document.getElementById("summary-persona")?.textContent;
+  if (persona && ownerLink.lastChild?.nodeType === 3) ownerLink.lastChild.textContent = ` ${persona}'s inventory `;
   if (ownerLink && owner && !ownerLink.dataset.wired) {
     ownerLink.dataset.wired = "1";
     ownerLink.addEventListener("click", (e) => {
@@ -319,12 +418,12 @@ function itemTitle(iteminfo) {
   return unpainted || !iteminfo.skin ? `${iteminfo.weapon}` : `${iteminfo.weapon} | ${iteminfo.skin}`;
 }
 
-// "Weapon | Skin", with a StatTrak badge and the quality/knife styling. The special-pattern
-// note (fade %, Ruby, tier, ...) is no longer appended here - it renders as a chip after the
-// Pattern seed instead (see the .card-pattern-line chip above).
+// "Weapon | Skin", with the quality/knife styling. Neither the special-pattern note (fade %, Ruby,
+// tier, ...) nor StatTrak is part of the name: the first is a chip after the Pattern seed, the
+// second a tag on the stage (see renderTag).
 function renderName(nameEl, iteminfo) {
   nameEl.className = "card-name";
-  nameEl.textContent = itemTitle(iteminfo);
+  setNameParts(nameEl, itemTitle(iteminfo));
 
   if (iteminfo.is_knife_or_glove) {
     nameEl.classList.add("knife");
@@ -340,43 +439,28 @@ function renderName(nameEl, iteminfo) {
   } else if (iteminfo.souvenir) {
     nameEl.classList.add("souvenir");
   }
-
-  if (iteminfo.stattrak) {
-    const badge = document.createElement("span");
-    badge.className = "stattrak-badge";
-    badge.textContent = "ST";
-    // Kill count slides out of the badge on hover/focus (see .st-detail), matching the
-    // inventory card. The count rides along in the cert/GC response for free.
-    const kills = iteminfo.stattrak_kills;
-    if (kills != null) {
-      const detail = document.createElement("span");
-      detail.className = "st-detail";
-      detail.textContent = `: ${kills.toLocaleString()} Kills`;
-      badge.appendChild(detail);
-      badge.tabIndex = 0;
-    }
-    nameEl.appendChild(badge);
-  }
 }
 
-// The item's value, top-right of the card beside the name - the same tag, "~" prefix and
-// explanation as an inventory card (formatPriceCents / describePriceBasis are inventory.js's, which
-// loads first on this shared page; setTip is decals.js's). Empty, and so taking no space, when we
-// have no price.
-function renderPrice(priceEl, price) {
+// The item's value - the same figure, "~" prefix and explanation as an inventory card
+// (formatPriceCents / describePriceBasis are inventory.js's, which loads first on this shared
+// page; setTip is decals.js's). The explanation goes into `basisEl` when there is one to write it
+// in, and otherwise behind the figure, as a tip. Empty, and so taking no space, when we have no
+// price.
+function renderPrice(priceEl, price, basisEl) {
   if (!priceEl) return;
   const cents = price && price.value;
+  if (basisEl) basisEl.textContent = cents == null ? "" : describePriceBasis(price);
   if (cents == null) {
     priceEl.textContent = "";
     setTip(priceEl, "");
     return;
   }
   priceEl.textContent = (price.approximate ? "~" : "") + formatPriceCents(cents);
-  setTip(priceEl, describePriceBasis(price));
+  setTip(priceEl, basisEl ? "" : describePriceBasis(price));
 }
 
-// Turn an in-flight card into a placeholder for an item that couldn't be loaded: red edge,
-// the image-placeholder glyph (no src), and the reason. It stays in the stack like a result.
+// Turn an in-flight card into a placeholder for an item that couldn't be loaded: a red line under
+// the stage, the image-placeholder glyph (no src), and the reason.
 function renderErrorCard(card, message) {
   card.classList.remove("loading");
   card.classList.add("error");
@@ -406,6 +490,21 @@ function showLanding() {
   controls.textbox.value = "";
 }
 
+// One box, two kinds of input — that's what makes the search "universal". A CS2 inspect link
+// (an S/A/D or M/A/D command, or a long hex cert) is looked up as an item here; a Steam profile
+// (a 17-digit id64, a steamcommunity URL, or a bare vanity) is handed to the inventory page.
+// Order matters: a bare id64 is all digits (would match the hex test) so it's tested first, and
+// the length>=34 guard keeps a short vanity from being mistaken for a hex cert. Returns "item",
+// "profile", or "" for anything else.
+function kindOfInput(input) {
+  const reduced = input.replace(/^.*csgo_econ_action_preview(%20|\s+)/i, "").trim();
+  if (/^[SM]\d+A\d+D\d+$/i.test(reduced) || (/^[0-9a-fA-F]+$/.test(reduced) && reduced.length >= 34)) {
+    return "item";
+  }
+  return /^7656119\d{10}$/.test(input) || /steamcommunity\.com/i.test(input) ||
+    /^[A-Za-z0-9_-]{2,32}$/.test(input) ? "profile" : "";
+}
+
 // fromHistory = true when replaying a URL (initial load or back/forward): render, but don't push a
 // new history entry.
 function submitSearch(rawInput, fromHistory) {
@@ -417,34 +516,23 @@ function submitSearch(rawInput, fromHistory) {
     .replace(/^.*csgo_econ_action_preview(%20|\s+)/i, "")
     .trim();
 
-  // One box, two kinds of input — that's what makes the search "universal". A CS2 inspect link
-  // (an S/A/D or M/A/D command, or a long hex cert) is looked up as an item here; a Steam profile
-  // (a 17-digit id64, a steamcommunity URL, or a bare vanity) is handed to the inventory page.
-  // Order matters: a bare id64 is all digits (would match the hex test) so it's tested first, and
-  // the length>=34 guard keeps a short vanity from being mistaken for a hex cert.
-  const isItem = /^[SM]\d+A\d+D\d+$/i.test(reduced)
-    || (/^[0-9a-fA-F]+$/.test(reduced) && reduced.length >= 34);
-  const isProfile = !isItem && (
-    /^7656119\d{10}$/.test(input)
-    || /steamcommunity\.com/i.test(input)
-    || /^[A-Za-z0-9_-]{2,32}$/.test(input)
-  );
+  const kind = kindOfInput(input);
 
-  if (isItem) {
+  if (kind === "item") {
     const cert = reduced.toUpperCase();
     if (!fromHistory) setQuery(cert);
     // Show the item view (hide any prior inventory) and glide out of the centered landing.
-    document.body.classList.remove("pre-search", "mode-inventory");
+    document.body.classList.remove("pre-search", "enter", "mode-inventory");
     document.body.classList.add("mode-item");
     post(inspectPrefix + cert, cert);
     controls.textbox.value = ""; // clear on search
-  } else if (isProfile) {
+  } else if (kind === "profile") {
     if (!fromHistory) setQuery(input); // inventory.js later replaceState's the canonical vanity
     // Inventory analysis renders INLINE on this same page (no navigation).
-    document.body.classList.remove("pre-search", "mode-item");
+    document.body.classList.remove("pre-search", "enter", "mode-item");
     document.body.classList.add("mode-inventory");
     controls.textbox.value = ""; // clear immediately, matching the item flow
-    if (window.SkinInventory) window.SkinInventory.run(input);
+    if (window.SkinInventory) window.SkinInventory.run(input, fromHistory);
     else window.__pendingSearch = input; // inventory.js not up yet — its init replays this
   } else {
     // Say so beside the box and leave what was typed alone, so a typo or a half-pasted link can be
@@ -489,8 +577,51 @@ function initSearch() {
   });
 
   // A rejected search marks the box invalid (see submitSearch); editing it is the correction, so
-  // the mark comes off at the first keystroke rather than lingering until the next submit.
-  controls.textbox.addEventListener("input", () => controls.textbox.setCustomValidity(""));
+  // the mark comes off at the first keystroke rather than lingering until the next submit. The
+  // same keystroke says what the box now takes the text for, on the landing where there is room:
+  // "Inspect link" or "Steam profile", before anything is sent. A bare word could be a profile's
+  // vanity name or the start of anything, so only what is unmistakable is named.
+  const kindChip = document.getElementById("search-kind");
+  controls.textbox.addEventListener("input", () => {
+    controls.textbox.setCustomValidity("");
+    if (!kindChip) return;
+    const typed = controls.textbox.value.trim();
+    const kind = kindOfInput(typed);
+    const sure = kind === "item" || /steamcommunity\.com|^7656119\d{10}$/i.test(typed);
+    kindChip.textContent = !sure ? "" : kind === "item" ? "Inspect link" : "Steam profile";
+    kindChip.hidden = !sure;
+  });
+
+  // "/" from anywhere on the page puts the cursor in the search box (the box shows the key).
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
+    if (e.key !== "/" || typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    controls.textbox.focus();
+  });
+
+  // On the landing the placeholder walks through the things the box takes, fading between
+  // them (styles.css fades it while .ph-out is on). Not for anyone who has asked for less motion.
+  if (window.matchMedia && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const takes = [
+      "Inspect link or Steam profile",
+      "steam://run/730//+csgo_econ_action_preview…",
+      "steamcommunity.com/id/yourname",
+      "A SteamID, like 7656119…",
+    ];
+    let showing = 0;
+    setInterval(() => {
+      if (document.hidden || !document.body.classList.contains("pre-search")) {
+        controls.textbox.placeholder = takes[showing = 0];
+        return;
+      }
+      controls.textbox.classList.add("ph-out");
+      setTimeout(() => {
+        controls.textbox.placeholder = takes[showing = (showing + 1) % takes.length];
+        controls.textbox.classList.remove("ph-out");
+      }, 260);
+    }, 3200);
+  }
 
   renderRecents(); // draw any stored history into the landing
 
@@ -573,7 +704,6 @@ function post(url, key) {
     card.classList.remove("pending");
   };
 
-  const start = performance.now();
   fetch(`/api?${new URLSearchParams({url})}`)
     .then((response) => response.json())
     .then((iteminfo) => {
@@ -597,10 +727,9 @@ function post(url, key) {
         return;
       }
 
-      const loadTime = ((performance.now() - start) / 1000).toFixed(2);
       reveal();
       try {
-        populateCard(card, iteminfo, url, loadTime);
+        populateCard(card, iteminfo, url);
         if (assetId) cardsByAssetId.set(assetId, card);
         card._iteminfo = iteminfo; // stash so a later re-view (from cache) can re-record it
         addRecentItem(iteminfo, key);
@@ -623,7 +752,7 @@ function post(url, key) {
 // there and the functions stay ordinary globals loaded via <script>.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    renderName, renderPrice, renderErrorCard, renderLinks, itemTitle, submitSearch,
+    renderName, renderPrice, renderTag, renderErrorCard, renderLinks, itemTitle, submitSearch, kindOfInput,
     __setControls: (c) => { controls = c; },
   };
 }

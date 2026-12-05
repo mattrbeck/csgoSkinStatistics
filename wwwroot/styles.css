@@ -1,35 +1,38 @@
-:root {
-  --gray: #1f2d3a;
-  --dark: #0f1d2a;
-  --light: #2f3d4a;
-  --pop: #2ecc71;
-  --text: #ecf0f1;
+/* stylelint-disable no-descending-specificity -- the rules are grouped by the part of the
+   page they draw, and the states several controls share are written once ahead of them; none of
+   the pairs this rule pairs up is decided by order. */
 
-  /* Lato, and until it loads the metric-matched stand-ins declared in index.html's inline CSS. */
-  --font: "Lato", "Lato Fallback", "Lato Fallback Android", sans-serif;
-  --error: #cc492f;
-  --souvenir: #ccb22f;
+/* The whole site's look: near-black chrome that stays out of the way, so the only colour on a
+   page is the colour the game gave the item - its rarity, its wear - and one green for the
+   wordmark, the main action and focus.
 
-  /* Quality colors based on CS2 schema */
-  --genuine: #4D7455;    /* Genuine - Green */
-  --vintage: #476291;    /* Vintage - Blue */
-  --valve: #A050CF;      /* Developer/Valve - Purple */
-  --selfmade: #70B04A;   /* Self-Made - Bright Green */
-}
+   This file is the second half of it. The first is the critical CSS inlined in index.html, which
+   paints before this arrives, and nothing said there is said again here: the tokens (:root), the
+   page's own box and type, and the resting layout of the header, the headline and the search box
+   in both of their arrangements. What follows adds to those rules - transitions, hover and
+   focus, and everything below the fold.
 
-body {
-  overflow-x: hidden;
-  position: relative;
-  min-height: 100%;
-  margin: 0;
-  font-family: var(--font);
-  color: var(--text);
-  background: var(--gray);
-}
+   The tokens, for reference (index.html has the values):
+     --bg --surface --raised --stage --hover   chrome, darkest first: the page, a card on it, a
+                                               control on a card, a skin's stage, a card under
+                                               the pointer
+     --line --line-2                           a hair of a border, and a firmer one
+     --text --text-2 --text-3                  type, loudest first
+     --pop --error                             the accent (wordmark, the one main action on a
+                                               screen, focus rings - nothing else), and failure
+     --fn --mw --ft --ww --bs                  wear, best to worst
+     --stattrak --souvenir --genuine --vintage --valve --selfmade   item qualities
+     --font --mono                             text, and every number a player compares
+     --ramp                                    the 0-1 float scale as its five wear bands, with a
+                                               hair of the ground between them (at 7, 15, 38 and
+                                               45%); drawn by every gauge on the site
+     --ease                                    the curve things arrive and settle by */
 
-/* Form controls don't inherit the page font: they fall back to a UA default (Arial here), and
-   <select> vs <button> resolve to different faces on mobile, which read as mismatched. Pull them
-   all back to the site font. */
+/* The light on the item page's stage follows the pointer; registered so it can glide there. */
+@property --lx { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+
+@property --ly { syntax: "<percentage>"; inherits: true; initial-value: 62%; }
+
 button,
 input,
 select,
@@ -39,387 +42,718 @@ textarea {
 
 ::selection {
   background: var(--text);
-  color: var(--dark); /* dark text on the light highlight; without it selected text is invisible */
+  color: var(--bg);
 }
 
-/* Visible to screen readers, off-screen for sighted users. Used for the page's <h1>, which
-   gives assistive tech a heading to anchor on without adding visible chrome (density-first). */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* .page-shift is just the content column below the top bar now — the search no longer lives in it
-   and the top bar owns the landing→results slide, so there's no page-level transform. */
-
-.search-hint {
-  margin-top: 12px;
-  max-height: 40px;
+a,
+a:visited,
+a:hover,
+a:focus,
+a:active {
+  text-decoration: none;
   color: var(--text);
-  opacity: 0.5;
-  font-size: 14px;
-  text-align: center;
-  transition: opacity 0.3s ease, max-height 0.45s ease, margin 0.45s ease;
 }
 
-/* After a search the hint fades and collapses so it doesn't sit above the results. */
-body:not(.pre-search) .search-hint {
-  opacity: 0;
-  max-height: 0;
+/* A small capital label over the thing it names. */
+.eyebrow {
   margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- Top bar ---------------------------------------------------------------------------------
+   The wordmark, the landing's headline and the one search box are absolutely positioned in the
+   header and slide between two arrangements: a centred column on the landing, and wordmark left +
+   search up top once there is a result. */
+#site-header {
+  /* The search box's glow (below) is wider than a phone; it must not widen the page. */
+  overflow-x: clip;
+  transition: height 0.45s var(--ease), border-color 0.3s ease;
+}
+
+/* The landing's one flourish: the wear scale, as a line across the very top. */
+#site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--fn) 7%, var(--mw) 0 15%, var(--ft) 0 38%, var(--ww) 0 45%, var(--bs) 0);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+body.pre-search #site-header::before {
+  opacity: 0.85;
+}
+
+.logo {
+  transition: top 0.45s var(--ease), transform 0.45s var(--ease), filter 0.15s ease;
+}
+
+.logo:link, .logo:visited, .logo:hover, .logo:focus, .logo:active {
+  color: var(--bg);
+}
+
+.logo:hover {
+  filter: brightness(1.08);
+}
+
+.hero {
+  transition: opacity 0.3s ease;
+}
+
+/* Off the landing the headline is still the page's heading, just not drawn. */
+body:not(.pre-search) .hero {
+  opacity: 0;
+  transition: none;
+}
+
+.topbar-search {
+  margin: 0;
+  transition: top 0.45s var(--ease), width 0.45s var(--ease), height 0.45s var(--ease),
+              padding 0.45s var(--ease), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.topbar-search:hover {
+  border-color: var(--line-2);
+}
+
+.topbar-search:focus-within {
+  border-color: var(--pop);
+}
+
+/* A soft light behind the landing's box that wakes when the box is in use. */
+.topbar-search::before {
+  content: "";
+  position: absolute;
+  inset: -56px -90px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(46 204 113 / 15%), #0000);
+  opacity: 0;
+  transition: opacity 0.35s ease;
   pointer-events: none;
 }
 
-/* "Try an example" — landing-only (pre-search) sample inspect links; clicking one runs the lookup.
-   Hidden once a search has been made, like the hint above. */
-.examples {
-  display: none;
-  max-width: 620px;
-  margin: 22px auto 0;
+body.pre-search .topbar-search::before {
+  opacity: 0.45;
 }
-body.pre-search .examples { display: block; }
 
-.examples-head {
-  color: var(--text);
-  opacity: 0.5;
-  font-size: 13px;
-  text-align: center;
+body.pre-search .topbar-search:focus-within::before {
+  opacity: 1;
+}
+
+#textbox {
+  transition: font-size 0.45s var(--ease);
+}
+
+/* The landing's placeholder walks through the things the box takes (post.js swaps the text
+   while it is faded out). */
+#textbox::placeholder {
+  transition: opacity 0.25s ease;
+}
+
+#textbox.ph-out::placeholder {
+  opacity: 0;
+}
+
+/* What was typed has been recognised: said in the box, before it is sent. */
+.search-kind {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.search-kind::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--pop);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.search-kind[hidden],
+body:not(.pre-search) .search-kind {
+  display: none;
+}
+
+body.pre-search .search-key,
+.topbar-search:focus-within .search-key {
+  display: none;
+}
+
+#button,
+#cancel-button {
+  transition: background-color 0.15s ease, color 0.15s ease, filter 0.15s ease, transform 0.12s ease,
+              flex-basis 0.45s var(--ease), height 0.45s var(--ease);
+}
+
+#button svg {
+  transition: transform 0.2s var(--ease);
+}
+
+#button:hover {
+  background: var(--pop);
+  color: var(--bg);
+}
+
+#button:active,
+#cancel-button:active {
+  transform: scale(0.94);
+}
+
+/* On the landing the button is the page's main action, so it is the green one, with an arrow. */
+body.pre-search #button {
+  background: var(--pop);
+  color: var(--bg);
+}
+
+body.pre-search #button:hover {
+  filter: brightness(1.1);
+}
+
+body.pre-search #button:hover svg {
+  transform: translateX(2px);
+}
+
+.i-go,
+body.pre-search .i-find {
+  display: none;
+}
+
+body.pre-search .i-go {
+  display: inline;
+}
+
+#cancel-button {
+  color: var(--error);
+}
+
+#cancel-button:hover {
+  background: var(--error);
+  color: var(--bg);
+}
+
+/* ---- Landing: examples and recent lookups ---------------------------------------------------- */
+.examples,
+#recent-lookups {
+  width: min(680px, 100% - 32px);
+  margin: 0 auto;
+}
+
+.examples {
+  margin-bottom: 34px;
+}
+
+body.pre-search .examples {
+  display: block;
+}
+
+body:not(.pre-search) #recent-lookups {
+  display: none;
+}
+
+.examples .eyebrow,
+.recents-head {
   margin-bottom: 10px;
 }
 
 .examples-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 10px;
-  justify-content: center;
 }
 
 .example-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 260px;
-  max-width: 300px;
-  padding: 8px 12px;
-  background: var(--dark);
-  border: 1px solid var(--light);
-  border-radius: 10px;
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  text-decoration: none;
-  font-family: var(--font);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  gap: 14px;
+  padding: 8px 16px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease);
 }
 
 .example-item:hover {
-  border-color: var(--pop);
-  transform: translateY(-1px);
+  border-color: var(--line-2);
+  background-color: var(--hover);
+  transform: translateY(-2px);
+}
+
+.example-item:active {
+  transform: scale(0.99);
+}
+
+/* A skin's stage, small: lit from below in its rarity's colour (--rc), with a line of it along
+   the bottom edge. The inventory card and the item page draw the same thing at their own sizes. */
+.example-stage {
+  position: relative;
+  flex: 0 0 96px;
+  height: 70px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: inset 0 -2px var(--rc);
+}
+
+.example-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(85% 95% at 50% 100%, var(--rc) 0%, #0000 72%);
+  opacity: 0.28;
+  transition: opacity 0.28s ease;
+}
+
+.example-item:hover .example-stage::before {
+  opacity: 0.55;
 }
 
 .example-thumb {
-  width: 54px;
-  height: 40px;
+  position: absolute;
+  inset: 4px 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 8px);
   object-fit: contain;
-  flex-shrink: 0;
+  transition: transform 0.28s var(--ease), filter 0.28s ease;
+}
+
+.example-item:hover .example-thumb {
+  transform: scale(1.1) rotate(-2deg);
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 55%));
 }
 
 .example-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .example-title {
-  font-weight: bold;
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+/* The weapon is the quieter half of a name everywhere: it is the finish that tells two apart. */
+.wpn {
+  color: var(--text-2);
+  font-weight: 500;
 }
 
 .example-sub {
-  font-size: 12px;
-  opacity: 0.6;
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
-/* "Recent lookups" — landing-only (pre-search) history rows, populated from localStorage; the host
-   carries [hidden] when empty. Each row re-runs its lookup on click; its left edge is rarity-tinted. */
-#recent-lookups {
-  max-width: 620px;
-  margin: 22px auto 0;
-}
-body:not(.pre-search) #recent-lookups { display: none; }
-
-.recents-head {
-  color: var(--text);
-  opacity: 0.5;
-  font-size: 13px;
-  text-align: center;
-  margin-bottom: 10px;
+.example-arrow {
+  flex: 0 0 16px;
+  height: 16px;
+  opacity: 0.45;
+  transition: opacity 0.16s ease, transform 0.2s var(--ease);
 }
 
+.example-item:hover .example-arrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+
+/* Recent lookups: plain rows with a hair between them, lit only under the pointer. */
 .recents-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .recent-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box; /* keep padding + border inside the 620px cap so rows don't overflow right */
-  padding: 7px 12px;
-  background: var(--dark);
-  border: 1px solid var(--light);
-  border-left: 3px solid var(--light);
+  gap: 14px;
+  min-height: 48px;
+  margin: 0 -10px;
+  padding: 4px 10px;
   border-radius: 8px;
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  text-decoration: none;
-  font-family: var(--font);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.15s ease;
+}
+
+.recent-row + .recent-row {
+  box-shadow: 0 -1px var(--line);
 }
 
 .recent-row:hover {
-  border-color: var(--pop);
-  transform: translateY(-1px);
+  background-color: var(--surface);
 }
 
 .recent-thumb {
-  width: 46px;
-  height: 34px;
-  flex-shrink: 0;
   display: flex;
+  flex: 0 0 48px;
   align-items: center;
   justify-content: center;
+  height: 36px;
 }
 
 .recent-thumb img {
   max-width: 100%;
-  max-height: 34px;
+  max-height: 36px;
   object-fit: contain;
+  transition: transform 0.25s var(--ease);
 }
 
-/* Profile rows: round avatar + a small "Since YYYY" / "Inventory" tag instead of float/wear. */
+.recent-row:hover .recent-thumb img {
+  transform: scale(1.12);
+}
+
 .recent-thumb.avatar img {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 8px;
   object-fit: cover;
 }
 
-.recent-tag {
-  font-size: 12px;
-  opacity: 0.6;
-  white-space: nowrap;
-}
-
-/* Name + rare-pattern chip share the row's flexible middle; the name truncates so the chip
-   (which never shrinks) stays visible right after it, and the meta keeps its place on the right. */
 .recent-nameblock {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .recent-name {
   min-width: 0;
-  font-weight: bold;
-  font-size: 14px;
-  white-space: nowrap;
   overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* The bar between weapon and finish is not drawn, so the weapon keeps its distance itself. */
+.recent-name .wpn {
+  margin-right: 0.28em;
+}
+
+.recent-nameblock .special-chip {
+  flex: 0 0 auto;
 }
 
 .recent-meta {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
   flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
   font-size: 13px;
 }
 
-.recent-wear {
-  font-size: 11px;
-  font-weight: bold;
-  opacity: 0.7;
+.recent-tag {
+  color: var(--text-2);
+  white-space: nowrap;
 }
-.recent-float { font-variant-numeric: tabular-nums; }
-.recent-float.wear-fn { color: #2ecc71; }
-.recent-float.wear-mw { color: #82c91e; }
-.recent-float.wear-ft { color: #f1c40f; }
-.recent-float.wear-ww { color: #e67e22; }
-.recent-float.wear-bs { color: #e74c3c; }
+
+.recent-float {
+  min-width: 56px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 
 .recents-toggle {
   display: block;
-  margin: 8px auto 0;
+  margin: 8px 0 0 -10px;
   padding: 4px 10px;
+  border: 0;
   background: none;
-  border: none;
-  color: var(--pop);
-  font-family: var(--font);
+  color: var(--text-2);
   font-size: 13px;
   cursor: pointer;
-  opacity: 0.85;
 }
 
 .recents-toggle:hover {
-  opacity: 1;
-  text-decoration: underline;
+  color: var(--text);
 }
 
-/* One page, two result views. A profile search adds body.mode-inventory (post.js) to show the
-   inventory area and hide the item cards; an item search uses mode-item. The landing sections
-   (hint / recents / examples) are gated on body.pre-search, so they hide in either mode. */
-#inventory-area { display: none; }
-body.mode-inventory #inventory-area { display: block; }
-
-/* The inventory's filter bar is position:sticky, but an overflow-x:hidden <body> becomes a scroll
-   container that defeats sticky on iOS Safari (Chrome papers over it). The bar only exists in the
-   inventory view, which has no horizontal overflow to clip, so lift body's clip here — leaving it in
-   place on the landing/item views, which do rely on it. */
-body.mode-inventory { overflow-x: visible; }
-
-/* Respect reduced-motion: skip the hero entirely - the search just stays at the top. */
-@media (prefers-reduced-motion: reduce) {
-  .page-shift {
-    transition: none;
-  }
-
-  body.pre-search .page-shift {
-    transform: none;
-  }
+/* ---- Views ----------------------------------------------------------------------------------- */
+#inventory-area {
+  display: none;
 }
 
-html {
-  height: 100%;
-  font-size: 16px;
+body.mode-inventory #inventory-area {
+  display: block;
 }
 
-/* A single keyboard-only focus ring for every interactive element. :focus-visible keeps it off
-   mouse clicks, so it adds no visual chrome during normal use. */
-:focus-visible {
-  outline: 2px solid var(--pop);
-  outline-offset: 2px;
+/* The toolbar sticks to the top of the inventory, and `overflow-x: hidden` on body would make
+   body the scroller it sticks to. The grid is laid out so that it cannot overflow sideways. */
+body.mode-inventory {
+  overflow-x: visible;
 }
 
-
-/* Item page: the current item's card (mirroring an inventory grid item, plus the extra
-   wear/quality/origin/id fields). One card at a time — a new search replaces it; back/forward and
-   "Recent lookups" bring past items back. Shown only while an item search is active (mode-item), so
-   it never lingers on the landing or behind the inventory view. */
 #item-card-outer {
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 0 12px 24px;
+  padding: 24px var(--gutter) 56px;
 }
-body.mode-item #item-card-outer { display: flex; }
 
-/* Picture top-left, data beside it; under both, what is applied to the item, one row each, and
-   then where to go from here. On narrow screens the four areas stack in that order. */
+body.mode-item #item-card-outer {
+  display: flex;
+}
+
+#error-display {
+  max-width: 608px;
+  margin: 24px auto;
+  color: var(--error);
+  text-align: center;
+}
+
+#status-outer {
+  margin-bottom: 30px;
+}
+
+#status {
+  padding: 4px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* ---- Shared pieces: wear pill, float gauge, rare-pattern chip, tooltips ---------------------- */
+.wear-pill {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentcolor 14%, #0000);
+  font: 600 10.5px/1.5 var(--mono);
+}
+
+.wear-pill.fn { color: var(--fn); }
+.wear-pill.mw { color: var(--mw); }
+.wear-pill.ft { color: var(--ft); }
+.wear-pill.ww { color: var(--ww); }
+.wear-pill.bs { color: var(--bs); }
+
+/* 0-1 float scale with the five wear zones; the needle shows where this item sits. */
+.float-bar {
+  position: relative;
+  flex: 1;
+  min-width: 36px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ramp);
+}
+
+/* Invisible halo so the bar doesn't demand pixel-perfect hovering for its tooltip. */
+.float-bar::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+/* Wear values this skin's paint kit can't roll. */
+.float-bar-dim {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-color: color-mix(in srgb, var(--surface) 82%, #0000);
+}
+
+.float-bar-dim:first-child {
+  left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.float-bar-dim:nth-child(2) {
+  right: 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.float-marker {
+  position: absolute;
+  top: -7px;
+  width: 3px;
+  height: 22px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 14px rgb(255 255 255 / 45%);
+  animation: sweep 1.1s cubic-bezier(0.3, 1.25, 0.4, 1) 0.35s backwards;
+}
+
+/* Rare-pattern chip. Border/background tint + dot fill are set inline per-kind by
+   buildSpecialChip (special-chip.js); the inventory card's shadow tree has its own copy. */
+.special-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font: 600 11px/1.5 var(--font);
+  vertical-align: middle;
+}
+
+.special-chip__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+/* Let the label wrap as a last resort so a long "92% / 45% mag" never overflows. */
+.special-chip__text {
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* What a figure rests on, or what a thing is, as a small box that rises to meet the pointer: on
+   hover, on focus, and on a tap (which a title attribute never answers - see setTip in decals.js).
+   The one place the site casts a shadow. */
+.float-bar[data-range]:is(:hover, :focus)::before,
+.card-price[data-label]:is(:hover, :focus)::after,
+.decal-total[data-label]:is(:hover, :focus)::after {
+  position: absolute;
+  z-index: 4;
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 8px;
+  background-color: #232932;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  color: var(--text);
+  font: 500 12px/1.4 var(--font);
+  letter-spacing: 0;
+  white-space: nowrap;
+  transition: opacity 0.14s ease, translate 0.14s ease;
+  pointer-events: none;
+}
+
+/* The box exists only while it is shown (a hidden one is still laid out, and can widen the page),
+   so it fades in from here. */
+@starting-style {
+  .float-bar[data-range]:is(:hover, :focus)::before,
+  .card-price[data-label]:is(:hover, :focus)::after,
+  .decal-total[data-label]:is(:hover, :focus)::after {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+.float-bar[data-range]:is(:hover, :focus)::before {
+  content: attr(data-range);
+  bottom: calc(100% + 12px);
+  left: 50%;
+
+  /* --tt-shift nudges the tooltip back on-screen near a viewport edge (set by enableTooltip). */
+  transform: translateX(calc(-50% + var(--tt-shift, 0px)));
+}
+
+.card-price[data-label]:is(:hover, :focus)::after,
+.decal-total[data-label]:is(:hover, :focus)::after {
+  content: attr(data-label);
+  right: 0;
+  width: max-content;
+  max-width: 220px;
+  white-space: normal;
+}
+
+.card-price[data-label]:is(:hover, :focus)::after {
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+}
+
+.decal-total[data-label]:is(:hover, :focus)::after {
+  top: calc(100% + 6px);
+}
+
+/* ---- The item page ---------------------------------------------------------------------------
+   One item: its picture on a stage lit in its rarity's colour (--rc, set by post.js), and beside
+   it what it is, what it is worth, and its float as an instrument. What is applied to it runs
+   underneath. */
 .item-card {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: minmax(0, 1.122fr) minmax(0, 1fr);
   grid-template-areas:
+    "back back"
     "media body"
-    "decals decals"
-    "actions actions";
-  gap: 14px 20px;
-  align-items: start;
-  width: min(760px, 100%);
-  padding: 18px;
-  border-radius: 8px;
-  border-left: 4px solid var(--light);
-  background-color: var(--dark);
-  transition: opacity 0.3s ease;
+    "decals decals";
+  gap: 0 44px;
+  width: min(1120px, 100%);
 }
 
-/* Holds its place at the top of the stack but stays invisible until revealed, so a fast
-   lookup fills the card in without ever flashing a loading state. */
 .item-card.pending {
   display: none;
 }
 
-/* While an item resolves (slow for s/a/d/m links that go through the Game Coordinator), the
-   card sits dimmed with a shimmer sweeping across it, so the wait reads as active, not stuck.
-   overflow/position are scoped to .loading so they don't clip decal/float tooltips once the
-   real data renders. */
+/* Waiting on a slow lookup: the whole page breathes rather than a bar sweeping across it. */
 .item-card.loading {
-  position: relative;
-  overflow: hidden;
-  opacity: 0.6;
+  animation: breathe 1.4s ease-in-out infinite;
 }
 
-.item-card.loading::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, var(--light), transparent);
-  animation: card-shimmer 1.4s infinite;
+.item-card.loading .card-body > :not(.card-name),
+.item-card.loading .card-rarity {
+  visibility: hidden;
 }
 
-@keyframes card-shimmer {
-  to {
-    left: 100%;
-  }
+/* An item already on show was asked for again: its stage's edge lights for a moment. */
+.item-card.resurfaced .card-image-frame {
+  animation: relight 0.7s ease;
 }
 
-/* Brief highlight when a repeat search moves an existing card back to the top. */
-.item-card.resurfaced {
-  animation: resurface-flash 0.7s ease;
-}
-
-@keyframes resurface-flash {
-  from {
-    box-shadow: 0 0 0 2px var(--pop);
-  }
-
-  to {
-    box-shadow: 0 0 0 2px transparent;
-  }
+.card-back {
+  grid-area: back;
+  justify-self: start;
+  margin-bottom: 18px;
+  gap: 8px;
 }
 
 .card-image-frame {
   grid-area: media;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 240px;
-  border-radius: 4px;
-  background-color: var(--gray);
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: inset 0 -3px var(--rc, #0000);
+  transition: --lx 0.25s var(--ease), --ly 0.25s var(--ease);
+  animation: fade 0.5s ease both;
 }
 
+.card-image-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 300px at var(--lx) var(--ly),
+    color-mix(in srgb, var(--rc, #0000) 30%, #0000), #0000);
+}
+
+/* The item arrives, then idles on a slow bob. */
 .card-image {
-  /* Fill the frame and let object-fit letterbox. iOS Safari ignores a percentage max-height on a
-     flex-child image until a re-layout (so the image renders at natural size until reload); an
-     explicit width/height + object-fit sidesteps that bug. */
-  width: 100%;
-  height: 100%;
+  position: relative;
+  width: 86%;
+  max-height: 86%;
   object-fit: contain;
+  filter: drop-shadow(0 22px 14px rgb(0 0 0 / 45%));
+  animation: arrive 0.7s var(--ease) 0.08s backwards, bob 6s ease-in-out 0.8s infinite;
 }
 
-/* The decoded item carries no image; some items (medals, music kits, skins the catalog
-   predates) resolve to none, and failed lookups have none either. Show a faint glyph in
-   place of an empty box. The placeholder appears only when the <img> has no src. */
 .card-image:not([src]) {
   display: none;
 }
@@ -428,209 +762,91 @@ body.mode-item #item-card-outer { display: flex; }
   display: none;
   width: 56px;
   height: 56px;
-  color: var(--light);
+  color: var(--raised);
 }
 
 .card-image:not([src]) + .card-image-placeholder {
   display: block;
 }
 
-.card-body {
-  grid-area: body;
-  min-width: 0;
-}
-
-.card-name {
-  margin-bottom: 12px;
-  color: var(--text);
-  font-size: 18px;
-  font-weight: bold;
-  word-wrap: break-word;
-}
-
-/* The item's value, floated into the top-right corner so a short name sits beside it and a long
-   one flows underneath - the inventory card's price tag, at this card's larger scale. Empty (no
-   price known) it has no box at all. */
-.card-price {
-  position: relative;
-  float: right;
-  margin-left: 12px;
-  color: var(--price, #7fdca4);
-  font-size: 18px;
+.card-tag,
+.card-rarity {
+  position: absolute;
+  top: 14px;
+  font-size: 12px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  white-space: nowrap;
 }
 
-/* Subtitle under the name - used for the specific reason on an error card. */
-.card-submessage {
-  margin: -6px 0 12px;
-  color: var(--text);
-  font-size: 13px;
-  opacity: 0.7;
+.card-tag {
+  left: 16px;
+  color: var(--stattrak);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.card-submessage:empty {
-  display: none;
-}
-
-/* Failed lookup: keep a placeholder card in the stack (red edge, glyph, reason) rather than
-   silently dropping it. The rule that hides its empty detail rows lives after those rows'
-   base styles (below), to keep selector specificity in source order. */
-.item-card.error {
-  border-left-color: var(--error);
-}
-
-/* Rare-pattern chip (fade %, Ruby, blue gem, glove tier, ...): a colored dot + the
-   attribute text, shown after the Pattern seed. Border/background tint and dot fill are
-   set inline per-kind by buildSpecialChip (special-chip.js); this is just the shared shape. */
-.special-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 2px 8px 2px 6px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.5;
-  vertical-align: middle;
-}
-
-.special-chip__dot {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-}
-
-/* On a wide card the chip sits after the seed on one line; on a narrow one the pattern line
-   wraps it to its own line (see .card-pattern-line), and this lets the label itself wrap as a
-   last resort so a long "Blue Gem 92% / 45% mag" can never push the card off-screen. */
-.special-chip__text {
-  min-width: 0;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-/* In a recent-lookups row the chip holds its width; the name truncates around it instead. */
-.recent-nameblock .special-chip {
-  flex: 0 0 auto;
-}
-
-.stattrak-badge {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background-color: var(--pop);
-  color: var(--gray);
-  font-size: 11px;
-  font-weight: bold;
-  vertical-align: middle;
-}
-
-/* The kill count slides out of the ST badge on hover; :focus covers taps (the badge is
-   focusable) and keyboard users. Mirrors the inventory card. */
-.st-detail {
-  display: inline-block;
-  max-width: 0;
-  overflow: hidden;
-  white-space: pre;
-  vertical-align: bottom;
-  transition: max-width 0.25s ease;
-}
-
-.stattrak-badge:is(:hover, :focus) .st-detail {
-  max-width: 110px;
-}
-
-.card-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 22px;
-  margin-bottom: 10px;
-}
-
-.card-float {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.card-muted {
-  opacity: 0.6;
-}
-
-/* "Pattern" matches the inventory page's label; the help cursor + title hint at the
-   technical name (paint seed). */
-.card-help {
-  cursor: help;
-}
-
-.card-pattern-line {
-  font-size: 14px;
-  flex-wrap: wrap;
-  row-gap: 6px;
+.card-tag.souvenir {
+  color: var(--souvenir);
 }
 
 .card-rarity {
-  margin-left: auto;
-  font-weight: 600;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
-.card-meta {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px 16px;
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--light);
-  font-size: 13px;
+.card-rarity:not(:empty)::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rc);
 }
 
-.card-meta > div {
+/* The details arrive in order, after the picture. */
+.card-body {
+  grid-area: body;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
 }
 
-.card-meta > div[hidden] {
-  display: none;
+.card-body > * {
+  animation: rise 0.5s var(--ease) both;
 }
 
-.card-meta dt {
-  opacity: 0.6;
+.card-body > :nth-child(1) { animation-delay: 0.1s; }
+.card-body > :nth-child(3) { animation-delay: 0.16s; }
+.card-body > :nth-child(4) { animation-delay: 0.22s; }
+.card-body > :nth-child(5) { animation-delay: 0.28s; }
+.card-body > :nth-child(6) { animation-delay: 0.34s; }
+
+/* "AK-47 | Fire Serpent", set as the weapon over the finish. The bar between them is still in
+   the text (for a copy, and for a screen reader); it just is not drawn. */
+.card-name {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
 }
 
-.card-meta dd {
-  margin: 0;
-  color: var(--text);
-  text-align: right;
-  word-break: break-all;
+.card-name .wpn {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
 }
 
-.card-loadtime {
-  margin-top: 10px;
-  font-size: 11px;
-  opacity: 0.4;
+.sep {
+  font-size: 0;
 }
 
-.card-loadtime:empty {
-  display: none;
-}
-
-.knife::before {
+.knife .wpn::before,
+.card-name.knife:not(:has(.wpn))::before {
   content: "\2605  ";
-  color: var(--pop);
-  line-height: 0; /* Avoid changing height of box. */
-}
-
-.souvenir::before {
-  content: "Souvenir  ";
-  color: var(--souvenir);
 }
 
 .genuine::before {
@@ -653,148 +869,398 @@ body.mode-item #item-card-outer { display: flex; }
   color: var(--selfmade);
 }
 
-/* The float bar and wear pill are shared with the inventory card (decals.js builds the DOM; the
-   inventory component keeps its own copy of this CSS in its shadow root). The bar stretches into
-   the float line via this slot. */
+.card-submessage {
+  margin-top: -14px;
+  color: var(--text-2);
+}
+
+.card-submessage:empty,
+.card-value:not(:has(.card-price:not(:empty))) {
+  display: none;
+}
+
+.card-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.card-price {
+  position: relative;
+  color: var(--text);
+  font: 500 32px/1.1 var(--mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The float, as an instrument: the reading, the scale it sits on, and what this skin can roll. */
+.card-float-line {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card-float-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-float-head .wear-pill {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font: 600 12px/1.4 var(--font);
+}
+
+.card-float {
+  font: 500 30px/1.1 var(--mono);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* A float is exact to about seven places; the digits past the sixth are there, dimmed. */
+.card-float span {
+  color: var(--text-3);
+}
+
 .card-float-bar-slot {
   display: flex;
-  flex: 1;
+  padding-top: 8px;
 }
 
-.wear-pill {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border: 1px solid currentcolor;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: bold;
-  line-height: 1.3;
-}
-
-.wear-pill.fn { color: #2ecc71; }
-.wear-pill.mw { color: #82c91e; }
-.wear-pill.ft { color: #f1c40f; }
-.wear-pill.ww { color: #e67e22; }
-.wear-pill.bs { color: #e74c3c; }
-
-/* 0-1 float scale with the five wear zones; the marker shows where this item sits. */
-.float-bar {
+.card-zones {
   position: relative;
-  flex: 1;
-  min-width: 36px;
-  height: 6px;
-  border-radius: 3px;
-  opacity: 0.9;
-  background: linear-gradient(90deg,
-    #2ecc71 0 7%, #82c91e 7% 15%, #f1c40f 15% 38%, #e67e22 38% 45%, #e74c3c 45% 100%);
+  height: 16px;
+  margin-top: -6px;
+  color: var(--text-3);
+  font: 500 10.5px var(--mono);
 }
 
-/* Invisible halo so the thin bar doesn't demand pixel-perfect hovering for its tooltip. */
-.float-bar::after {
+.card-zones i {
+  position: absolute;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+
+.card-zones i:nth-child(1) { left: 3.5%; }
+.card-zones i:nth-child(2) { left: 11%; }
+.card-zones i:nth-child(3) { left: 26.5%; }
+.card-zones i:nth-child(4) { left: 41.5%; }
+.card-zones i:nth-child(5) { left: 72.5%; }
+
+.card-zones .on {
+  color: var(--wc);
+}
+
+.card-range {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.card-range:empty {
+  display: none;
+}
+
+.card-range b {
+  color: var(--text);
+  font: 12.5px var(--mono);
+}
+
+/* The facts, with a rule between neighbours. Each draws the rule in the gap to its left and the
+   row cuts off what falls outside it, so the first on a line has none however they wrap. */
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 41px;
+  margin: 0;
+  overflow: clip;
+}
+
+.card-meta > div {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.card-meta > div::before {
   content: "";
   position: absolute;
-  inset: -7px 0;
+  inset: 0 auto 0 -21px;
+  width: 1px;
+  background: var(--line);
 }
 
-/* The skin's possible wear range, shown on hover/focus. */
-.float-bar[data-range]::before {
-  content: attr(data-range);
-  position: absolute;
-  bottom: calc(100% + 7px);
-  left: 50%;
-  padding: 3px 8px;
+.card-meta > div[hidden],
+.card-meta > div[style*="none"] {
+  display: none;
+}
 
-  /* --tt-shift nudges the tooltip back on-screen near a viewport edge (set by enableTooltip). */
-  transform: translateX(calc(-50% + var(--tt-shift, 0px)));
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-  color: var(--text);
+.card-meta dt {
+  color: var(--text-3);
   font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card-meta dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 16px;
+  word-break: break-all;
+}
+
+.card-paintseed,
+.card-itemid {
+  font-family: var(--mono);
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+/* The one green thing on the page: what most people came to do. */
+.card-inspect {
+  display: inline-flex;
+  flex: 1 1 130px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: var(--pop);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-  pointer-events: none;
-  z-index: 3;
+  transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+
+  /* The inspect link is a steam:// URL; suppress iOS Safari's native long-press menu (which
+     can't copy a custom-scheme link) so enableLongPressCopy can handle the hold instead. */
+  -webkit-touch-callout: none;
+
+  &,
+  &:visited,
+  &:hover,
+  &:focus,
+  &:active {
+    color: var(--bg);
+  }
+
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 6px 20px rgb(46 204 113 / 30%);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  /* Disabled look when no valid link is attached. */
+  &[href="#"] {
+    background: var(--raised);
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  /* Held past the copy threshold, awaiting release. */
+  &.arming {
+    filter: brightness(1.2);
+  }
+
+  /* Brief confirmation after a long-press copy (mobile has no hover state to borrow). */
+  &.copied {
+    position: relative;
+  }
+
+  &.copied::after {
+    content: "Copied";
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    padding: 4px 8px;
+    transform: translateX(-50%);
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    background-color: var(--raised);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 4;
+  }
 }
 
-.float-bar[data-range]:is(:hover, :focus)::before {
-  opacity: 1;
+/* The quieter actions beside it, and the way back to the owner's inventory above the stage. */
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+
+  &:hover {
+    border-color: rgb(255 255 255 / 24%);
+    background-color: var(--raised);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  & svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 0.2s var(--ease);
+  }
+
+  &[target="_blank"]::after {
+    content: "\2197";
+    color: var(--text-2);
+  }
 }
 
-.float-bar-dim {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background-color: rgb(15 29 42 / 70%);
+.card-back,
+.card-back:visited {
+  height: auto;
+  padding: 0;
+  border: 0;
+  color: var(--text-2);
+  font-size: 13px;
+
+  &:hover {
+    background: none;
+    color: var(--text);
+  }
+
+  &:hover svg {
+    transform: translateX(-3px);
+  }
 }
 
-.float-bar-dim:first-child {
-  left: 0;
-  border-radius: 3px 0 0 3px;
+/* "Copy link" says "Copied" for a moment, with its tick drawn in. */
+.card-copy {
+  min-width: 132px;
+
+  & .i-tick {
+    display: none;
+    stroke-dasharray: 24;
+    animation: draw 0.3s ease-out both;
+  }
+
+  &[data-done] {
+    border-color: var(--pop);
+    color: var(--pop);
+  }
+
+  &[data-done] .i-copy {
+    display: none;
+  }
+
+  &[data-done] .i-tick {
+    display: inline;
+  }
 }
 
-.float-bar-dim:nth-child(2) {
-  right: 0;
-  border-radius: 0 3px 3px 0;
-}
-
-.float-marker {
-  position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 12px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background-color: var(--text);
-}
-
-/* What is applied to the item - stickers, a charm or slab, an agent's patches - as rows: picture,
-   name, what it costs. Two columns where the card is wide enough for two names. */
+/* What is applied to it: one tile each, named and priced. */
 .decal-list {
   grid-area: decals;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 8px 20px;
-  margin: 0;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--light);
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+  position: relative;
+  margin: 36px 0 0;
+  padding: 0;
   list-style: none;
+  animation: rise 0.5s var(--ease) 0.42s both;
 }
 
 .decal-list:empty {
   display: none;
 }
 
+.decal-list::before {
+  content: "Applied";
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .decal-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--surface);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.decal-row:hover {
+  border-color: var(--line-2);
+  background-color: var(--hover);
 }
 
 .decal-thumb {
   display: flex;
-  flex-shrink: 0;
+  flex: 0 0 52px;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
+  height: 52px;
+  transition: transform 0.28s var(--ease);
 }
 
-.decal-thumb.charm { border-color: var(--pop); }
-.decal-thumb.charm.slab { border-color: #5e98d9; }
+.decal-row:hover .decal-thumb {
+  transform: scale(1.12) rotate(-4deg);
+}
 
 .decal-thumb.placeholder {
-  color: color-mix(in srgb, var(--text) 50%, transparent);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text-3);
   font-weight: 700;
 }
 
-/* stylelint-disable-next-line no-descending-specificity -- unrelated to .recent-thumb.avatar img; both just end in `img` */
 .decal-thumb img {
   display: block;
   max-width: 100%;
@@ -806,450 +1272,177 @@ body.mode-item #item-card-outer { display: flex; }
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.25;
 }
 
-/* A long name wraps; it is the point of the row, so it is never cut short. */
 .decal-name {
-  color: var(--text);
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .decal-note {
+  color: var(--text-2);
   font-size: 12px;
-  opacity: 0.6;
 }
 
 .decal-price {
   flex-shrink: 0;
-  color: var(--price, #7fdca4);
-  font-size: 14px;
-  font-weight: 600;
+  font: 13.5px var(--mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* The total closes the list, under the prices it adds up. */
-.decal-sum {
-  grid-column: 1 / -1;
-  justify-content: flex-end;
+/* The row that totals them has no tile: it closes the heading's line. */
+.decal-sum,
+.decal-sum:hover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
-/* What the applied decals cost to buy, closing the row. */
 .decal-total {
   position: relative;
-  align-self: center;
-  margin-left: 4px;
-
-  /* Dimmed through the colour, not opacity, which would dim the explanation with it. */
-  color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--text-2);
+  font: 13px var(--mono);
   white-space: nowrap;
 }
 
-/* What a figure rests on, as a sentence (see setTip in decals.js): on hover, focus or tap. */
-.card-price[data-label]::after,
-.decal-total[data-label]::after {
-  content: attr(data-label);
-  position: absolute;
-  width: max-content;
-  max-width: 240px;
-  padding: 4px 8px;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: normal;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-  pointer-events: none;
-  z-index: 4;
+/* An error card hides everything but the reason. */
+.item-card.error .card-image-frame {
+  box-shadow: inset 0 -3px var(--error);
 }
 
-/* The price is in the card's corner: hang the box from its right edge, inside the card. */
-.card-price[data-label]::after {
-  top: calc(100% + 6px);
-  right: 0;
+.item-card.error .card-value,
+.item-card.error .card-float-line,
+.item-card.error .card-meta,
+.item-card.error .decal-list,
+.item-card.error .card-actions,
+.item-card.error .card-rarity {
+  display: none;
 }
 
-/* The total closes the list against the card's edge, where a centred box would hang off the
-   side of a phone: above it, from its right edge. */
-.decal-total[data-label]::after {
-  right: 0;
-  bottom: calc(100% + 6px);
+/* `rise`, which the details above arrive by, is in index.html: the landing uses it before this
+   file has loaded. */
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
 
-.card-price[data-label]:is(:hover, :focus)::after,
-.decal-total[data-label]:is(:hover, :focus)::after {
-  opacity: 1;
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
 }
 
-#status-outer {
-  margin-bottom: 30px;
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
-#status {
-  text-align: center;
-  padding: 4px;
+@keyframes sweep {
+  from {
+    left: 0;
+  }
 }
 
-/* Input and submit button share one line. The button used to live on its own row so
-   long s/a/d/m inspect strings had the full width, but that's no longer a concern. */
-
-/* Unified search "pill": the input and the round icon button live inside one rounded, centered
-   container, so the bar reads as a single centered element and the hint below lines up under it. */
-form {
-  display: flex;
-  align-items: center;
-  width: min(608px, 100% - 24px);
-  margin: 0 auto;
-  padding: 5px;
-  box-sizing: border-box;
-  background: var(--dark);
-  border: 1px solid var(--light);
-  border-radius: 999px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
 }
 
-form:focus-within {
-  border-color: var(--pop);
-  box-shadow: 0 0 0 3px rgb(46 204 113 / 18%);
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
 }
 
-a,
-a:visited,
-a:hover,
-a:focus,
-a:active {
-  text-decoration: none;
-  color: var(--text);
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
 }
 
-/* ── Top bar ─────────────────────────────────────────────────────────────────────────────────
-   #site-header holds the parallelogram wordmark (.logo) and the ONE search box (.topbar-search),
-   both absolutely positioned so they can SLIDE between two states (not swap):
-     landing (body.pre-search): wordmark centered near the top, search centered below it;
-     results: wordmark on the left, search up in the bar (centered on wide screens).
-   The bar's own height animates too, so the content beneath it slides along. */
-#site-header {
-  position: relative;
-  height: 72px;                       /* results — tall enough for the ~52px search bar + margins */
-  margin-bottom: 16px;
-  background-color: var(--dark);
-  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-body.pre-search #site-header { height: 176px; }   /* landing: wordmark + search stacked */
-
-/* Parallelogram wordmark. Two labels: full "Skin Stats", and "SS" for the tight mobile bar. */
-.logo {
-  position: absolute;
-  top: 19px;                          /* results: vertically centred in the 72px bar (34px tall) */
-  left: 20px;                         /* results: top-left */
-  display: inline-block;
-  font-family: var(--font);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--dark);
-  background: var(--pop);
-  padding: 8px 15px;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  white-space: nowrap;
-  text-decoration: none;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  transition: top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.logo:link, .logo:visited, .logo:hover, .logo:focus, .logo:active { color: var(--dark); }
-.logo:hover { filter: brightness(1.08); }
-.logo-mono { display: none; }
-
-/* Landing: centered near the top. Center via transform (not a left px↔% jump) so the slide is
-   smooth; calc keeps left:20px fixed and shifts the wordmark to the viewport centre. */
-body.pre-search .logo {
-  top: 34px;
-  transform: translateX(calc(50vw - 20px - 50%));
+@keyframes relight {
+  30% {
+    border-color: var(--pop);
+  }
 }
 
-/* The one search box. Centered horizontally in both states, so the slide is a clean vertical move
-   (only top + width change). Overrides the base form width/margin. */
-.topbar-search {
-  position: absolute;
-  top: 10px;                          /* results: centred in the 72px bar (~52px tall) */
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(460px, 100% - 220px);    /* results: centered, room for the wordmark on the left */
-  margin: 0;
-  transition: top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-              width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+/* ---- Narrow windows: the item page is one column, the stage over the details ----------------- */
+@media (width <= 900px) {
+  .item-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "back"
+      "media"
+      "body"
+      "decals";
+    gap: 20px 0;
+  }
+
+  .card-back {
+    margin-bottom: 0;
+  }
+
+  .card-image-frame {
+    min-height: 0;
+    max-height: 420px;
+    aspect-ratio: 4 / 3;
+  }
 }
 
-body.pre-search .topbar-search {
-  top: 100px;                         /* landing: below the wordmark */
-  width: min(608px, 100% - 32px);
-}
+/* ---- Small screens --------------------------------------------------------------------------- */
+@media (width <= 760px) {
+  /* A thumb's worth of search box and button, in a bar a little shorter. */
+  #site-header {
+    height: 60px;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  #site-header, .logo, .topbar-search { transition: none; }
-}
-
-/* Tight screens: in the results bar, shrink the wordmark to "SS" and let the search fill the rest.
-   The landing keeps the full "Skin Stats" centered (it has its own row there). */
-@media (width <= 680px) {
+  /* Results view: the wordmark shrinks to its monogram and the search takes the rest of the bar. */
   body:not(.pre-search) .logo-word { display: none; }
   body:not(.pre-search) .logo-mono { display: inline; }
 
   body:not(.pre-search) .topbar-search {
-    left: 74px;
-    right: 12px;
-    width: auto;
     transform: none;
   }
-}
 
-input {
-  border: none;
-  color: var(--text);
-  font-family: var(--font);
-}
+  /* iOS Safari zooms the page when a focused input's text is under 16px. */
 
-form * {
-  box-sizing: border-box;
-}
-
-input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  text-align: left;
-  padding: 0 16px;
-  font-size: 17px;
-}
-
-input[type="text"]:focus {
-  outline: none; /* the focus ring lives on the whole pill via :focus-within */
-}
-
-/* Round icon button at the right of the pill: a neutral gray touch target with an accent-green
-   magnifier (the cancel/stop button uses the error color instead). */
-#button,
-#cancel-button {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--light);
-  color: var(--pop);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* Invert on hover, matching the card-inspect button: the circle fills with the accent and the
-   icon flips to the background color. */
-#button:hover {
-  background: var(--pop);
-  color: var(--gray);
-}
-
-#cancel-button {
-  color: var(--error);
-}
-
-#cancel-button:hover {
-  background: var(--error);
-  color: var(--gray);
-}
-
-#error-display {
-  color: var(--error);
-  text-align: center;
-  margin: 8px auto;
-  max-width: 608px;
-}
-
-/* Along the bottom of the card: the inspect button, taking the room, and the places this item
-   leads to beside it. */
-.card-actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Quieter than the inspect button: these leave the page. */
-.card-link {
-  display: flex;
-  align-items: center;
-  padding: 9px 14px;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color 0.2s ease, color 0.2s ease;
-
-  &:hover {
-    border-color: var(--pop);
-    color: var(--pop);
-  }
-
-  &[hidden] {
+  .search-key {
     display: none;
   }
 
-  /* Off this site. */
-  &[target="_blank"]::after {
-    content: "\2197";
-    margin-left: 6px;
-    opacity: 0.6;
-  }
-}
-
-/* Matches the inventory card's inspect button: outlined with a green icon + label that fills
-   green on hover. */
-.card-inspect {
-  display: flex;
-  flex: 1 1 200px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-  color: var(--pop);
-  font-weight: bold;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-
-  /* The href is a steam:// URL; suppress iOS Safari's native long-press menu (which can't copy
-     a custom-scheme link) so enableLongPressCopy handles the hold instead. */
-  -webkit-touch-callout: none;
-
-  & svg {
-    width: 16px;
-    height: 16px;
+  .card-name {
+    font-size: 30px;
   }
 
-  &:hover:not([href="#"]) {
-    background-color: var(--pop);
-    color: var(--gray);
+  .card-float,
+  .card-price {
+    font-size: 26px;
   }
 
-  &[href="#"] {
-    color: #7f8c8d;
-    cursor: not-allowed;
-    pointer-events: none;
-    opacity: 0.6;
-  }
-
-  /* Held past the copy threshold, awaiting release. */
-  &.arming {
-    background-color: var(--pop);
-    color: var(--gray);
-  }
-
-  /* Brief confirmation after a long-press copy. */
-  &.copied {
-    position: relative;
-    background-color: var(--pop);
-    color: var(--gray);
-  }
-
-  &.copied::after {
-    content: 'Copied';
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    padding: 3px 8px;
-    transform: translateX(-50%);
-    border: 1px solid var(--light);
-    border-radius: 4px;
-    background-color: var(--gray);
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 4;
-  }
-}
-
-/* An error card has no float/pattern/stickers/meta/inspect to show. (Placed here, after those
-   selectors' base rules, so the compound selectors don't precede them in source order.) */
-.item-card.error .card-float-line,
-.item-card.error .card-pattern-line,
-.item-card.error .decal-list,
-.item-card.error .card-meta,
-.item-card.error .card-loadtime,
-.item-card.error .card-actions {
-  display: none;
-}
-
-@media (width <= 608px) {
-  #site-header {
-    margin-bottom: 20px;
-  }
-
-  /* On a result view the landing spacer below the examples is just dead space pushing the result
-     card down. Reclaim it on phones (both item and inventory views, so they stay equal), where the
-     vertical room matters most. The landing keeps it. */
-  body:not(.pre-search) .landing-spacer {
-    display: none;
-  }
-
-  /* Never below 16px: iOS Safari auto-zooms the page when focusing a smaller text input */
-  input[type="text"] {
-    font-size: 16px;
-  }
-}
-
-/* Narrow screens: stack the card top to bottom - picture, data, what is applied, where to go. */
-@media (width <= 640px) {
-  .item-card {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "media"
-      "body"
-      "decals"
-      "actions";
-  }
-
-  /* As wide as the card and in the art's own 4:3, so the picture is as large as the screen allows. */
-  .card-image-frame {
-    height: auto;
-    max-height: 300px;
-    aspect-ratio: 4 / 3;
-  }
-
-  .decal-list {
-    grid-template-columns: 1fr;
-  }
-
-  /* The inspect button gets a row to itself and the links share the next, so none is left
-     alone on a third. */
   .card-inspect {
     flex-basis: 100%;
   }
 
-  .card-link {
+  .card-actions .card-link {
     flex: 1;
-    justify-content: center;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

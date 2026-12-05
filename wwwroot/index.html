@@ -6,7 +6,7 @@
     <meta content="text/html; charset=utf-8" http-equiv="Content-Type" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="CS2 Skin Stats is a website for determining information about a Counter-Strike 2 skin, including fade percentage, fire & ice, crimson kimono tier, and more." />
-    <meta name="theme-color" content="#1F2D3A" />
+    <meta name="theme-color" content="#0D1013" />
 
     <!--link-preview-->
     <meta property="og:type" content="website" />
@@ -21,60 +21,83 @@
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
-    <!-- Critical CSS: just enough to paint the header + centered search bar + hint correctly,
-         inlined so first paint needs only the HTML round-trip (not a second one for styles.css).
-         The full stylesheet below loads async and refines/extends this; values here mirror it so
-         there's no reflow when it applies. -->
+    <!-- Critical CSS: just enough to paint the header, the landing's headline and the search box
+         correctly, inlined so first paint needs only the HTML round-trip (not a second one for
+         styles.css). The full stylesheet below loads async and adds to this; it does not repeat
+         it, so a rule here is the only place that rule is made. The colours and type are named
+         here (styles.css lists what each is for): a card's shadow tree reads them from the page
+         before styles.css has arrived. -->
     <style>
-      /* What the text is set in until Lato arrives, made to take up the room Lato will: a system
+      /* What the text is set in until Inter arrives, made to take up the room Inter will: a system
          font (Arial, or Roboto where there is no Arial) with its size and line metrics adjusted,
-         so that the swap moves nothing. Lato's line is 0.987 above the baseline and 0.213 below
-         with no gap; its digits are wider than Arial's, its space and full stop much narrower,
-         and its letters about the same - hence one face per group, each scaled by what was
-         measured for it over this site's own text (later rules win for the characters they
-         name). Only a regular face is declared, because only Lato's regular is loaded: bold and
-         italic are synthesised from it by the browser, and so they are here. */
-      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");size-adjust:99.9%;ascent-override:98.8%;descent-override:21.3%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+24,U+2D,U+30-39;size-adjust:104.4%;ascent-override:94.5%;descent-override:20.4%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+2C,U+2E;size-adjust:76.3%;ascent-override:129.4%;descent-override:27.9%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");unicode-range:U+20,U+A0;size-adjust:69.5%;ascent-override:142.0%;descent-override:30.6%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");size-adjust:101.5%;ascent-override:97.2%;descent-override:21.0%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+24,U+30-39;size-adjust:103.2%;ascent-override:95.6%;descent-override:20.6%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+2C,U+2E;size-adjust:81.3%;ascent-override:121.4%;descent-override:26.2%;line-gap-override:0%}
-      @font-face{font-family:"Lato Fallback Android";src:local("Roboto");unicode-range:U+20,U+A0;size-adjust:77.8%;ascent-override:126.9%;descent-override:27.4%;line-gap-override:0%}
-      :root{--gray:#1f2d3a;--dark:#0f1d2a;--light:#2f3d4a;--pop:#2ecc71;--text:#ecf0f1;--font:Lato,"Lato Fallback","Lato Fallback Android",sans-serif}
+         so that the swap moves little. Inter's line is 0.969 above the baseline and 0.241 below
+         with no gap, and its letters run about 7% wider than Arial's. The Arial figures are the
+         published ones for this pairing; the Roboto ones are worked out from the two fonts'
+         tables rather than measured on a device. */
+      @font-face{font-family:"Inter Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+      @font-face{font-family:"Inter Fallback Android";src:local("Roboto");size-adjust:106.3%;ascent-override:91.13%;descent-override:22.69%;line-gap-override:0%}
+      :root{--bg:#0d1013;--surface:#14181d;--raised:#1b2026;--stage:#0f1317;--hover:#1a1f25;--line:rgb(255 255 255/8%);--line-2:rgb(255 255 255/16%);--text:#eceef1;--text-2:#a7b0bb;--text-3:#7f8994;--pop:#2ecc71;--error:#eb5757;--fn:#3fd68a;--mw:#a3d94a;--ft:#f2c94c;--ww:#f2994a;--bs:#eb5757;--stattrak:#f08a4b;--souvenir:#ffd24a;--genuine:#4d7455;--vintage:#476291;--valve:#a050cf;--selfmade:#70b04a;--ease:cubic-bezier(.2,.8,.2,1);--font:Inter,"Inter Fallback","Inter Fallback Android",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ramp:linear-gradient(90deg,var(--fn) 0 6.6%,#0000 6.6% 7.4%,var(--mw) 7.4% 14.6%,#0000 14.6% 15.4%,var(--ft) 15.4% 37.6%,#0000 37.6% 38.4%,var(--ww) 38.4% 44.6%,#0000 44.6% 45.4%,var(--bs) 45.4%)}
       html{height:100%;font-size:16px}
-      body{overflow-x:hidden;position:relative;min-height:100%;margin:0;font-family:var(--font);color:var(--text);background:var(--gray)}
+      body{--gutter:40px;--y:0px;--hero:82px;overflow-x:hidden;position:relative;min-height:100%;margin:0;font:14px/1.4 var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+      body.pre-search{--y:clamp(36px,14.6vh,160px)}
       .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
       a,a:visited{text-decoration:none;color:var(--text)}
-      /* Top bar: landing = wordmark centered + search below; results = wordmark left + search up
-         top. Both states are here (no transition — styles.css adds the smooth slide + responsive). */
-      #site-header{position:relative;height:72px;margin-bottom:16px;background-color:var(--dark)}
-      body.pre-search #site-header{height:176px}
-      .logo{position:absolute;top:19px;left:20px;display:inline-block;font-family:var(--font);font-style:italic;font-weight:700;font-size:18px;color:var(--dark);background:var(--pop);padding:8px 15px;letter-spacing:.02em;line-height:1;white-space:nowrap;text-decoration:none;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-      .logo:link,.logo:visited{color:var(--dark)}
+      /* Top bar: landing = wordmark, headline and the search box in a centred column; results =
+         wordmark left + search up top. Both states are here (no transition — styles.css adds the
+         smooth slide). Everything is placed from --y, where the wordmark sits, and --hero, the
+         room kept for the headline, so the box never has to be measured. */
+      #site-header{position:relative;height:64px;border-bottom:1px solid var(--line)}
+      body.pre-search #site-header{height:calc(var(--y) + var(--hero) + 204px);border-color:#0000}
+      .logo{position:absolute;top:15px;left:var(--gutter);display:inline-block;font-style:italic;font-weight:700;font-size:17px;color:var(--bg);background:var(--pop);padding:8px 15px;letter-spacing:.01em;line-height:1;white-space:nowrap;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+      .logo:link,.logo:visited{color:var(--bg)}
       .logo-mono{display:none}
-      body.pre-search .logo{top:34px;transform:translateX(calc(50vw - 20px - 50%))}
-      .topbar-search{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(460px,100% - 220px)}
-      body.pre-search .topbar-search{top:100px;width:min(608px,100% - 32px)}
-      form{display:flex;align-items:center;padding:5px;box-sizing:border-box;background:var(--dark);border:1px solid var(--light);border-radius:999px}
-      form:focus-within{border-color:var(--pop);box-shadow:0 0 0 3px rgb(46 204 113 / 18%)}
-      form *{box-sizing:border-box}
-      input{border:none;color:var(--text);font-family:var(--font)}
-      input[type="text"]{flex:1;min-width:0;background:transparent;text-align:left;padding:0 16px;font-size:17px}
-      input[type="text"]:focus{outline:none}
-      #button{appearance:none;display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:none;border-radius:50%;background:var(--light);color:var(--pop);cursor:pointer}
-      #button:hover{background:var(--pop);color:var(--gray)}
-      .search-hint{margin-top:12px;max-height:40px;color:var(--text);opacity:.5;font-size:14px;text-align:center}
-      /* Landing-only chrome (hint + examples) must mirror styles.css's pre-search gating HERE too.
-         Otherwise a ?q= deep-link (which strips .pre-search before first paint) still paints them
-         expanded under this critical CSS, then styles.css loads and animates them collapsed/away —
-         the "hint flashes then the content slides up" on load. Hiding them from the first frame when
-         it's not the landing removes the flash and the transition. */
-      body:not(.pre-search) .search-hint{opacity:0;max-height:0;margin:0;pointer-events:none}
+      body.pre-search .logo{top:var(--y);transform:translateX(calc(50vw - var(--gutter) - 50%)) scale(1.29)}
+      .hero{position:absolute;top:calc(var(--y) + 68px);left:0;right:0;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;height:var(--hero);padding:0 24px;box-sizing:border-box;text-align:center}
+      .hero h1{margin:0;font-size:clamp(27px,6.4vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
+      .hero p{margin:0;color:var(--text-2);font-size:16px;text-wrap:pretty}
+      /* Off the landing the headline is still the page's heading, just not drawn. */
+      body:not(.pre-search) .hero{height:1px;overflow:hidden;opacity:0;pointer-events:none}
+      .topbar-search{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(460px,100% - 360px);height:40px;padding:0 4px 0 16px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+      body.pre-search .topbar-search{top:calc(var(--y) + var(--hero) + 102px);width:min(680px,100% - 32px);height:60px;padding:0 8px 0 22px}
+      .topbar-search:focus-within{border-color:var(--pop);box-shadow:0 0 0 3px rgb(46 204 113/20%)}
+      #textbox{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--text);font:14px var(--font)}
+      #textbox::placeholder{color:var(--text-3)}
+      body.pre-search #textbox{font-size:17px}
+      #button,#cancel-button{appearance:none;display:flex;align-items:center;justify-content:center;flex:0 0 32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--pop);cursor:pointer}
+      body.pre-search #button{flex-basis:44px;height:44px;background:var(--pop);color:var(--bg)}
+      #button svg{width:16px;height:16px}
+      body.pre-search #button svg{width:18px;height:18px}
+      .i-go,body.pre-search .i-find{display:none}
+      body.pre-search .i-go{display:inline}
+      .search-key{padding:2px 7px;border:1px solid var(--line-2);border-radius:5px;color:var(--text-3);font:11px var(--mono)}
+      body.pre-search .search-key,.topbar-search:focus-within .search-key,.search-kind[hidden]{display:none}
+      /* Landing-only chrome must mirror styles.css's pre-search gating HERE too. Otherwise a ?q=
+         deep-link (which strips .pre-search before first paint) still paints the examples under
+         this critical CSS, then styles.css loads and takes them away. */
       .examples{display:none}
       body.pre-search .examples{display:block}
       :focus-visible{outline:2px solid var(--pop);outline-offset:2px}
+      /* The landing arrives in order: wordmark, headline, the box, then what is under it. Only on
+         a first paint of the landing (.enter is gone once anything has been searched for). */
+      @keyframes rise{from{opacity:0;translate:0 10px}}
+      @media (prefers-reduced-motion:no-preference){
+        .enter :is(.logo,.hero,.topbar-search,.examples,#recent-lookups){animation:rise .6s var(--ease) backwards}
+        .enter .hero{animation-delay:.06s}
+        .enter .topbar-search{animation-delay:.16s}
+        .enter .examples{animation-delay:.24s}
+        .enter #recent-lookups{animation-delay:.3s}
+      }
+      @media (width <= 760px){
+        body{--gutter:16px;--hero:126px}
+        #site-header{height:60px}
+        body:not(.pre-search) .logo-word{display:none}
+        body:not(.pre-search) .logo-mono{display:inline}
+        body:not(.pre-search) .logo{padding:7px 12px;font-size:16px}
+        body:not(.pre-search) .topbar-search{top:8px;left:76px;right:16px;width:auto;height:44px;transform:none}
+        #button,#cancel-button{flex-basis:36px;height:36px}
+        #textbox{font-size:16px}
+        .search-key{display:none}
+      }
     </style>
 
     <!-- Load the full stylesheet + web font WITHOUT blocking first paint: media="print" keeps
@@ -84,8 +107,8 @@
     <link rel="stylesheet" href="inventory.css" media="print" onload="this.media='screen'" />
     <noscript><link rel="stylesheet" href="styles.css" /></noscript>
     <noscript><link rel="stylesheet" href="inventory.css" /></noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato&display=swap" media="print" onload="this.media='screen'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato&display=swap"></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap" media="print" onload="this.media='screen'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap"></noscript>
 
     <!-- defer: don't block the first paint on these. The body (search box) renders immediately
          and the inline early-input shim below the form captures any paste+search that happens
@@ -101,11 +124,11 @@
     <title>Item Analyzer - Skin Stats</title>
   </head>
 
-  <body class="pre-search">
+  <body class="pre-search enter">
     <script>
       // ?q= (or a legacy #hash) deep-links straight to a result, so the page loads into content:
       // skip the empty-state hero. Runs before the form is parsed, so there's no flash.
-      if (new URLSearchParams(location.search).get("q") || location.hash) document.body.classList.remove("pre-search");
+      if (new URLSearchParams(location.search).get("q") || location.hash) document.body.classList.remove("pre-search", "enter");
     </script>
     <noscript>
       <div style="height: 100vh; width: 100%; position: fixed">
@@ -123,33 +146,43 @@
       </div>
     </noscript>
 
-    <!-- Top bar: the parallelogram wordmark + the ONE search box. Both are absolutely positioned
-         inside #site-header and reposition between the landing (wordmark centered, search below) and
-         the results view (wordmark left, search up top) via CSS — a smooth slide, not a swap. -->
+    <!-- Top bar: the parallelogram wordmark, the landing's headline, and the ONE search box. All
+         three are absolutely positioned inside #site-header and reposition between the landing
+         (a centred column) and the results view (wordmark left, search up top) via CSS — a smooth
+         slide, not a swap. -->
     <header id="site-header">
       <a class="logo" href="/" aria-label="Skin Stats home"><span class="logo-word">Skin Stats</span><span class="logo-mono">SS</span></a>
 
-      <form id="input" class="topbar-search" name="input" method="post" autocomplete="off">
+      <div class="hero">
+        <h1>Every float, pattern and sticker.</h1>
+        <p>Paste an inspect link for one item, or a Steam profile for a whole inventory.</p>
+      </div>
+
+      <form id="input" class="topbar-search" name="input" method="post" autocomplete="off" role="search">
         <input
           type="text"
           id="textbox"
           name="id"
           placeholder="Inspect link or Steam profile"
+          aria-label="Inspect link or Steam profile"
+          spellcheck="false"
           onClick="this.select();"
           accesskey="n"
-          title="Enter a CS2 inspect link, or a Steam profile URL/ID to analyze its inventory. Use Alt-N on Windows or Ctrl-Alt-N on Mac to focus on input."
+          title="Enter a CS2 inspect link, or a Steam profile URL/ID to analyze its inventory. Press / to come back here."
         />
+        <!-- What the box takes what was typed for, said before it is sent (post.js fills it). -->
+        <span id="search-kind" class="search-kind" hidden></span>
+        <kbd class="search-key" aria-hidden="true">/</kbd>
         <button id="button" type="button" aria-label="Search" title="Search">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4" />
-            <line x1="14.8" y1="14.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path class="i-find" d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM20 20l-3.5-3.5" />
+            <path class="i-go" d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </button>
         <!-- Shown only while an inventory analysis is running (inventory.js toggles it). -->
         <button id="cancel-button" type="button" aria-label="Cancel" title="Cancel" style="display: none;">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </button>
       </form>
@@ -178,37 +211,33 @@
     </header>
 
     <div class="page-shift">
-    <h1 class="sr-only">CS2 Skin Inspector</h1>
-
-    <p class="search-hint">Paste a CS2 inspect link for an item's float, pattern &amp; stickers — or a Steam profile to analyze a whole inventory.</p>
-
-    <!-- Landing-only: recent item lookups (localStorage), populated by post.js. Hidden when empty
-         so "Try an example" leads on a first visit. -->
-    <div id="recent-lookups" hidden></div>
-
     <!-- Landing-only: two real inspect links to try. Clicking one runs the lookup. Hidden once a
          search has been made (body loses .pre-search). -->
     <div class="examples" id="examples">
-      <div class="examples-head">Try an example</div>
+      <h2 class="eyebrow">Try an example</h2>
       <div class="examples-list">
-        <a class="example-item" data-value="0018FB03209F032806300338A6B792E203400545FA8A9B" href="?q=0018FB03209F032806300338A6B792E203400545FA8A9B">
-          <img class="example-thumb" src="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/108fx80f" srcset="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/54fx40f 1x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/108fx80f 2x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/162fx120f 3x" alt="" loading="lazy" />
+        <a class="example-item" style="--rc:#eb4b4b" data-value="0018FB03209F032806300338A6B792E203400545FA8A9B" href="?q=0018FB03209F032806300338A6B792E203400545FA8A9B">
+          <span class="example-stage"><img class="example-thumb" src="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/108fx80f" srcset="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/108fx80f 1x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ/216fx160f 2x" alt="" loading="lazy" /></span>
           <span class="example-text">
-            <span class="example-title">★ Karambit | Doppler</span>
+            <span class="example-title"><span class="wpn">★ Karambit</span> Doppler</span>
             <span class="example-sub">Ruby · Factory New</span>
           </span>
+          <svg class="example-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </a>
-        <a class="example-item" data-value="001807202C28053004388AAE8FF10340950562090800104C1D8FC2753D62090801104C1D0AD7233DEE1AA1F6" href="?q=001807202C28053004388AAE8FF10340950562090800104C1D8FC2753D62090801104C1D0AD7233DEE1AA1F6">
-          <img class="example-thumb" src="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/108fx80f" srcset="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/54fx40f 1x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/108fx80f 2x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/162fx120f 3x" alt="" loading="lazy" />
+        <a class="example-item" style="--rc:#d32ce6" data-value="001807202C28053004388AAE8FF10340950562090800104C1D8FC2753D62090801104C1D0AD7233DEE1AA1F6" href="?q=001807202C28053004388AAE8FF10340950562090800104C1D8FC2753D62090801104C1D0AD7233DEE1AA1F6">
+          <span class="example-stage"><img class="example-thumb" src="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/108fx80f" srcset="https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/108fx80f 1x, https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiNK0P2nZKFpH_yaCW-Ej7sk5bE8Sn-2lEpz4zndzoyvdHuUPwFzWZYiE7EK4Bi4k9TlY-y24FbAy9USGSiZd5Q/216fx160f 2x" alt="" loading="lazy" /></span>
           <span class="example-text">
-            <span class="example-title">AK-47 | Case Hardened</span>
-            <span class="example-sub">Blue Gem · seed 661</span>
+            <span class="example-title"><span class="wpn">AK-47</span> Case Hardened</span>
+            <span class="example-sub">Blue Gem · pattern 661</span>
           </span>
+          <svg class="example-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </a>
       </div>
     </div>
 
-    <br class="landing-spacer" />
+    <!-- Landing-only: recent item lookups (localStorage), populated by post.js. Hidden when
+         empty. -->
+    <div id="recent-lookups" hidden></div>
 
     <!-- Searched items stack here, newest first; each is a clone of the template below. -->
     <div id="item-card-outer"></div>
@@ -228,14 +257,21 @@
 
     <div id="inventory-summary" style="display: none;">
       <div class="summary-top">
-        <a id="summary-profile" class="summary-profile" href="#" target="_blank" rel="noopener" style="display: none;">
-          <img id="summary-avatar" class="summary-avatar" src="" alt="" style="display: none;">
-          <span class="summary-nameblock">
+        <div class="summary-who">
+          <a id="summary-profile" class="summary-profile" href="#" target="_blank" rel="noopener" style="display: none;">
+            <img id="summary-avatar" class="summary-avatar" alt="" style="display: none;">
             <span id="summary-persona" class="summary-persona"></span>
+          </a>
+          <div class="summary-meta">
             <span id="summary-since" class="summary-since"></span>
-          </span>
-        </a>
-        <div id="summary-highlights" class="summary-highlights"></div>
+            <span id="summary-highlights" class="summary-highlights"></span>
+          </div>
+        </div>
+        <!-- What the priced items come to, counted up to when it first shows (inventory.js). -->
+        <div id="summary-value" class="summary-value" hidden>
+          <span class="eyebrow">Value</span>
+          <span id="summary-total" class="summary-total"></span>
+        </div>
       </div>
       <div class="rarity-bar-container">
         <div id="rarity-bar" class="rarity-bar"></div>
@@ -245,102 +281,83 @@
     </div>
 
     <div id="main-layout">
-      <div id="sidebar" class="sidebar" style="display: none;">
-        <div class="sidebar-content">
-          <div class="sidebar-bar">
-            <div class="sidebar-bar-row">
-              <div class="sort-section">
-                <div class="sort-controls">
-                  <div class="control-group">
-                    <label for="sort-select">Sort by:</label>
-                    <div class="sort-row">
-                      <select id="sort-select">
-                        <option value="date">Date</option>
-                        <option value="name">Name</option>
-                        <option value="rarity" selected>Rarity</option>
-                        <option value="float">Float</option>
-                        <option value="price">Price</option>
-                        <option value="applied">Sticker value</option>
-                      </select>
-                      <button type="button" id="sort-order" class="order-toggle" data-order="desc"
-                              aria-label="Sort descending (high to low)" title="Descending — click for ascending">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 3.5v17M5.5 14 12 20.5 18.5 14" fill="none" stroke="currentColor"
-                                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="sidebar-sections">
-                Filters <span class="filter-toggle-arrow" id="sidebar-arrow">▾</span>
-              </button>
-            </div>
+      <!-- Filter and sort, in one row above the grid, in the order the row is read. On a phone
+           the row is the sort and a Filters button (drawn first there), and everything in
+           #sidebar-sections opens beneath it. -->
+      <div id="sidebar" class="toolbar" style="display: none;">
+        <div class="tb-filters" id="sidebar-sections">
+          <label class="tb-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <input type="text" id="search-input" placeholder="Filter by name" aria-label="Filter items by name" autocomplete="off">
+          </label>
+          <div class="attr-chips" role="group" aria-label="Item attributes">
+            <button type="button" class="attr-chip" data-attr="star" aria-pressed="false" title="★ Knives &amp; Gloves only">★ Knives</button>
+            <button type="button" class="attr-chip" data-attr="stattrak" aria-pressed="false" title="StatTrak™ only">StatTrak</button>
+            <button type="button" class="attr-chip" data-attr="souvenir" aria-pressed="false" title="Souvenir only">Souvenir</button>
+            <button type="button" class="attr-chip" data-attr="special" aria-pressed="false" title="Rare patterns only (fade %, fire &amp; ice, blue gem, …)">Rare patterns</button>
           </div>
-
-          <div class="sidebar-sections" id="sidebar-sections">
-            <div class="sidebar-section">
-            <h4>Filter Options</h4>
-            <div class="control-group search-group">
-              <input type="text" id="search-input" placeholder="Filter by name…" aria-label="Filter items by name" autocomplete="off">
-            </div>
-            <div class="control-group" role="group" aria-label="Item attributes">
-              <div class="attr-chips">
-                <button type="button" class="attr-chip" data-attr="star" aria-pressed="false" title="★ Knives &amp; Gloves only">★</button>
-                <button type="button" class="attr-chip" data-attr="stattrak" aria-pressed="false" title="StatTrak™ only">StatTrak</button>
-                <button type="button" class="attr-chip" data-attr="souvenir" aria-pressed="false" title="Souvenir only">Souvenir</button>
-                <button type="button" class="attr-chip" data-attr="special" aria-pressed="false" title="Rare patterns only (fade %, fire &amp; ice, blue gem, …)">Rare Patterns</button>
-              </div>
-            </div>
-
-            <div class="control-group" id="filter-type-group">
-              <select id="filter-type" aria-label="Type">
-                <option value="">All Types</option>
-              </select>
-            </div>
-
-            <div class="control-group">
+          <span id="filter-type-group">
+            <select id="filter-type" aria-label="Type">
+              <option value="">Type</option>
+            </select>
+          </span>
+          <!-- Wear and float open beneath their chip; the chip is lit while either is narrowing
+               the view (inventory.js marks it), since the panel is shut most of the time. -->
+          <details class="tb-pop" id="float-pop">
+            <summary class="attr-chip">Wear and float</summary>
+            <div class="tb-panel">
               <select id="filter-wear" aria-label="Wear">
-                <option value="">All Wear Levels</option>
+                <option value="">Any wear</option>
                 <option value="Factory New">Factory New</option>
                 <option value="Minimal Wear">Minimal Wear</option>
                 <option value="Field-Tested">Field-Tested</option>
                 <option value="Well-Worn">Well-Worn</option>
                 <option value="Battle-Scarred">Battle-Scarred</option>
               </select>
-            </div>
-            
-            <div class="control-group">
-              <div class="float-slider-container">
-                <div class="float-slider-track">
-                  <div class="float-slider-dim" id="float-slider-dim-left"></div>
-                  <div class="float-slider-dim" id="float-slider-dim-right"></div>
-                  <input type="range" id="float-slider-min" min="0" max="1" step="0.001" value="0" aria-label="Minimum float">
-                  <input type="range" id="float-slider-max" min="0" max="1" step="0.001" value="1" aria-label="Maximum float">
-                </div>
+              <div class="float-slider-track">
+                <div class="float-slider-dim" id="float-slider-dim-left"></div>
+                <div class="float-slider-dim" id="float-slider-dim-right"></div>
+                <input type="range" id="float-slider-min" min="0" max="1" step="0.001" value="0" aria-label="Minimum float">
+                <input type="range" id="float-slider-max" min="0" max="1" step="0.001" value="1" aria-label="Maximum float">
               </div>
               <div class="float-range">
-                <input type="number" id="filter-float-min" step="0.001" min="0" max="1" placeholder="Min float" aria-label="Minimum float">
+                <input type="number" id="filter-float-min" step="0.001" min="0" max="1" placeholder="Min" aria-label="Minimum float">
                 <span>to</span>
-                <input type="number" id="filter-float-max" step="0.001" min="0" max="1" placeholder="Max float" aria-label="Maximum float">
+                <input type="number" id="filter-float-max" step="0.001" min="0" max="1" placeholder="Max" aria-label="Maximum float">
               </div>
-            </div>
-            
-            <div class="control-group checkbox-group">
-              <label for="show-no-float">
-                <input type="checkbox" id="show-no-float">
-                Show items without a float
-              </label>
-              <label for="show-prices">
-                <input type="checkbox" id="show-prices">
-                Show prices
+              <label class="switch">
+                <input type="checkbox" id="show-no-float" role="switch">
+                Items without a float
               </label>
             </div>
+          </details>
+          <button type="button" id="clear-filters" class="tb-clear" hidden>Clear</button>
+          <label class="switch tb-prices">
+            <input type="checkbox" id="show-prices" role="switch">
+            Prices
+          </label>
+        </div>
 
-            <button type="button" id="clear-filters" class="clear-filters">Clear filters</button>
-          </div>
-          </div>
+        <div class="tb-sort">
+          <select id="sort-select" aria-label="Sort by">
+            <option value="date">Date</option>
+            <option value="name">Name</option>
+            <option value="rarity" selected>Rarity</option>
+            <option value="float">Float</option>
+            <option value="price">Price</option>
+            <option value="applied">Sticker value</option>
+          </select>
+          <button type="button" id="sort-order" class="order-toggle" data-order="desc"
+                  aria-label="Sort descending (high to low)" title="Descending — click for ascending">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="sidebar-sections">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            Filters
+          </button>
         </div>
       </div>
 
@@ -356,6 +373,13 @@
 
     <template id="item-card-template">
       <div class="item-card loading">
+        <a class="card-link card-back" data-link="owner" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          Owner's inventory
+        </a>
+
+        <!-- The stage: the item under a light in its rarity's colour (post.js sets --rc, and
+             moves the light after the pointer). -->
         <div class="card-image-frame">
           <img class="card-image" alt="" />
           <svg class="card-image-placeholder" viewBox="0 0 24 24" aria-hidden="true">
@@ -363,97 +387,94 @@
             <circle cx="8.5" cy="10" r="1.6" fill="currentColor" />
             <path d="M5 17l4.5-4.5 3 3L16 12l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
+          <span class="card-tag" hidden></span>
+          <span class="card-rarity"></span>
         </div>
 
         <div class="card-body">
-          <span class="card-price"></span>
           <div class="card-name">Loading…</div>
           <div class="card-submessage"></div>
 
-          <div class="card-line card-float-line">
-            <span class="card-wear-pill"></span>
-            <span class="card-float">-</span>
-            <span class="card-float-bar-slot"></span>
+          <div class="card-value">
+            <span class="card-price"></span>
+            <span class="card-basis"></span>
           </div>
 
-          <div class="card-line card-pattern-line">
-            <span class="card-seed"><span class="card-muted card-help" title="Paint seed">Pattern</span> <span class="card-paintseed">-</span></span>
-            <span class="card-rarity"></span>
+          <div class="card-float-line">
+            <div class="card-float-head">
+              <span class="eyebrow">Float</span>
+              <span class="card-wear-pill"></span>
+            </div>
+            <div class="card-float">-</div>
+            <span class="card-float-bar-slot"></span>
+            <div class="card-zones" aria-hidden="true"><i>FN</i><i>MW</i><i>FT</i><i>WW</i><i>BS</i></div>
+            <div class="card-range"></div>
           </div>
 
           <dl class="card-meta">
-            <div><dt>Wear</dt><dd class="card-wear">-</dd></div>
+            <div class="card-seed"><dt title="Paint seed">Pattern</dt><dd><span class="card-paintseed">-</span></dd></div>
             <div><dt>Quality</dt><dd class="card-quality">-</dd></div>
             <div><dt>Origin</dt><dd class="card-origin">-</dd></div>
-            <div><dt>ID</dt><dd class="card-itemid">-</dd></div>
+            <div><dt>Item ID</dt><dd class="card-itemid">-</dd></div>
           </dl>
 
-          <div class="card-loadtime"></div>
+          <div class="card-actions">
+            <a class="card-inspect" href="#">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM12 2v5M12 17v5M2 12h5M17 12h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+              Inspect in game
+            </a>
+            <button type="button" class="card-link card-copy">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path class="i-copy" d="M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 15V6a2 2 0 0 1 2-2h9" />
+                <path class="i-tick" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              <span aria-live="polite">Copy link</span>
+            </button>
+            <a class="card-link" data-link="steam" target="_blank" rel="noopener noreferrer" hidden>Steam Market</a>
+          </div>
         </div>
 
         <ul class="decal-list"></ul>
-
-        <div class="card-actions">
-          <a class="card-inspect" href="#">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2" />
-              <line x1="14.8" y1="14.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-            </svg>
-            Inspect In Game
-          </a>
-          <a class="card-link" data-link="owner" hidden>Owner's inventory</a>
-          <a class="card-link" data-link="steam" target="_blank" rel="noopener noreferrer" hidden>Steam Market</a>
-        </div>
       </div>
     </template>
+    <!-- One card of the inventory grid (inventory-item.js clones it into each card's shadow
+         tree and holds its styles). The stage is lit in the item's rarity colour, --rc. -->
     <template id="inventory-item-template">
-      <div class="item-content">
-        <div class="item-left">
-          <div class="item-image-container">
-            <img class="item-image" data-field="image" src="" alt="Item image" loading="lazy">
-            <span class="stack-count" data-field="stack-count" hidden></span>
-          </div>
-          <div class="item-actions">
-            <a href="#" class="icon-btn" data-field="inspect-link" title="Inspect in game" aria-label="Inspect in game">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
-                <line x1="14.8" y1="14.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-              </svg>
-            </a>
-            <a href="#" class="icon-btn" data-field="steam-link" title="View in Steam inventory" aria-label="View in Steam inventory" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M13.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                <path d="M19.5 4.5l-8.5 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                <path d="M9.5 6.5h-3a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-              </svg>
-            </a>
-          </div>
+      <div class="stage">
+        <img class="item-image" data-field="image" src="" alt="Item image" loading="lazy">
+        <span class="tag" data-field="tag" hidden></span>
+        <span class="stack-count" data-field="stack-count" hidden></span>
+      </div>
+      <div class="item-info">
+        <div class="item-head">
+          <a class="item-name" data-field="name"></a>
+          <span class="price-tag" data-field="price"></span>
         </div>
-        <div class="item-info">
-          <div class="item-head">
-            <span class="price-tag" data-field="price"></span>
-            <div class="item-name" data-field="name"></div>
-          </div>
-          <div class="item-details">
-            <div class="detail-line" data-field="float-line">
-              <span class="wear-pill" data-field="wear-pill" hidden></span>
-              <span class="detail-label" data-field="float-label">Float:</span>
-              <span class="detail-value loading-placeholder" data-field="float">Analyzing...</span>
-              <span class="float-bar" data-field="float-bar" hidden>
-                <span class="float-bar-dim" data-field="float-dim-left" hidden></span>
-                <span class="float-bar-dim" data-field="float-dim-right" hidden></span>
-                <span class="float-marker" data-field="float-marker"></span>
-              </span>
-            </div>
-            <div class="detail-line" data-field="pattern-line">
-              <span class="detail-label">Pattern:</span>
-              <span class="detail-value loading-placeholder" data-field="pattern">Analyzing...</span>
-              <span class="rarity-text" data-field="rarity"></span>
-            </div>
-          </div>
-          <div class="item-stickers" data-field="stickers" hidden></div>
+        <div class="detail-line" data-field="float-line">
+          <span class="wear-pill" data-field="wear-pill" hidden></span>
+          <span class="detail-label" data-field="float-label">Float</span>
+          <span class="detail-value loading-placeholder" data-field="float">Analyzing...</span>
+          <span class="float-bar" data-field="float-bar" hidden>
+            <span class="float-bar-dim" data-field="float-dim-left" hidden></span>
+            <span class="float-bar-dim" data-field="float-dim-right" hidden></span>
+            <span class="float-marker" data-field="float-marker"></span>
+          </span>
+        </div>
+        <div class="detail-line" data-field="pattern-line">
+          <span class="detail-label">Pattern</span>
+          <span class="detail-value loading-placeholder" data-field="pattern">Analyzing...</span>
+          <span class="rarity-text" data-field="rarity"></span>
+          <span class="item-stickers" data-field="stickers" hidden></span>
         </div>
       </div>
+      <span class="item-actions">
+        <a href="#" class="icon-btn" data-field="steam-link" title="View in Steam inventory" aria-label="View in Steam inventory" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#" class="icon-btn" data-field="inspect-link" title="Inspect in game" aria-label="Inspect in game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM12 2v5M12 17v5M2 12h5M17 12h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </a>
+      </span>
     </template>
 
     <div id="status-outer">

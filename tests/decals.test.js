@@ -4,7 +4,7 @@
 
 const {
   rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, steamImageAt, setSteamImage,
-  decalsValueCents, buildDecalTotal, setTip, buildDecalList
+  decalsValueCents, buildDecalTotal, buildDecalList
 } = require('../wwwroot/decals.js');
 
 // inventory.js's formatter, which decals.js reads as a global in the browser.
@@ -112,9 +112,9 @@ describe('buildStickerChips', () => {
     const frag = buildStickerChips([{ name: 'New', image: economy }, { name: 'Old', image: plain }], []);
     const [sized, asIs] = frag.querySelectorAll('img');
 
-    // ~75 KB each at full size, for a 28-36px chip.
-    expect(sized.src).toBe(`${economy}/72fx72f`);
-    expect(sized.getAttribute('srcset')).toContain(`${economy}/36fx36f 1x`);
+    // ~75 KB each at full size, for a 22px chip.
+    expect(sized.src).toBe(`${economy}/44fx44f`);
+    expect(sized.getAttribute('srcset')).toContain(`${economy}/22fx22f 1x`);
     expect(asIs.src).toBe(plain);
     expect(asIs.hasAttribute('srcset')).toBe(false);
   });
@@ -174,9 +174,10 @@ describe('buildDecalList (the single-item page)', () => {
 
   test('a sticker is a row with its picture, name and price', () => {
     const [row] = rows([{ name: 'Fnatic | Katowice 2014', image: 'https://community.akamai.steamstatic.com/economy/image/abc', price: 85000 }], []);
-    expect(text(row, '.decal-name')).toBe('Fnatic | Katowice 2014');
+    // The name, and under it where it is from: the two halves of what Steam calls it.
+    expect(text(row, '.decal-name')).toBe('Fnatic');
+    expect(text(row, '.decal-note')).toBe('Katowice 2014');
     expect(text(row, '.decal-price')).toBe('$850.00');
-    expect(text(row, '.decal-note')).toBeNull(); // a plain, unworn sticker needs no note
     expect(row.querySelector('img').getAttribute('src')).toContain('/abc/');
   });
 

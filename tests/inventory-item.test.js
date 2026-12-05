@@ -234,13 +234,57 @@ describe('XSS safety', () => {
   });
 });
 
+describe('the name, and the card as a link to its item', () => {
+  const OWNED = 'steam://rungame/730/76561202255233023/+csgo_econ_action_preview%20S76561198000000000A123D456';
+
+  afterEach(() => { delete window.__submitSearch; });
+
+  test('a skin is drawn as a weapon and a finish, and still reads "Weapon | Skin"', () => {
+    const name = field(makeCard({ name: 'AK-47 | Redline' }), 'name');
+    expect(name.querySelector('.wpn').textContent).toBe('AK-47');
+    expect(name.querySelector('.sep').textContent).toBe(' | ');
+    expect(name.textContent).toBe('AK-47 | Redline');
+  });
+
+  test('a name with no bar is left whole', () => {
+    const name = field(makeCard({ name: 'Kilowatt Case' }), 'name');
+    expect(name.querySelector('.wpn')).toBeNull();
+    expect(name.textContent).toBe('Kilowatt Case');
+  });
+
+  test('the name links to the item\'s own page, by what its inspect link names', () => {
+    const name = field(makeCard({ name: 'AK-47 | Redline', inspect_link: OWNED }), 'name');
+    expect(name.getAttribute('href')).toBe('?q=S76561198000000000A123D456');
+  });
+
+  test('a plain click opens the item in place; a modified one is left to the browser', () => {
+    window.__submitSearch = jest.fn();
+    const name = field(makeCard({ name: 'AK-47 | Redline', inspect_link: OWNED }), 'name');
+
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
+    name.dispatchEvent(plain);
+    expect(window.__submitSearch).toHaveBeenCalledWith('S76561198000000000A123D456');
+    expect(plain.defaultPrevented).toBe(true);
+
+    const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+    name.dispatchEvent(newTab);
+    expect(window.__submitSearch).toHaveBeenCalledTimes(1);
+    expect(newTab.defaultPrevented).toBe(false);
+  });
+
+  test('an item with nothing to look up is not a link', () => {
+    const name = field(makeCard({ name: 'Kilowatt Case', inspect_link: '' }), 'name');
+    expect(name.hasAttribute('href')).toBe(false);
+  });
+});
+
 describe('rarity', () => {
-  test('shows the rarity and colours it, including the card edge', () => {
+  test('shows the rarity and hands its colour to the card, which lights the stage with it', () => {
     const el = makeCard({ name: 'AK-47 | Redline', rarity: 'Classified' });
     const rarity = field(el, 'rarity');
     expect(rarity.textContent).toBe('Classified');
     expect(rarity.style.color).toBe('rgb(211, 44, 230)'); // #D32CE6
-    expect(el.style.getPropertyValue('border-left-color')).toBe('#D32CE6');
+    expect(el.style.getPropertyValue('--rc')).toBe('#D32CE6');
   });
 
   test('"Unknown" renders as no rarity at all', () => {
@@ -405,27 +449,27 @@ describe('links and image', () => {
   });
 
   test('asks Steam for the image at the size of its slot, not the full-size render', () => {
-    // The slot is 64x48 (80x60 on a narrow screen). The bare URL is a 512x384 PNG of ~190 KB,
-    // which on a few hundred cards was most of the page's weight.
+    // The slot is 96x72. The bare URL is a 512x384 PNG of ~190 KB, which on a few hundred cards
+    // was most of the page's weight.
     const CDN = 'https://community.cloudflare.steamstatic.com/economy/image';
     const image = field(makeCard({ name: 'X', icon_url: 'HASH' }), 'image');
 
     expect(image.getAttribute('srcset')).toBe(
-      `${CDN}/HASH/80fx60f 1x, ${CDN}/HASH/160fx120f 2x, ${CDN}/HASH/240fx180f 3x`);
+      `${CDN}/HASH/96fx72f 1x, ${CDN}/HASH/192fx144f 2x, ${CDN}/HASH/288fx216f 3x`);
     // For a browser with no srcset support: the 2x one.
-    expect(image.src).toBe(`${CDN}/HASH/160fx120f`);
+    expect(image.src).toBe(`${CDN}/HASH/192fx144f`);
   });
 
   test('an inventory cached before the server sent one image field still shows its large one', () => {
     // The stale-copy path replays responses stored in the old shape, with both hashes.
     const image = field(makeCard({ name: 'X', icon_url_large: 'BIG', icon_url: 'SMALL' }), 'image');
-    expect(image.src).toBe('https://community.cloudflare.steamstatic.com/economy/image/BIG/160fx120f');
+    expect(image.src).toBe('https://community.cloudflare.steamstatic.com/economy/image/BIG/192fx144f');
     expect(image.getAttribute('srcset')).not.toContain('SMALL');
   });
 
   test('an item with no image at all gets the placeholder, and no leftover srcset', () => {
     const image = field(makeCard({ name: 'X' }), 'image');
-    expect(image.src).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(image.src).toMatch(/^data:image\/svg\+xml,/);
     expect(image.hasAttribute('srcset')).toBe(false);
   });
 
@@ -598,26 +642,30 @@ describe('StatTrak and special qualities', () => {
     return el;
   }
 
-  test('adds an ST badge with the kill count', () => {
+  test('tags the stage StatTrak, with the kill count behind a hover, focus or tap', () => {
     const el = analysed({
       steam: { name: 'X', stattrak_kills: 1234 },
       gc: { stattrak: true }
     });
-    const badge = field(el, 'name').querySelector('.stattrak-badge');
-    expect(badge.textContent).toBe('ST: 1,234 Kills');
-    expect(badge.querySelector('.st-detail').textContent).toBe(': 1,234 Kills');
-    expect(badge.tabIndex).toBe(0); // focusable so the count slides out on tap
+    const tag = field(el, 'tag');
+    expect(tag.hidden).toBe(false);
+    expect(tag.textContent).toBe('StatTrak');
+    expect(tag.classList.contains('stattrak')).toBe(true);
+    expect(tag.dataset.label).toBe('1,234 kills');
+    expect(tag.tabIndex).toBe(0); // focusable so the count opens on a tap
+    // The name is left to be the name.
+    expect(field(el, 'name').querySelector('.stattrak-badge')).toBeNull();
   });
 
-  test('a StatTrak item with no kill count shows the bare badge', () => {
+  test('a StatTrak item with no kill count shows the bare tag', () => {
     const el = analysed({ gc: { stattrak: true } });
-    const badge = field(el, 'name').querySelector('.stattrak-badge');
-    expect(badge.textContent).toBe('ST');
-    expect(badge.querySelector('.st-detail')).toBeNull();
+    const tag = field(el, 'tag');
+    expect(tag.textContent).toBe('StatTrak');
+    expect(tag.dataset.label).toBeUndefined();
   });
 
-  test('a non-StatTrak item has no badge', () => {
-    expect(field(analysed({ gc: {} }), 'name').querySelector('.stattrak-badge')).toBeNull();
+  test('a non-StatTrak item has no tag', () => {
+    expect(field(analysed({ gc: {} }), 'tag').hidden).toBe(true);
   });
 
   test('a knife defindex marks the name, even at StatTrak quality', () => {
@@ -760,21 +808,24 @@ describe('applied decals', () => {
       .toBe('Titan · 50% worn');
   });
 
-  test('the row ends with what the decals cost, when that is worth saying', () => {
+  test('what the decals cost goes under the item\'s price, when that is worth saying', () => {
     const el = analysed({
       stickers: [{ name: 'Titan', image: 't.png', price: 85000 }, { name: 'Shooter', image: 's.png', price: 120 }],
       keychains: [{ name: "Lil' Ava", image: 'a.png', price: 1400 }]
     });
     const row = field(el, 'stickers');
     expect(row.querySelectorAll('.sticker-chip')).toHaveLength(3);
-    // After the chips, not among them.
-    expect(row.lastElementChild.className).toBe('decal-total');
-    expect(row.lastElementChild.textContent).toBe('+$865');
+    // The row is the chips and nothing else: how many there are decides how they overlap.
+    expect(row.children).toHaveLength(3);
+    const head = el.shadowRoot.querySelector('.item-head');
+    expect(head.lastElementChild.className).toBe('decal-total');
+    expect(head.lastElementChild.textContent).toBe('+$865');
+    expect(head.lastElementChild.previousElementSibling).toBe(field(el, 'price'));
   });
 
   test('pennies of stickers add no total', () => {
     const el = analysed({ stickers: [{ name: 'Shooter', image: 's.png', price: 12 }] });
-    expect(field(el, 'stickers').querySelector('.decal-total')).toBeNull();
+    expect(el.shadowRoot.querySelector('.decal-total')).toBeNull();
   });
 
   test('a re-render does not leave an old total behind', () => {
@@ -783,7 +834,7 @@ describe('applied decals', () => {
       weapon: 'AK-47', skin: 'Redline', paintindex: 44, paintwear: PAINTWEAR_FT,
       stickers: [{ name: 'B', image: 'b.png' }]
     }, null);
-    expect(field(el, 'stickers').querySelectorAll('.decal-total')).toHaveLength(0);
+    expect(el.shadowRoot.querySelectorAll('.decal-total')).toHaveLength(0);
   });
 
   test('an item with no decals hides the row entirely', () => {
@@ -845,50 +896,30 @@ describe('failed analysis', () => {
     expect(field(el, 'float').classList.contains('error-message')).toBe(true);
     expect(field(el, 'float').classList.contains('loading-placeholder')).toBe(false);
     expect(field(el, 'pattern').textContent).toBe('Analysis Failed');
-    expect(el.shadowRoot.querySelector('.error-message-small').textContent)
-      .toBe('Detailed analysis failed');
   });
 
-  // The red left edge for a failed analysis: what jsdom can and cannot see.
-  //
-  // Checked empirically before these two tests were written, not assumed:
-  //   * jsdom (20.x, via jest-environment-jsdom 29) has no adoptedStyleSheets, so the component
-  //     takes its <style> fallback path - the text read below really is the stylesheet the card
-  //     installs.
-  //   * getComputedStyle() on a shadow host returns an empty string for anything a :host() rule
-  //     sets; jsdom does not apply shadow stylesheets to their host at all.
-  //   * jsdom does not populate .sheet on a <style> inside a shadow root either, so the rule
-  //     cannot be reached through the CSSOM.
-  //   * jsdom's cascade also gets !important backwards in the plain document: an author
-  //     !important declaration loses to an inline style there, the opposite of the real rule.
-  //
-  // So no jest test in this repo can assert that the edge actually renders red - only a browser
-  // can. The two tests below check the two halves that ARE checkable and are named for exactly
-  // that: the behavioural half (an errored card still carries a conflicting inline rarity
-  // colour, which is *why* the rule needs !important) and a source-level guard on the single
-  // token that decides the conflict.
-  test('an errored card still carries its inline rarity colour, which the error edge must outrank', () => {
+  // A failed card is outlined in the error colour. The rarity colour is no longer an inline
+  // border colour for that to fight (it is the custom property the stage is lit with), so the
+  // rule needs no !important - and jsdom applies no shadow stylesheet to a host, so only the
+  // stylesheet's text can be checked here; a browser test checks the outline itself.
+  test('an errored card keeps its rarity colour, and the stylesheet outlines it in the error colour', () => {
     const el = makeCard({ name: 'AK-47 | Redline', rarity: 'Classified' });
     el.updateWithDetails({ error: 'timed out' }, null);
     expect(el.classList.contains('error')).toBe(true);
-    expect(el.style.getPropertyValue('border-left-color')).toBe('#D32CE6');
-  });
+    expect(el.style.getPropertyValue('--rc')).toBe('#D32CE6');
+    expect(el.style.getPropertyValue('border-left-color')).toBe('');
 
-  test('the installed stylesheet declares the error edge !important (source check, not a render check)', () => {
-    const el = makeCard({ name: 'AK-47 | Redline', rarity: 'Classified' });
     const css = el.shadowRoot.querySelector('style').textContent;
     const errorRule = (css.match(/:host\(\.error\)\s*\{([^}]*)\}/) || [])[1];
-    expect(errorRule).toBeDefined();
-    // Without the !important the inline colour asserted above wins and this edge never renders,
-    // which is how it sat dead in the stylesheet from 8d45891 until 2026-08-01.
-    expect(errorRule).toMatch(/border-left-color\s*:[^;]*!important/);
+    expect(errorRule).toMatch(/border-color\s*:[^;]*var\(--error\)/);
   });
 
-  test('a retry that fails again does not stack a second error line', () => {
+  test('a retry that fails again says so once, in the fields that failed', () => {
     const el = makeCard({ name: 'X' });
     el.updateWithDetails({ error: 'timed out' }, null);
     el.updateWithDetails({ error: 'timed out' }, null);
-    expect(el.shadowRoot.querySelectorAll('.error-message-small')).toHaveLength(1);
+    expect(el.shadowRoot.querySelectorAll('.error-message')).toHaveLength(2); // float and pattern
+    expect(el.shadowRoot.querySelector('.error-message-small')).toBeNull();
   });
 
   test('a successful analysis swaps loading for loaded', () => {
@@ -954,7 +985,7 @@ describe('a card standing for a stack of identical items', () => {
     expect(badge.hidden).toBe(false);
     expect(badge.textContent).toBe('×12');
     expect(badge.title).toBe('12 identical items');
-    expect(badge.closest('.item-image-container')).not.toBeNull();
+    expect(badge.closest('.stage')).not.toBeNull();
   });
 
   test('the price stays the price of one copy, whatever the count', () => {

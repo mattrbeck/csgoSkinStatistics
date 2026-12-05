@@ -42,9 +42,9 @@ function measureTooltipWidth(text) {
   if (!tooltipMeasureCtx) {
     tooltipMeasureCtx = document.createElement('canvas').getContext('2d');
   }
-  // Match the tooltip font; add horizontal padding (8px each side) and border (1px each).
-  tooltipMeasureCtx.font = '600 11px Lato, "Lato Fallback", "Lato Fallback Android", sans-serif';
-  return tooltipMeasureCtx.measureText(text).width + 18;
+  // Match the tooltip font; add horizontal padding (10px each side) and border (1px each).
+  tooltipMeasureCtx.font = '500 12px Inter, "Inter Fallback", "Inter Fallback Android", sans-serif';
+  return tooltipMeasureCtx.measureText(text).width + 22;
 }
 
 function enableTooltip(el, maxWidth = Infinity) {
@@ -67,7 +67,7 @@ function enableTooltip(el, maxWidth = Infinity) {
 }
 
 // The width a sentence-long tooltip wraps at (the CSS max-width of the ones setTip makes).
-const TIP_MAX_WIDTH = 240;
+const TIP_MAX_WIDTH = 220;
 
 // Hang a sentence of explanation on an element that shows a figure, in the same styled tooltip:
 // it opens on hover, on keyboard focus and - the reason this is not a `title` attribute - on a
@@ -193,8 +193,8 @@ function buildStickerChips(stickers, keychains) {
 
     if (s.image) {
       const img = document.createElement('img');
-      // 36px is the larger of the two chip sizes (item page; inventory cards use 28px).
-      setSteamImage(img, s.image, 36, 36);
+      // The chip is 22px on an inventory card.
+      setSteamImage(img, s.image, 22, 22);
       img.alt = name;
       img.loading = 'lazy';
       // Fade only the thumbnail toward its scraped state - not the chip, or the tooltip
@@ -237,7 +237,7 @@ function buildDecalList(stickers, keychains) {
     if (slab) thumb.classList.add('slab');
     if (s.image) {
       const img = document.createElement('img');
-      setSteamImage(img, s.image, 44, 44);
+      setSteamImage(img, s.image, 52, 52);
       img.alt = '';
       img.loading = 'lazy';
       if (worn) img.style.opacity = String(1 - 0.6 * wear);
@@ -251,10 +251,13 @@ function buildDecalList(stickers, keychains) {
     text.className = 'decal-text';
     const nameEl = document.createElement('span');
     nameEl.className = 'decal-name';
-    nameEl.textContent = name;
+    // "Fnatic | Katowice 2014": the name is the first part, and where it is from leads the notes.
+    const bar = name.indexOf(' | ');
+    nameEl.textContent = bar < 0 ? name : name.slice(0, bar);
     text.appendChild(nameEl);
     // A charm's pattern decides how it looks, the way a skin's does; a sticker's is not shown.
     const notes = [
+      bar < 0 ? '' : name.slice(bar + 3),
       kind,
       worn ? `${Math.round(wear * 100)}% worn` : '',
       charm && !slab && s.pattern != null ? `Pattern ${s.pattern}` : '',
@@ -316,7 +319,7 @@ function buildDecalTotal(stickers, keychains) {
     : `+${formatPriceCents(cents)}`;
   // An agent wears patches; nothing wears both.
   const what = (stickers || []).some(s => s.patch) ? 'Applied patches' : 'Applied stickers and charm';
-  setTip(total, `${what}: ${formatPriceCents(cents)} to buy today. Not part of the item's price.`);
+  setTip(total, `${what}: ${formatPriceCents(cents, true)} to buy today. Not part of the item's price.`);
   return total;
 }
 

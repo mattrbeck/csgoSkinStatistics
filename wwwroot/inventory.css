@@ -1,812 +1,565 @@
+/* stylelint-disable no-descending-specificity -- the rules are grouped by the part of the
+   page they draw, and the states several controls share are written once ahead of them; none of
+   the pairs this rule pairs up is decided by order. */
+
+/* The inventory view: who it belongs to and what it holds, a row of controls, and the grid.
+   Colours, type and the wear scale are the tokens in styles.css. */
+
+#inventory-area {
+  max-width: calc(1360px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 28px var(--gutter) 48px;
+  box-sizing: border-box;
+}
+
+/* ---- Progress: a line of text over a hair of a bar, while floats are still being fetched ----- */
 #inventory-status {
-  max-width: 600px;
-  margin: 20px auto;
-  text-align: center;
-  padding: 20px;
-  background-color: var(--dark);
-  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 20px;
+  color: var(--text-2);
+  font-size: 13px;
 }
 
 #loading-message {
-  font-size: 18px;
-  margin-bottom: 15px;
-  color: var(--pop);
+  color: var(--text);
 }
 
 #progress-bar {
+  order: 3;
   width: 100%;
-  height: 20px;
-  background-color: var(--gray);
-  border-radius: 10px;
+  height: 2px;
+  border-radius: 1px;
   overflow: hidden;
-  margin-bottom: 10px;
+  background-color: var(--raised);
 }
 
 #progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--pop), #27ae60);
   width: 0%;
+  height: 100%;
+  background: var(--pop);
   transition: width 0.3s ease;
-  border-radius: 10px;
 }
 
 #progress-text {
-  font-size: 14px;
-  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
 }
 
+/* ---- Summary: no box. A name, what the inventory holds, and what it is worth ----------------- */
 #inventory-summary {
-  max-width: 800px;
-
-  /* No top margin: the summary sits flush at the top of #inventory-area so its gap below the top
-     bar matches the item card's (which sits flush in #item-card-outer). Bottom margin stays. */
-  margin: 0 auto 18px;
-  padding: 12px 16px;
-  background-color: var(--dark);
-  border-radius: 8px;
+  margin-bottom: 14px;
 }
 
-/* Profile on the left, highlight chips on the right, rarity bar below. */
 .summary-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 20px;
 }
 
-.ban-alert {
-  margin-top: 18px;
-  padding: 12px 16px;
-  border-radius: 6px;
-  background-color: rgb(204 73 47 / 15%);
-  border: 1px solid var(--error, #cc492f);
-  color: var(--error, #cc492f);
-  font-weight: bold;
-  text-align: center;
+.summary-who {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
 }
 
-.summary-profile {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--text);
-}
-
-.summary-persona {
-  font-size: 15px;
-  font-weight: bold;
-  color: var(--text);
-}
-
-.summary-profile:hover .summary-persona {
-  color: var(--pop);
+/* The avatar hangs to the left of the name and the line under it. */
+.summary-who:has(.summary-avatar[src]) {
+  padding-left: 58px;
 }
 
 .summary-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-sizing: border-box;
   object-fit: cover;
-  flex-shrink: 0;
 }
 
-.summary-nameblock {
+.summary-profile {
+  align-self: flex-start;
+}
+
+.summary-persona {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: color 0.15s ease;
+}
+
+.summary-profile:hover .summary-persona {
+  color: #fff;
+}
+
+.summary-meta,
+.summary-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.summary-since:empty {
+  display: none;
+}
+
+.highlight-chip b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.summary-value {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  align-items: flex-end;
 }
 
-/* Account age from the profile feed's memberSince year, shown under the persona. */
-.summary-since {
-  font-size: 12px;
-  color: var(--text);
-  opacity: 0.55;
+.summary-value[hidden] {
+  display: none;
 }
-.summary-since:empty { display: none; }
 
+.summary-total {
+  font: 500 30px/1.15 var(--mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ban-alert {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--error) 50%, #0000);
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--error) 10%, #0000);
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* ---- Rarity bar: the inventory's makeup, and the rarity filter -------------------------------
+   Each segment and each legend entry toggles its colour tier. The bar wipes in from the left the
+   first time it shows. */
 .rarity-bar {
   display: flex;
-  width: 100%;
-  height: 12px;
-  border-radius: 6px;
-  overflow: hidden;
-  background-color: var(--gray);
+  gap: 2px;
+  height: 8px;
+  animation: wipe 0.7s var(--ease) both;
 }
 
-/* The bar is the rarity filter: each segment toggles its colour tier, and once any tier is chosen
-   the others dim. Segments are pointer targets only; the legend entries below are the same
-   toggles for the keyboard and for fingers. */
 .rarity-segment {
   appearance: none;
+  position: relative;
+  flex-grow: 1;
+  min-width: 6px;
   height: 100%;
-  min-width: 2px;
   padding: 0;
   border: 0;
+  border-radius: 2px;
   cursor: pointer;
-  transition: opacity 0.15s ease, filter 0.15s ease;
+  transition: opacity 0.15s ease, filter 0.15s ease, transform 0.15s ease;
+}
+
+/* Eight pixels is a thin thing to aim at; the target is taller than the bar. */
+.rarity-segment::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
 
 .rarity-segment:hover {
-  filter: brightness(1.2);
+  filter: brightness(1.25);
+  transform: scaleY(1.5);
 }
 
+/* Filtering by rarity: dim the segments that aren't part of the active filter. */
 .rarity-bar.filtering .rarity-segment:not(.selected) {
-  opacity: 0.22;
+  opacity: 0.32;
 }
 
 .rarity-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 2px;
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text);
+  gap: 2px;
+  margin: 8px 0 0 -9px;
 }
 
 .rarity-legend-item {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  padding: 0 7px;
-  border: 1px solid transparent;
+  gap: 7px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid #0000;
   border-radius: 999px;
   background: none;
-  color: inherit;
+  color: var(--text-2);
   font: inherit;
+  font-size: 12.5px;
   cursor: pointer;
-  opacity: 0.9;
   transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .rarity-legend-item:hover {
-  border-color: var(--light);
+  border-color: var(--line-2);
 }
 
 .rarity-legend-item[aria-pressed="true"] {
-  background-color: var(--light);
-  border-color: var(--light);
-  opacity: 1;
+  border-color: var(--line-2);
+  background-color: var(--raised);
 }
 
 .rarity-legend.filtering .rarity-legend-item[aria-pressed="false"] {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .rarity-legend-item strong {
-  color: var(--pop);
-  font-weight: 700;
+  color: var(--text);
+  font: 500 12px var(--mono);
 }
 
 .rarity-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
   flex-shrink: 0;
+  border-radius: 50%;
 }
 
-.summary-highlights {
+/* ---- Toolbar: sort and filter in one row over the grid ---------------------------------------
+   #sidebar-sections is not a box here - its children sit in the row with the sort, which is
+   pushed to the far end. It stays in reach as the grid scrolls. */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
   gap: 8px;
+  margin: 0 calc(var(--gutter) * -1) 4px;
+  padding: 10px var(--gutter);
+  background: var(--bg);
 }
 
-.highlight-chip {
-  background-color: var(--gray);
+.tb-filters,
+.attr-chips,
+#filter-type-group {
+  display: contents;
+}
+
+.tb-sort {
+  display: flex;
+  order: 2;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.tb-prices {
+  order: 3;
+  margin-left: 6px;
+}
+
+/* One look for every control in the row: 36px tall, a hair of a border, lit on hover. */
+.attr-chip,
+.toolbar select,
+.order-toggle,
+.filter-toggle,
+.tb-field,
+.float-range input {
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface);
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.highlight-chip.special {
-  border: 1px solid var(--pop);
-}
-
-/* Total inventory value - the headline number, tinted the same green as the per-card prices. */
-.highlight-chip.value {
-  color: #7fdca4;
-  border: 1px solid rgb(127 220 164 / 50%);
-  font-variant-numeric: tabular-nums;
-}
-
-.float-range span {
-  color: var(--text);
-  font-size: 14px;
-}
-
-#inventory-container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-#inventory-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 15px;
-}
-
-/* Item container styles for web components */
-inventory-item {
-  display: block;
-  background-color: var(--dark);
-  border-radius: 8px;
-  padding: 15px;
-
-  /* Match the shadow :host: only animate the properties that actually change, not 'all'. */
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-left-color 0.3s ease, opacity 0.3s ease;
-  border-left: 4px solid var(--gray);
-  position: relative;
-}
-
-.control-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 150px;
-}
-
-.control-group label {
-  color: var(--text);
-  font-size: 14px;
-  margin-bottom: 5px;
   font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
-.control-group select,
-.control-group input[type="number"] {
-  padding: 8px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--light);
-  background-color: var(--gray);
+.attr-chip:hover,
+.toolbar select:hover,
+.order-toggle:hover,
+.filter-toggle:hover {
+  border-color: rgb(255 255 255 / 22%);
   color: var(--text);
-  font-size: 14px;
-}
-
-/* Replace native widget chrome (Safari's select/stepper styling differs wildly from
-   Chrome's) with one consistent look: flat fields, a custom chevron on selects, and no
-   spinner buttons on the float inputs. */
-.control-group select {
-  appearance: none;
-  padding-right: 28px;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ecf0f1' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-}
-
-.control-group input[type="number"] {
-  appearance: textfield;
-}
-
-.control-group input[type="number"]::-webkit-inner-spin-button,
-.control-group input[type="number"]::-webkit-outer-spin-button {
-  display: none;
-}
-
-/* Attribute toggle chips (★ / ST / Souvenir / Special). Independent AND filters - a
-   StatTrak knife matches with both ★ and ST pressed - unlike the single-select
-   dropdown they replaced. */
-.attr-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .attr-chip {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--light);
-  background-color: var(--gray);
+  padding: 0 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.attr-chip:active {
+  transform: scale(0.96);
+}
+
+/* A filter in force is the one inverted thing in the row. */
+.attr-chip[aria-pressed="true"],
+.toolbar select.active,
+.tb-pop.active > summary {
+  border-color: var(--text);
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+.toolbar select {
+  appearance: none;
+  padding: 0 30px 0 12px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a7b0bb' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+/* The Type control is as wide as what it says, and as quiet as a chip until it narrows the view. */
+#filter-type {
+  field-sizing: content;
+}
+
+#filter-type:not(.active) {
+  color: var(--text-2);
+}
+
+.toolbar select.active {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230d1013' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.tb-field {
+  display: flex;
+  flex: 0 1 230px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--text-3);
+}
+
+.tb-field svg {
+  flex: 0 0 14px;
+  height: 14px;
+}
+
+.tb-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
+}
+
+.tb-field input::placeholder {
+  color: var(--text-3);
+}
+
+.tb-field:focus-within,
+.toolbar select:focus-visible,
+.float-range input:focus {
+  outline: 0;
+  border-color: var(--pop);
+  box-shadow: 0 0 0 3px rgb(46 204 113 / 20%);
+}
+
+.order-toggle,
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: 36px;
+  padding: 0;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.attr-chip:hover {
-  border-color: var(--pop);
+.order-toggle svg,
+.filter-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s var(--ease);
 }
 
-.attr-chip[aria-pressed="true"] {
+/* The arrow points down for descending and flips up for ascending. */
+.order-toggle[data-order="asc"] svg {
+  transform: rotate(180deg);
+}
+
+/* Shown only on a phone, where it opens the filters. */
+.filter-toggle {
+  display: none;
+}
+
+.tb-clear {
+  height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tb-clear:hover {
+  color: var(--text);
+}
+
+.tb-clear[hidden] {
+  display: none;
+}
+
+/* A switch: the checkbox itself, drawn as a track with a thumb. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  flex: 0 0 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background-color: #2a3038;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s var(--ease);
+}
+
+.switch input:checked {
   background-color: var(--pop);
-  border-color: var(--pop);
-  color: var(--gray);
+}
+
+.switch input:checked::after {
+  transform: translateX(14px);
+}
+
+/* Wear and float: a chip that opens a small panel beneath it. */
+.tb-pop {
+  position: relative;
+}
+
+.tb-pop > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+  user-select: none;
+}
+
+.tb-pop > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tb-pop > summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid currentcolor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s var(--ease);
+}
+
+.tb-pop[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.tb-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 264px;
+  padding: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+  animation: drop 0.14s var(--ease);
+}
+
+.tb-panel select,
+.float-range input {
+  background-color: var(--surface);
 }
 
 .float-range {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text-3);
+  font-size: 13px;
 }
 
-.float-range input[type="number"] {
-  width: 80px;
-}
-
-.control-group select:focus,
-.control-group input[type="number"]:focus {
-  outline: none;
-  border-color: var(--pop);
-  box-shadow: 0 0 0 2px rgb(46 204 113 / 20%);
-}
-
-.checkbox-group {
-  display: flex;
-  flex-direction: column; /* one checkbox per row, left-aligned within the column control-group */
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.checkbox-group label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  color: var(--text);
-}
-
-/* Fully custom checkbox: Safari draws native ones oversized and ignores width/height,
-   so opt out of native rendering entirely and draw the check with rotated borders. */
-.checkbox-group input[type="checkbox"] {
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex-shrink: 0;
-  border: 1px solid var(--light);
-  border-radius: 3px;
-  background-color: var(--gray);
-  display: inline-grid;
-  place-content: center;
-  cursor: pointer;
-}
-
-.checkbox-group input[type="checkbox"]:checked {
-  background-color: var(--pop);
-  border-color: var(--pop);
-}
-
-.checkbox-group input[type="checkbox"]:checked::after {
-  content: '';
-  width: 8px;
-  height: 4px;
-  margin-top: -2px;
-  border-left: 2px solid var(--dark);
-  border-bottom: 2px solid var(--dark);
-  transform: rotate(-45deg);
-}
-
-/* Main layout with three-column structure */
-#main-layout {
-  display: flex;
-  align-items: flex-start;
-  max-width: 1800px;
-  margin: 0 auto;
-  padding: 0 20px;
-  gap: 20px;
-}
-
-/* Sidebar styles */
-.sidebar {
-  width: 280px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 20px;
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-}
-
-.sidebar-content {
-  background-color: var(--dark);
-  border: 1px solid var(--light);
-  border-radius: 8px;
-  padding: 20px;
-}
-
-/* Sidebar bar: search + sort + Filters toggle. On desktop everything is shown, the
-   Filters toggle is hidden, and the filter sections below stay open. */
-.sidebar-bar {
-  margin-bottom: 20px;
-}
-
-.search-group {
-  margin-bottom: 18px;
-}
-
-.search-group input[type="text"] {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--light);
-  background-color: var(--gray);
-  color: var(--text);
-  font-size: 14px;
-}
-
-.search-group input[type="text"]:focus {
-  outline: none;
-  border-color: var(--pop);
-  box-shadow: 0 0 0 2px rgb(46 204 113 / 20%);
-}
-
-.sort-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-/* Sort field + order toggle share one row, replacing the old stacked "Order:" select. */
-.sort-row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-
-/* stylelint-disable-next-line no-descending-specificity -- the .control-group select:focus rule
-   above is unrelated; this only sets the sort field's flex sizing. */
-.sort-row select {
+.float-range input {
   flex: 1;
   min-width: 0;
+  padding: 0 10px;
+  appearance: textfield;
+  font-family: var(--mono);
 }
 
-/* Square button matching the select's height (via align-items: stretch) and chrome. The arrow
-   points down for descending and flips to point up for ascending. */
-.order-toggle {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  border: 1px solid var(--light);
-  border-radius: 4px;
-  background-color: var(--gray);
-  color: var(--text);
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.order-toggle:hover {
-  background-color: var(--light);
-  border-color: var(--pop);
-}
-
-.order-toggle svg {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.25s ease;
-}
-
-.order-toggle[data-order="asc"] svg {
-  transform: rotate(180deg);
-}
-
-/* The flex gap above is the spacing; without this the control margin doubles it. */
-.sort-controls .control-group {
-  margin-bottom: 0;
-}
-
-.filter-toggle {
+.float-range input::-webkit-inner-spin-button,
+.float-range input::-webkit-outer-spin-button {
   display: none;
 }
 
-.clear-filters {
-  margin-top: 0; /* the control group above already provides the gap */
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--light);
-  background-color: var(--gray);
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.clear-filters:hover {
-  background-color: var(--light);
-}
-
-.grid-status {
-  margin: 0 0 15px;
-  color: var(--text);
-  opacity: 0.85;
-  font-size: 14px;
-}
-
-.grid-status:empty {
-  display: none;
-}
-
-/* Expand/collapse animates grid-template-rows (0fr <-> 1fr), which tracks the real
-   content height - no max-height guess that the content must be kept under. Desktop
-   leaves it open; the mobile block below collapses it. */
-.sidebar-sections {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease;
-}
-
-.sidebar-section {
-  margin-bottom: 25px;
-}
-
-.sidebar-sections > .sidebar-section {
-  overflow: hidden;
-  min-height: 0;
-}
-
-.sidebar-section:last-child {
-  margin-bottom: 0;
-}
-
-.sidebar h4 {
-  margin: 0 0 15px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  opacity: 0.8;
-}
-
-.sidebar .control-group {
-  margin-bottom: 15px;
-  min-width: auto;
-}
-
-.sidebar .control-group:last-child {
-  margin-bottom: 0;
-}
-
-.sidebar .control-group label {
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-
-.sidebar .control-group select,
-.sidebar .control-group input[type="number"] {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.sidebar .float-range {
-  gap: 8px;
-}
-
-.sidebar .float-range input[type="number"] {
-  flex: 1;
-}
-
-.sidebar .checkbox-group {
-  margin-right: 0;
-}
-
-.sidebar .checkbox-group label {
-  font-size: 13px;
-}
-
-/* Content area - centered between sidebar and spacer */
-.content-area {
-  flex: 1;
-  min-width: 0;
-  max-width: 1200px;
-}
-
-
-/* Allow content to expand on narrower screens */
-@media (width <= 1320px) {
-  .content-area {
-    max-width: none;
-  }
-}
-
-@media (width <= 1024px) {
-  #main-layout {
-    flex-direction: column;
-
-    /* The base rule's align-items: flex-start is for the row layout; in a column it
-       would shrink-wrap children to their content width instead of filling the screen
-       (visible on inventories where every item name is short). */
-    align-items: stretch;
-    max-width: none;
-    padding: 0 15px;
-  }
-  
-  /* Sticky slim bar: the collapsed sidebar (sort + Filters button) pins to the top so
-     the user can re-sort and open filters (name search included) without scrolling up. */
-  .sidebar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    width: 100%;
-    max-height: none;
-  }
-
-  .content-area {
-    max-width: none;
-  }
-
-  .sidebar-content {
-    padding: 12px;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 35%);
-
-    /* The bar is pinned to top: 0, so square its top corners - otherwise a couple pixels of
-       scrolled item content show through the rounded corners above it. Bottom stays rounded. */
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-
-    /* The expanded filter panel can be taller than a phone screen; since the bar is
-       sticky, anything past the viewport would be unreachable without this. */
-    box-sizing: border-box;
-    max-height: 100vh; /* fallback for browsers without dvh */
-    max-height: 100dvh;
-    overflow-y: auto;
-  }
-
-  /* iOS Safari auto-zooms the page when focusing any text control under 16px */
-  .search-group input[type="text"],
-  .control-group select,
-  .control-group input[type="number"] {
-    font-size: 16px;
-  }
-
-  .sidebar-bar {
-    margin-bottom: 0;
-  }
-
-  .search-group {
-    margin-bottom: 10px;
-  }
-
-  .sidebar-bar-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-  }
-
-  .sort-section {
-    flex: 1;
-    margin-bottom: 0;
-  }
-
-  .sort-controls {
-    flex-direction: row;
-    gap: 8px;
-  }
-
-  .sort-controls .control-group {
-    flex: 1;
-    margin-bottom: 0;
-  }
-
-  /* The select values ("Rarity", "Descending") are self-explanatory; dropping the labels
-     keeps the sticky bar short so it steals less of the viewport from the item list. */
-  .sort-controls .control-group label {
-    display: none;
-  }
-
-  .filter-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    white-space: nowrap;
-    padding: 8px 14px;
-    border-radius: 4px;
-    border: 1px solid var(--light);
-    background-color: var(--gray);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 400; /* match the sort select's weight */
-    cursor: pointer;
-  }
-
-  .filter-toggle-arrow {
-    font-size: 12px;
-    transition: transform 0.3s ease;
-  }
-
-  .filter-toggle[aria-expanded="true"] .filter-toggle-arrow {
-    transform: rotate(180deg);
-  }
-
-  /* Collapsed by default on mobile */
-  .sidebar-sections {
-    grid-template-rows: 0fr;
-    opacity: 0;
-    margin-top: 0;
-  }
-
-  .sidebar-sections.expanded {
-    grid-template-rows: 1fr;
-    opacity: 1;
-    margin-top: 15px;
-  }
-
-  .sidebar-section {
-    margin-bottom: 20px;
-  }
-
-  .sidebar .control-group {
-    margin-bottom: 12px;
-  }
-
-  /* The sort selects sit in the same row as the Filters toggle; a bottom margin here
-     would push the flex-end-aligned toggle below the selects. (Must come after the
-     .sidebar .control-group rule above, which would otherwise win.) */
-  .sidebar-bar-row .control-group {
-    margin-bottom: 0;
-  }
-}
-
-@media (width <= 768px) {
-  .content-area {
-    padding: 0;
-  }
-
-  #inventory-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  /* Tighten the summary on mobile so the actual inventory items are
-     reachable with much less scrolling. No top margin, matching the item card's flush top. */
-  #inventory-summary {
-    margin: 0 auto 12px;
-    padding: 10px 12px;
-  }
-
-  .summary-top {
-    margin-bottom: 8px;
-  }
-
-  .rarity-legend {
-    font-size: 11px;
-    margin-top: 6px;
-  }
-
-  .highlight-chip {
-    font-size: 11px;
-    padding: 3px 10px;
-  }
-
-  .sidebar h4 {
-    font-size: 13px;
-  }
-}
-
-/* Dual-thumb range slider styles. The track shows the same wear-zone gradient as the
-   per-item float bars; the portions outside the selected range are dimmed by two
-   overlay elements (widths set in % by updateSliderVisual), exactly like the
-   .float-bar-dim overlays on the item cards. */
-.float-slider-container {
-  margin-bottom: 10px;
-  padding: 10px 0;
-}
-
+/* Float range slider: two thumbs over the wear scale, the unselected ends dimmed the way a
+   card's gauge dims what a skin cannot roll. */
 .float-slider-track {
   position: relative;
   height: 6px;
+  margin: 8px 9px;
   border-radius: 3px;
-  margin: 0 10px;
-  background: linear-gradient(90deg, #2ecc71 0 7%, #82c91e 7% 15%, #f1c40f 15% 38%, #e67e22 38% 45%, #e74c3c 45% 100%);
+  background: var(--ramp);
 }
 
 .float-slider-dim {
   position: absolute;
   top: 0;
   height: 100%;
-  background-color: rgb(15 29 42 / 70%);
+  background-color: color-mix(in srgb, var(--raised) 82%, #0000);
   pointer-events: none;
 }
 
@@ -822,64 +575,267 @@ inventory-item {
 
 .float-slider-track input[type="range"] {
   position: absolute;
-  width: 100%;
-  height: 6px;
-  background: none;
-  pointer-events: none;
   top: 50%;
-  transform: translateY(-50%);
+  left: -9px;
+  width: calc(100% + 18px);
+  height: 6px;
   margin: 0;
   padding: 0;
+  transform: translateY(-50%);
   appearance: none;
+  background: none;
+  pointer-events: none;
 }
 
-/* Neutral thumbs so they read as handles over the colored gradient */
 .float-slider-track input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 18px;
-  height: 18px;
-  background-color: var(--text);
-  border: 2px solid var(--dark);
-  border-radius: 50%;
-  cursor: pointer;
-  pointer-events: all;
   position: relative;
   z-index: 2;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--raised);
+  border-radius: 50%;
+  background-color: #fff;
+  cursor: pointer;
+  pointer-events: all;
 }
 
 .float-slider-track input[type="range"]::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  background-color: var(--text);
-  border: 2px solid var(--dark);
-  border-radius: 50%;
-  cursor: pointer;
-  pointer-events: all;
   position: relative;
   z-index: 2;
-}
-
-.float-slider-track input[type="range"]::-webkit-slider-thumb:hover {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--raised);
+  border-radius: 50%;
   background-color: #fff;
+  cursor: pointer;
+  pointer-events: all;
 }
 
-.float-slider-track input[type="range"]::-moz-range-thumb:hover {
-  background-color: #fff;
+/* Ensure proper z-index for overlapping thumbs */
+#float-slider-min { z-index: 2; }
+#float-slider-max { z-index: 1; }
+
+/* ---- The grid --------------------------------------------------------------------------------
+   Four columns at 1440, one on a phone; a card is never narrower than 300px unless the screen
+   is. */
+#inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
 }
 
-.float-slider-track input[type="range"]::-webkit-slider-thumb:active {
-  background-color: #c8d0d4;
+/* A card's own box is drawn by the card (inventory-item.js): a rule here for the element would
+   outrank its :host rules, hover and error among them. */
+
+/* While the inventory itself is on its way: cards' outlines, a light passing over them. The room
+   the summary and the controls will take is kept above, so the grid does not drop when they come. */
+#main-layout:has(.skeleton) {
+  margin-top: 163px;
 }
 
-.float-slider-track input[type="range"]::-moz-range-thumb:active {
-  background-color: #c8d0d4;
+.skeleton {
+  height: 98px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(var(--stage) 0 0) 8px 8px / 108px 80px no-repeat,
+              linear-gradient(var(--raised) 0 0) 128px 12px / calc(78% - 109px) 13px no-repeat,
+              linear-gradient(var(--raised) 0 0) 128px 44px / calc(100% - 140px) 11px no-repeat,
+              linear-gradient(var(--raised) 0 0) 128px 72px / calc(42% - 59px) 11px no-repeat,
+              var(--surface);
 }
 
-/* Ensure min slider is on top so it's grabbed first when thumbs overlap */
-#float-slider-min {
-  z-index: 2;
+.skeleton::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0000 25%, rgb(255 255 255 / 5%) 50%, #0000 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.3s linear infinite;
 }
 
-#float-slider-max {
-  z-index: 1;
+.grid-status {
+  padding: 64px 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.grid-status:empty {
+  display: none;
+}
+
+.grid-status .tb-clear {
+  display: block;
+  margin: 14px auto 0;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(-8px 0);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---- Small screens: the row is the sort and a Filters button; the filters open beneath ------- */
+@media (width <= 760px) {
+  #inventory-area {
+    padding-top: 20px;
+  }
+
+  /* One row: whose it is, and what it comes to. The figure needs no label beside a name. */
+  .summary-top {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .summary-who {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .summary-persona {
+    font-size: 19px;
+  }
+
+  .summary-value .eyebrow {
+    display: none;
+  }
+
+  .summary-total {
+    font-size: 24px;
+  }
+
+  /* Colour and count are enough where there is no room for the name; each is a thumb wide. */
+  .rarity-legend {
+    justify-content: space-between;
+    margin: 2px -6px 0;
+  }
+
+  .rarity-legend-item {
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 6px;
+  }
+
+  .rarity-legend-item span:not(.rarity-dot) {
+    display: none;
+  }
+
+  .rarity-legend-item strong {
+    font-size: 13px;
+  }
+
+  .rarity-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  #main-layout:has(.skeleton) {
+    margin-top: 202px;
+  }
+
+  #inventory-grid {
+    gap: 8px;
+  }
+
+  /* The sort leads here; in the page it follows the filters it sits to the right of. */
+  .tb-sort {
+    order: -1;
+    flex: 1 1 100%;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .tb-sort select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .attr-chip,
+  .toolbar select,
+  .order-toggle,
+  .filter-toggle,
+  .tb-field,
+  .float-range input {
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  /* iOS Safari zooms the page when a focused input's text is under 16px. */
+  .toolbar select,
+  .tb-field input,
+  .float-range input {
+    font-size: 16px;
+  }
+
+  .order-toggle {
+    width: 44px;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    width: auto;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .filter-toggle[aria-expanded="true"] {
+    border-color: var(--text);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .tb-filters {
+    display: none;
+  }
+
+  .tb-filters.expanded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tb-field {
+    flex-basis: 100%;
+  }
+
+  .tb-prices {
+    margin-left: auto;
+  }
+
+  /* The panel opens in the page, not over it: there is nowhere beside a phone's edge to hang. */
+  .tb-pop[open] {
+    flex-basis: 100%;
+  }
+
+  .tb-panel {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
+  }
 }

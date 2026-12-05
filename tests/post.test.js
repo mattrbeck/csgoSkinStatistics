@@ -2,7 +2,7 @@
  * Tests for post.js - exercises the real functions exported by the module.
  */
 
-const { renderName, renderPrice, renderLinks, itemTitle, submitSearch, __setControls } = require('../wwwroot/post.js');
+const { renderName, renderPrice, renderTag, renderLinks, itemTitle, submitSearch, kindOfInput, __setControls } = require('../wwwroot/post.js');
 
 function makeNameEl() {
   const el = document.createElement('span');
@@ -50,23 +50,71 @@ describe('renderName', () => {
     expect(el.querySelector('.special-chip')).toBeNull();
   });
 
-  test('renders a StatTrak badge with the kill count slide-out', () => {
+  test('leaves StatTrak to the stage: the name is the name', () => {
     const el = makeNameEl();
     renderName(el, { weapon: 'AK-47', skin: 'Redline', quality: 9, stattrak: true, stattrak_kills: 1234 });
-    const badge = el.querySelector('.stattrak-badge');
-    expect(badge).not.toBeNull();
-    expect(badge.textContent).toContain('ST');
-    const detail = badge.querySelector('.st-detail');
-    expect(detail.textContent).toBe(': 1,234 Kills');
-    expect(badge.tabIndex).toBe(0);
+    expect(el.textContent).toBe('AK-47 | Redline');
+    expect(el.querySelector('.stattrak-badge')).toBeNull();
   });
 
-  test('omits the kill count when the count is unknown', () => {
+  test('draws the weapon and the finish as two parts, with the bar kept in the text', () => {
     const el = makeNameEl();
-    renderName(el, { weapon: 'AK-47', skin: 'Redline', quality: 9, stattrak: true });
-    const badge = el.querySelector('.stattrak-badge');
-    expect(badge).not.toBeNull();
-    expect(badge.querySelector('.st-detail')).toBeNull();
+    renderName(el, { weapon: 'AK-47', skin: 'Redline', quality: 4 });
+    expect(el.querySelector('.wpn').textContent).toBe('AK-47');
+    expect(el.querySelector('.sep').textContent).toBe(' | ');
+    expect(el.textContent).toBe('AK-47 | Redline');
+  });
+});
+
+describe('renderTag (the stage\'s corner)', () => {
+  const tag = () => {
+    const el = document.createElement('span');
+    el.className = 'card-tag';
+    el.hidden = true;
+    return el;
+  };
+
+  test('StatTrak, with the kill count', () => {
+    const el = tag();
+    renderTag(el, { stattrak: true, stattrak_kills: 1234 });
+    expect(el.hidden).toBe(false);
+    expect(el.textContent).toBe('StatTrak™ · 1,234 kills');
+    expect(el.classList.contains('souvenir')).toBe(false);
+  });
+
+  test('StatTrak with no count known says only that', () => {
+    const el = tag();
+    renderTag(el, { stattrak: true });
+    expect(el.textContent).toBe('StatTrak™');
+  });
+
+  test('Souvenir is tagged in its own colour', () => {
+    const el = tag();
+    renderTag(el, { quality: 12 });
+    expect(el.hidden).toBe(false);
+    expect(el.textContent).toBe('Souvenir');
+    expect(el.classList.contains('souvenir')).toBe(true);
+  });
+
+  test('anything else has no tag, and a card reused for it loses the last one', () => {
+    const el = tag();
+    renderTag(el, { stattrak: true });
+    renderTag(el, { quality: 4 });
+    expect(el.hidden).toBe(true);
+    expect(el.textContent).toBe('');
+  });
+});
+
+describe('kindOfInput (what the search box says it was given)', () => {
+  test.each([
+    ['steam://rungame/730/76561202255233023/+csgo_econ_action_preview%20S76561198000000000A123D456', 'item'],
+    ['S76561198000000000A123D456', 'item'],
+    ['https://steamcommunity.com/id/someone', 'profile'],
+    ['https://steamcommunity.com/profiles/76561198000000000', 'profile'],
+    ['76561198000000000', 'profile'],
+    ['', ''],
+  ])('%s -> %s', (input, kind) => {
+    expect(kindOfInput(input)).toBe(kind);
   });
 });
 
@@ -125,6 +173,29 @@ describe('renderLinks', () => {
     renderLinks(card, { ...priced, s: 76561198000000000 }, PREFIX + 'S76561198000000001A123D456');
     expect(link(card, 'owner').getAttribute('href')).toBe('?q=76561198000000001');
     expect(link(card, 'owner').hidden).toBe(false);
+  });
+
+  test('reached from its owner\'s inventory, the way back says whose it is', () => {
+    global.currentOwnerSteamId = '76561198000000001';
+    const persona = document.createElement('span');
+    persona.id = 'summary-persona';
+    persona.textContent = 'Fixture Player';
+    document.body.appendChild(persona);
+    try {
+      const theirs = makeCard();
+      link(theirs, 'owner').append(" Owner's inventory ");
+      renderLinks(theirs, priced, PREFIX + 'S76561198000000001A123D456');
+      expect(link(theirs, 'owner').textContent.trim()).toBe("Fixture Player's inventory");
+
+      // Someone else's item, looked up while that inventory is still loaded, is not theirs.
+      const other = makeCard();
+      link(other, 'owner').append(" Owner's inventory ");
+      renderLinks(other, priced, PREFIX + 'S76561198000000002A123D456');
+      expect(link(other, 'owner').textContent.trim()).toBe("Owner's inventory");
+    } finally {
+      delete global.currentOwnerSteamId;
+      persona.remove();
+    }
   });
 
   test('a link that names no owner has no inventory to offer', () => {

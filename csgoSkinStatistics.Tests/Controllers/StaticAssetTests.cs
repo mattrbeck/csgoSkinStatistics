@@ -51,7 +51,7 @@ public class StaticAssetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotMatch("""(?:src|href)="[a-z0-9.-]+\.(?:js|css)"[\s/>]""", html);
 
         // What is not ours is left exactly as written.
-        Assert.Contains("href=\"https://fonts.googleapis.com/css2?family=Lato&display=swap\"", html);
+        Assert.Contains("href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap\"", html);
         Assert.Contains("href=\"/\"", html);
         Assert.DoesNotContain("fonts.gstatic.com?v=", html);
     }

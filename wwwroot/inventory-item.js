@@ -27,615 +27,640 @@ class InventoryItem extends HTMLElement {
     
     // Build the component stylesheet once and share it across every card via
     // adoptedStyleSheets, instead of injecting (and re-parsing) this CSS into all
-    // ~200 shadow roots individually.
+    // ~200 shadow roots individually. It is written as pieces so that what explains each one is
+    // a JavaScript comment, which is not sent, rather than a CSS comment inside a string, which is.
     if (!InventoryItem._styleSheet && !InventoryItem._styleText) {
-      const css = `
-      :host {
-        display: block;
-        background-color: var(--dark, #0f1d2a);
-        border-radius: 8px;
-        padding: 15px;
-        /* Only the properties that actually animate: hover lift/shadow, the rarity edge color,
-           and the loading fade. (Avoids 'all', which would also watch layout properties.) */
-        transition: transform 0.3s ease, box-shadow 0.3s ease, border-left-color 0.3s ease, opacity 0.3s ease;
-        border-left: 4px solid var(--gray, #1f2d3a);
-        position: relative;
-      }
-      :host(:hover) {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      }
-      :host(.loading) {
-        opacity: 0.6;
-        overflow: hidden;
-      }
-      :host(.loading)::before {
-        content: "";
-        position: absolute;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, var(--light, #2f3d4a), transparent);
-        animation: shimmer 2s infinite;
-        top: 0;
-      }
-      /* The left edge encodes RARITY, and updateDisplay writes that colour as an inline style
-         on the host. Inline wins the cascade, so any rule here that wants to colour this edge
-         must say !important or it will never render - which is how the old ".loaded means
-         analysed" green edge quietly died. Don't add a competing non-important rule. */
-      :host(.error) {
-        border-left-color: var(--error, #cc492f) !important;
-      }
-      
-      .item-content {
-        display: flex;
-        gap: 12px;
-        align-items: flex-start;
-      }
-      
-      .item-left {
-        flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-      }
-      
-      .item-image-container {
-        width: 64px;
-        height: 48px;
-        background-color: var(--gray, #34495e);
-        border-radius: 4px;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-      }
+      const css = [
+        // A card is a skin on a small stage and three lines beside it: what it is and what it
+        // costs, its wear and float on the 0-1 scale, and its pattern with what is stuck to it.
+        // The colours and type are the page's (styles.css names them); the rarity colour arrives
+        // as --rc, set on the host by updateDisplay. The host's transition names only the
+        // properties that animate (not 'all', which would also watch layout properties).
+        `:host {
+          position: relative;
+          display: flex;
+          gap: 12px;
+          padding: 8px;
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          background-color: var(--surface);
+          transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease);
+        }
+        :host(:hover) {
+          border-color: var(--line-2);
+          background-color: var(--hover);
+        }
+        :host(:active) {
+          transform: scale(0.99);
+        }
+        :host(.error) {
+          border-color: color-mix(in srgb, var(--error) 55%, #0000);
+        }`,
 
-      /* "×12" on the thumbnail corner of a card that stands for several identical items. */
-      .stack-count {
-        position: absolute;
-        right: 2px;
-        bottom: 2px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background-color: rgba(13, 20, 28, 0.88);
-        color: var(--text, #ecf0f1);
-        font-size: 11px;
-        font-weight: 700;
-        line-height: 16px;
-        font-variant-numeric: tabular-nums;
-      }
-      .stack-count[hidden] {
-        display: none;
-      }
-      
-      .item-image {
-        max-width: 100%;
-        max-height: 48px;
-        width: auto;
-        height: auto;
-        object-fit: contain;
-      }
-      
-      .item-info {
-        flex: 1;
-        min-width: 0;
-      }
+        // The page's focus ring does not reach into a shadow tree. The name's is drawn round the
+        // whole card, which is what its link covers.
+        `:focus-visible,
+        .item-name:focus-visible::after {
+          outline: 2px solid var(--pop);
+          outline-offset: 2px;
+        }
+        .item-name:focus-visible {
+          outline: 0;
+        }`,
 
-      .item-head {
-        margin-bottom: 8px;
-      }
+        // The stage: lit from below in the rarity's colour, with a line of it along the bottom.
+        `.stage {
+          position: relative;
+          flex: 0 0 108px;
+          height: 80px;
+          border-radius: 6px;
+          background: var(--stage);
+          box-shadow: inset 0 -2px var(--rc, #0000);
+        }
+        .stage::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background: radial-gradient(85% 95% at 50% 100%, var(--rc, #0000) 0%, #0000 72%);
+          opacity: 0.26;
+          transition: opacity 0.28s ease;
+        }
+        :host(:hover) .stage::before {
+          opacity: 0.52;
+        }`,
 
-      /* The name flows full-width and the price floats into the top-right corner: a short name
-         sits beside it, a long name flows underneath it, and the price is never squeezed out of a
-         flex row the way it was when the name column got narrow. */
-      .item-name {
-        font-weight: bold;
-        font-size: 15px;
-        color: var(--text, #ecf0f1);
-        margin: 0;
-        word-wrap: break-word;
-      }
-      
-      .item-name.knife::before {
-        content: "\\2605  ";
-        color: var(--pop, #2ecc71);
-        line-height: 0;
-      }
-      
-      .item-name.souvenir::before {
-        content: "Souvenir  ";
-        color: var(--souvenir, #ccb22f);
-      }
+        // Under the pointer the skin lifts toward it.
+        `.item-image {
+          position: absolute;
+          inset: 3px 6px 5px;
+          width: 96px;
+          height: 72px;
+          object-fit: contain;
+          transition: transform 0.28s var(--ease), filter 0.28s ease;
+        }
+        :host(:hover) .item-image {
+          transform: scale(1.09) rotate(-1.5deg);
+          filter: drop-shadow(0 8px 8px rgb(0 0 0 / 55%));
+        }`,
 
-      .item-name.genuine::before {
-        content: "Genuine  ";
-        color: var(--genuine, #4D7455);
-      }
+        // StatTrak or Souvenir, in the stage's corner where it costs the name no room.
+        `.tag {
+          position: absolute;
+          z-index: 1;
+          top: 5px;
+          left: 7px;
+          color: var(--stattrak);
+          font-size: 9.5px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+        }
+        .tag.souvenir {
+          color: var(--souvenir);
+        }`,
 
-      .item-name.vintage::before {
-        content: "Vintage  ";
-        color: var(--vintage, #476291);
-      }
+        // "×12" on the stage's corner of a card that stands for several identical items.
+        `.stack-count {
+          position: absolute;
+          right: 4px;
+          bottom: 6px;
+          padding: 0 5px;
+          border-radius: 999px;
+          background-color: rgb(13 16 19 / 78%);
+          font: 600 11px/16px var(--mono);
+        }`,
 
-      .item-name.valve::before {
-        content: "Valve  ";
-        color: var(--valve, #A050CF);
-      }
-
-      .item-name.selfmade::before {
-        content: "Self-Made  ";
-        color: var(--selfmade, #70B04A);
-      }
-      
-      .stattrak-badge {
-        display: inline-flex;
-        align-items: center;
-        vertical-align: middle;
-        margin-left: 8px;
-        padding: 2px 6px;
-        border-radius: 3px;
-        background-color: var(--pop, #2ecc71);
-        color: var(--gray, #1f2d3a);
-        font-size: 10px;
-        font-weight: bold;
-        white-space: nowrap;
-        cursor: default;
-      }
-
-      /* The kill count slides out of the ST badge on hover; :focus covers taps
-         (the badge is focusable) and keyboard users. */
-      .st-detail {
-        display: inline-block;
-        max-width: 0;
-        overflow: hidden;
-        white-space: pre;
-        transition: max-width 0.25s ease;
-      }
-
-      .stattrak-badge:is(:hover, :focus) .st-detail {
-        max-width: 110px;
-      }
-
-      .item-details {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 13px;
-      }
-
-      .detail-line {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 18px;
-      }
-
-      .detail-label {
-        color: var(--text, #ecf0f1);
-        opacity: 0.7;
-      }
-
-      .detail-value {
-        color: var(--text, #ecf0f1);
-        font-weight: 500;
-      }
-
-      /* On a narrow card the pattern line wraps the chip to its own line instead of pushing
-         the card off-screen; the float line stays single-line (its bar handles its own width). */
-      .detail-line[data-field="pattern-line"] {
-        flex-wrap: wrap;
-        row-gap: 4px;
-      }
-
-      /* Skinport price tag, top-right of the card. Hidden by default, revealed only when the
-         "Show prices" filter is on (host gets show-price) AND we have a price for this item
-         (.has-price). The $ makes the number self-describing, so no "Price:" label. */
-      .price-tag {
-        display: none;
-        position: relative;
-        float: right;
-        margin-left: 8px;
-        color: var(--price, #7fdca4);
-        font-weight: 600;
-        font-size: 14px;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-      :host([show-price]) .price-tag.has-price {
-        display: inline;
-      }
-
-      /* Rare-pattern chip. Border/background tint + dot fill are set inline per-kind by
-         buildSpecialChip (special-chip.js); this mirrors the light-DOM rules in styles.css. */
-      .special-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        max-width: 100%;
-        padding: 1px 8px 1px 6px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1.5;
-      }
-
-      .special-chip__dot {
-        width: 9px;
-        height: 9px;
-        flex: 0 0 auto;
-        border-radius: 50%;
-      }
-
-      /* Let the label wrap as a last resort so a long "92% / 45% mag" never overflows. */
-      .special-chip__text {
-        min-width: 0;
-        color: var(--text, #ecf0f1);
-        overflow-wrap: anywhere;
-      }
-
-      /* Hovering (or tapping/focusing) the float slides out the remaining precision
-         digits (the shown value is truncated, not rounded, so the full float is
-         short + rest); the bar yields its space as the digits expand. */
-      .float-value {
-        display: inline-flex;
-        align-items: baseline;
-        white-space: nowrap;
-      }
-
-      .float-rest {
-        display: inline-block;
-        max-width: 0;
-        overflow: hidden;
-        white-space: pre;
-        transition: max-width 0.25s ease;
-      }
-
-      .float-value:is(:hover, :focus) .float-rest {
-        max-width: 100px;
-      }
-
-      .float-value:is(:hover, :focus) ~ .float-bar {
-        min-width: 0;
-      }
-
-      .wear-pill {
-        font-size: 10px;
-        font-weight: bold;
-        line-height: 1.3;
-        padding: 1px 5px;
-        border-radius: 3px;
-        border: 1px solid currentColor;
-        flex-shrink: 0;
-      }
-      .wear-pill.fn { color: #2ecc71; }
-      .wear-pill.mw { color: #82c91e; }
-      .wear-pill.ft { color: #f1c40f; }
-      .wear-pill.ww { color: #e67e22; }
-      .wear-pill.bs { color: #e74c3c; }
-
-      /* 0-1 float scale with the five wear zones; the marker shows where this item sits. */
-      .float-bar {
-        position: relative;
-        flex: 1;
-        min-width: 36px;
-        height: 5px;
-        border-radius: 3px;
-        opacity: 0.85;
-        background: linear-gradient(90deg,
-          #2ecc71 0 7%, #82c91e 7% 15%, #f1c40f 15% 38%, #e67e22 38% 45%, #e74c3c 45% 100%);
-      }
-
-      /* Invisible halo so the 5px bar doesn't demand pixel-perfect hovering for its
-         tooltip. */
-      .float-bar::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: -7px;
-        bottom: -7px;
-      }
-
-      /* Instant styled tooltip with the skin's possible wear range (native title
-         tooltips are too slow and small to discover). Shown on focus too, so it is
-         reachable by tap and keyboard. */
-      .float-bar[data-range]::before {
-        content: attr(data-range);
-        position: absolute;
-        bottom: calc(100% + 7px);
-        left: 50%;
-        /* --tt-shift nudges the tooltip back on-screen near a viewport edge (set by enableTooltip). */
-        transform: translateX(calc(-50% + var(--tt-shift, 0px)));
-        padding: 3px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-        color: var(--text, #ecf0f1);
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.1s ease;
-        z-index: 3;
-      }
-
-      .float-bar[data-range]:is(:hover, :focus)::before {
-        opacity: 1;
-      }
-
-      /* Wear values this skin's paint kit can't roll, dimmed like the float filter
-         slider's out-of-range portions. */
-      .float-bar-dim {
-        position: absolute;
-        top: 0;
-        height: 100%;
-        background-color: rgb(15 29 42 / 70%);
-      }
-
-      .float-bar-dim:first-child {
-        left: 0;
-        border-radius: 3px 0 0 3px;
-      }
-
-      .float-bar-dim:nth-child(2) {
-        right: 0;
-        border-radius: 0 3px 3px 0;
-      }
-
-      .float-marker {
-        position: absolute;
-        top: -2.5px;
-        width: 2px;
-        height: 10px;
-        margin-left: -1px;
-        border-radius: 1px;
-        background-color: var(--text, #ecf0f1);
-      }
-
-      .rarity-text {
-        margin-left: auto;
-        padding-left: 8px;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-        opacity: 0.9;
-      }
-
-      .loading-placeholder {
-        color: var(--text, #ecf0f1);
-        opacity: 0.5;
-        font-style: italic;
-      }
-
-      .error-message {
-        color: var(--error, #cc492f);
-      }
-
-      .item-actions {
-        display: flex;
-        gap: 4px;
-        width: 100%;
-        box-sizing: border-box;
-      }
-
-      .icon-btn {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 22px;
-        border-radius: 3px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-        color: var(--pop, #2ecc71);
-        text-decoration: none;
-        transition: background-color 0.2s ease, color 0.2s ease;
-      }
-
-      .icon-btn svg {
-        width: 13px;
-        height: 13px;
-      }
-
-      .icon-btn:hover {
-        background-color: var(--pop, #2ecc71);
-        color: var(--gray, #1f2d3a);
-      }
-
-      /* The inspect link is a steam:// URL; suppress iOS Safari's native long-press menu (which
-         can't copy a custom-scheme link) so enableLongPressCopy can handle the hold instead. */
-      .icon-btn[data-field="inspect-link"] {
-        -webkit-touch-callout: none;
-      }
-
-      /* Held past the copy threshold, awaiting release. */
-      .icon-btn.arming {
-        background-color: var(--pop, #2ecc71);
-        color: var(--gray, #1f2d3a);
-      }
-
-      /* Brief confirmation after a long-press copy (mobile has no hover state to borrow). */
-      .icon-btn.copied {
-        position: relative;
-        background-color: var(--pop, #2ecc71);
-        color: var(--gray, #1f2d3a);
-      }
-
-      .icon-btn.copied::after {
-        content: 'Copied';
-        position: absolute;
-        bottom: calc(100% + 6px);
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 3px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-        color: var(--text, #ecf0f1);
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-        pointer-events: none;
-        z-index: 4;
-      }
-
-      /* Applied stickers / charms: a compact thumbnail row that wraps if an item is
-         loaded out (max 5 stickers + a charm). Hidden entirely when the item has none. */
-      .item-stickers {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-top: 8px;
-      }
-      .item-stickers[hidden] {
-        display: none;
-      }
-
-      /* What the applied decals cost, closing the row. A price, so it shows only while prices do. */
-      .decal-total {
-        display: none;
-        position: relative;
-        align-self: center;
-        margin-left: auto;
-        font-size: 11px;
-        font-weight: 600;
-        /* Dimmed through the colour, not opacity, which would dim the explanation with it. */
-        color: color-mix(in srgb, var(--text, #ecf0f1) 60%, transparent);
-        white-space: nowrap;
-      }
-      :host([show-price]) .decal-total {
-        display: inline;
-      }
-
-      /* What a figure rests on, as a sentence (see setTip): on hover, focus or tap. Both figures
-         sit at the card's right edge, so the box hangs from that edge and wraps - it stays inside
-         the card, where a centred one would run under the next card along. */
-      .price-tag[data-label]::after,
-      .decal-total[data-label]::after {
-        content: attr(data-label);
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        width: max-content;
-        max-width: 240px;
-        padding: 4px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-        color: var(--text, #ecf0f1);
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1.35;
-        white-space: normal;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.1s ease;
-        z-index: 4;
-      }
-      /* The total closes the card's last row, so its explanation opens upwards. */
-      .decal-total[data-label]::after {
-        top: auto;
-        bottom: calc(100% + 6px);
-      }
-      .price-tag[data-label]:is(:hover, :focus)::after,
-      .decal-total[data-label]:is(:hover, :focus)::after {
-        opacity: 1;
-      }
-
-      .sticker-chip {
-        position: relative;
-        width: 28px;
-        height: 28px;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 4px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-      }
-
-      /* Charms get the accent border so they read as a different kind of decal even
-         though the prefix is stripped from their name. */
-      .sticker-chip.charm {
-        border-color: var(--pop, #2ecc71);
-      }
-
-      /* A Sticker Slab sits in the charm slot but shows a sealed sticker; its own accent
-         marks it as neither a plain sticker nor a plain charm. */
-      .sticker-chip.charm.slab {
-        border-color: #5e98d9;
-      }
-
-      .sticker-chip img {
-        max-width: 100%;
-        max-height: 100%;
-        display: block;
-      }
-
-      .sticker-chip.placeholder {
-        font-size: 13px;
-        font-weight: 700;
-        color: var(--text, #ecf0f1);
-        opacity: 0.5;
-      }
-
-      /* Name (and scrape level) on hover/focus, mirroring the float-bar tooltip so it is
-         reachable by tap and keyboard, not just mouse. */
-      .sticker-chip[data-label]::after {
-        content: attr(data-label);
-        position: absolute;
-        bottom: calc(100% + 6px);
-        left: 50%;
-        /* --tt-shift nudges the tooltip back on-screen near a viewport edge (set by enableTooltip). */
-        transform: translateX(calc(-50% + var(--tt-shift, 0px)));
-        padding: 3px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--light, #2f3d4a);
-        background-color: var(--gray, #1f2d3a);
-        color: var(--text, #ecf0f1);
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.1s ease;
-        z-index: 4;
-      }
-      .sticker-chip[data-label]:is(:hover, :focus)::after {
-        opacity: 1;
-      }
-
-      @keyframes shimmer {
-        0% { left: -100%; }
-        25% { left: -100%; }
-        100% { left: 100%; }
-      }
-
-      @media (max-width: 768px) {
-        .item-content {
-          gap: 10px;
+        // Inspect, and the item's place in its owner's Steam inventory: over the stage's corner
+        // (the stage is 108px wide, 8px in), shown when the card is under the pointer or holds the
+        // focus.
+        `.item-actions {
+          position: absolute;
+          z-index: 2;
+          top: 12px;
+          left: 56px;
+          display: flex;
+          justify-content: flex-end;
+          gap: 4px;
+          width: 56px;
+          opacity: 0;
+          transform: translateY(2px);
+          transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+        :host(:hover) .item-actions,
+        :host(:focus-within) .item-actions {
+          opacity: 1;
+          transform: none;
         }
 
-        .item-left {
-          gap: 6px;
+        .icon-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          background-color: rgb(13 16 19 / 78%);
+          color: var(--text);
+          transition: background-color 0.16s ease, color 0.16s ease;
+        }
+        .icon-btn svg {
+          width: 13px;
+          height: 13px;
+        }`,
+
+        // The inspect link is a steam:// URL; suppress iOS Safari's native long-press menu (which
+        // can't copy a custom-scheme link) so enableLongPressCopy can handle the hold instead.
+        `.icon-btn[data-field="inspect-link"] {
+          -webkit-touch-callout: none;
+        }`,
+
+        // Hovered, held past the copy threshold (.arming), or just copied. Then the text beside
+        // the stage, which is a container: the pattern line asks how wide it is (below).
+        `.icon-btn:hover,
+        .icon-btn.arming,
+        .icon-btn.copied {
+          background-color: var(--pop);
+          color: var(--bg);
+        }
+        .icon-btn.copied {
+          position: relative;
         }
 
-        .item-image-container {
-          width: 80px;
-          height: 60px;
+        .item-info {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 2px;
+          min-width: 0;
+          padding: 1px 4px 1px 0;
+          container: info / inline-size;
+        }`,
+
+        // The name, and to its right what it costs with what is stuck to it under that. The name
+        // may run to the second line; either way the head is two lines at most.
+        `.item-head {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: baseline;
+        }`,
+
+        // Two lines at most, and both fit beside the stage: a long name, or a name beside a price,
+        // takes up the card's slack rather than growing it or losing its last word.
+        `.item-name {
+          display: -webkit-box;
+          grid-row: 1 / span 2;
+          min-width: 0;
+          overflow: hidden;
+          color: var(--text);
+          font-size: 13.5px;
+          font-weight: 600;
+          letter-spacing: -0.005em;
+          line-height: 1.22;
+          text-decoration: none;
+          overflow-wrap: anywhere;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }`,
+
+        // The whole card is the link to its item: the name's link, stretched over the card. What
+        // has a use of its own on the card (below) is lifted over it.
+        `.item-name[href]::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: 10px;
+        }
+        .price-tag,
+        .float-value,
+        .float-bar,
+        .sticker-chip,
+        .decal-total,
+        .tag[data-label] {
+          position: relative;
+          z-index: 1;
+        }`,
+
+        // "AK-47 | Redline" is drawn as a quiet weapon and a bold finish. The bar is still in the
+        // text, for a copy and for a screen reader; it just is not drawn.
+        `.wpn {
+          margin-right: 0.28em;
+          color: var(--text-2);
+          font-weight: 500;
+        }
+        .sep {
+          font-size: 0;
         }
 
-        .item-image {
-          max-height: 60px;
+        .item-name.knife::before {
+          content: "\\2605  ";
+          color: var(--text-2);
+          font-weight: 500;
         }
-      }
-    `;
+        .item-name.genuine::before {
+          content: "Genuine  ";
+          color: var(--genuine);
+        }
+        .item-name.vintage::before {
+          content: "Vintage  ";
+          color: var(--vintage);
+        }
+        .item-name.valve::before {
+          content: "Valve  ";
+          color: var(--valve);
+        }
+        .item-name.selfmade::before {
+          content: "Self-Made  ";
+          color: var(--selfmade);
+        }`,
+
+        // Skinport price, beside the name. Hidden by default, revealed only when "Prices" is on
+        // (host gets show-price) AND we have a price for this item (.has-price). The $ makes the
+        // number self-describing, so no "Price:" label.
+        `.price-tag {
+          display: none;
+          grid-column: 2;
+          margin-left: 8px;
+          font: 500 12.5px/16.5px var(--mono);
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+        :host([show-price]) .price-tag.has-price {
+          display: inline;
+        }
+
+        .detail-line {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 16px;
+          font-size: 12px;
+        }`,
+
+        // A rare pattern and a full set of stickers do not fit one line of a narrow card. There the
+        // chip says whose number it follows, so the word goes; and past that the stickers drop to
+        // a line of their own rather than push the card off the screen.
+        `.detail-line[data-field="pattern-line"] {
+          flex-wrap: wrap;
+          row-gap: 2px;
+          min-height: 22px;
+        }
+        @container info (width < 230px) {
+          .detail-line:has(.special-chip):has(.sticker-chip) .detail-label {
+            display: none;
+          }
+          .detail-line:has(.special-chip):has(.sticker-chip) [data-field="pattern"] {
+            margin-left: 0;
+          }
+        }
+
+        .detail-label {
+          color: var(--text-3);
+        }
+
+        .detail-value {
+          font-family: var(--mono);
+          font-size: 12.5px;
+          font-variant-numeric: tabular-nums;
+        }
+        [data-field="pattern"] {
+          margin-left: -4px;
+        }`,
+
+        // A skin's rarity is the colour of its stage, so the word is kept for a screen reader and
+        // not drawn. An item with no float or pattern (.plain) has the room, and shows it - in
+        // the page's quiet grey (hence !important over the inline colour, which is there for the
+        // text a screen reader meets): as text on this ground the rarity blues are too dim to read.
+        `.rarity-text {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        :host(.plain) .rarity-text {
+          position: static;
+          width: auto;
+          height: auto;
+          clip-path: none;
+          color: var(--text-2) !important;
+        }
+        :host(.plain) .rarity-text:not(:empty)::before {
+          content: "";
+          display: inline-block;
+          width: 7px;
+          height: 7px;
+          margin-right: 6px;
+          border-radius: 50%;
+          background: var(--rc);
+        }`,
+
+        // Rare-pattern chip. Border/background tint + dot fill are set inline per-kind by
+        // buildSpecialChip (special-chip.js); this mirrors the light-DOM rules in styles.css.
+        `.special-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          max-width: 100%;
+          padding: 0 8px 0 6px;
+          border: 1px solid var(--line-2);
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1.5;
+        }
+        .special-chip__dot {
+          width: 7px;
+          height: 7px;
+          flex: 0 0 auto;
+          border-radius: 50%;
+        }`,
+
+        // Let the label wrap as a last resort so a long "92% / 45% mag" never overflows.
+        `.special-chip__text {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }`,
+
+        // Hovering (or tapping/focusing) the float slides out the remaining precision
+        // digits (the shown value is truncated, not rounded, so the full float is
+        // short + rest); the bar yields its space as the digits expand.
+        `.float-value {
+          display: inline-flex;
+          align-items: baseline;
+          white-space: nowrap;
+        }
+        .float-rest {
+          display: inline-block;
+          max-width: 0;
+          overflow: hidden;
+          color: var(--text-3);
+          white-space: pre;
+          transition: max-width 0.25s ease;
+        }
+        .float-value:is(:hover, :focus) .float-rest {
+          max-width: 100px;
+        }
+        .float-value:is(:hover, :focus) ~ .float-bar {
+          min-width: 0;
+        }
+
+        .wear-pill {
+          flex: 0 0 auto;
+          padding: 1px 5px;
+          border-radius: 4px;
+          background: color-mix(in srgb, currentcolor 14%, #0000);
+          font: 600 10.5px/1.5 var(--mono);
+        }
+        .wear-pill.fn { color: var(--fn); }
+        .wear-pill.mw { color: var(--mw); }
+        .wear-pill.ft { color: var(--ft); }
+        .wear-pill.ww { color: var(--ww); }
+        .wear-pill.bs { color: var(--bs); }`,
+
+        // 0-1 float scale with the five wear zones; the needle shows where this item sits.
+        `.float-bar {
+          flex: 1;
+          min-width: 36px;
+          height: 4px;
+          border-radius: 2px;
+          background: var(--ramp);
+        }`,
+
+        // Invisible halo so the 4px bar doesn't demand pixel-perfect hovering for its tooltip.
+        `.float-bar::after {
+          content: "";
+          position: absolute;
+          inset: -7px 0;
+        }`,
+
+        // Wear values this skin's paint kit can't roll, dimmed like the float filter
+        // slider's out-of-range portions.
+        `.float-bar-dim {
+          position: absolute;
+          top: 0;
+          height: 100%;
+          background-color: color-mix(in srgb, var(--surface) 82%, #0000);
+        }
+        .float-bar-dim:first-child {
+          left: 0;
+          border-radius: 2px 0 0 2px;
+        }
+        .float-bar-dim:nth-child(2) {
+          right: 0;
+          border-radius: 0 2px 2px 0;
+        }
+
+        .float-marker {
+          position: absolute;
+          top: -4px;
+          width: 2px;
+          height: 12px;
+          margin-left: -1px;
+          border-radius: 1px;
+          background-color: #fff;
+          box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 90%, #0000);
+        }`,
+
+        // Still being looked up: a bar where the value will be, breathing. The words stay in the
+        // tree for a screen reader.
+        `.loading-placeholder {
+          width: 56px;
+          height: 9px;
+          overflow: hidden;
+          border-radius: 3px;
+          background: var(--raised);
+          color: #0000;
+          user-select: none;
+          animation: breathe 1.4s ease-in-out infinite;
+        }
+
+        .error-message {
+          color: var(--error);
+          font-family: var(--font);
+        }`,
+
+        // Applied stickers / charms: small thumbnails closing the pattern line. Hidden entirely
+        // when the item has none.
+        `.item-stickers {
+          display: flex;
+          align-items: center;
+          gap: 3px;
+          margin-left: auto;
+        }
+        .item-stickers[hidden] {
+          display: none;
+        }
+
+        .sticker-chip {
+          display: flex;
+          flex: 0 0 22px;
+          align-items: center;
+          justify-content: center;
+          height: 22px;
+          border-radius: 4px;
+          background-color: var(--stage);
+        }`,
+
+        // Four or five lie over one another like a hand of cards, so a full set takes the room
+        // three do.
+        `.item-stickers:has(.sticker-chip:nth-child(4)) .sticker-chip + .sticker-chip {
+          margin-left: -9px;
+          box-shadow: -1.5px 0 var(--surface);
+        }
+        .item-stickers:has(.sticker-chip:nth-child(5)) .sticker-chip + .sticker-chip {
+          margin-left: -13px;
+        }`,
+
+        // Charms get a ring so they read as a different kind of decal even though the prefix is
+        // stripped from their name; a Sticker Slab (a sealed sticker in the charm slot) a blue one.
+        `.sticker-chip.charm {
+          box-shadow: inset 0 0 0 1px var(--text-3);
+        }
+        .sticker-chip.charm.slab {
+          box-shadow: inset 0 0 0 1px #5e98d9;
+        }
+
+        .sticker-chip img {
+          display: block;
+          max-width: 100%;
+          max-height: 100%;
+        }
+
+        .sticker-chip.placeholder {
+          color: var(--text-3);
+          font-size: 12px;
+          font-weight: 700;
+        }`,
+
+        // What the applied decals cost, under the item's own price: beside it and not part of it.
+        // A price, so it shows only while prices do.
+        `.decal-total {
+          display: none;
+          grid-area: 2 / 2;
+          justify-self: end;
+          color: var(--text-2);
+          font: 11px/14px var(--mono);
+          white-space: nowrap;
+        }
+        :host([show-price]) .decal-total {
+          display: inline;
+        }`,
+
+        // Tooltips: a decal's name, a skin's float range, how many kills, what a price rests on
+        // (see setTip) - on hover, focus or tap. A small box that rises to meet the pointer, and
+        // the one thing on the card that casts a shadow. The box exists only while it is shown:
+        // a hidden one would still be laid out, and one hanging off the last card of a row would
+        // widen the page. --tt-shift nudges it back on-screen near a viewport edge (set by
+        // enableTooltip).
+        `[data-label]:is(:hover, :focus)::after,
+        .float-bar[data-range]:is(:hover, :focus)::before,
+        .icon-btn.copied::after {
+          content: attr(data-label);
+          position: absolute;
+          z-index: 5;
+          bottom: calc(100% + 6px);
+          left: 50%;
+          transform: translateX(calc(-50% + var(--tt-shift, 0px)));
+          padding: 7px 10px;
+          border: 1px solid rgb(255 255 255 / 12%);
+          border-radius: 8px;
+          background-color: #232932;
+          box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+          color: var(--text);
+          font: 500 12px/1.4 var(--font);
+          letter-spacing: 0;
+          text-shadow: none;
+          text-transform: none;
+          white-space: nowrap;
+          transition: opacity 0.14s ease, translate 0.14s ease;
+          pointer-events: none;
+        }
+        @starting-style {
+          [data-label]:is(:hover, :focus)::after,
+          .float-bar[data-range]:is(:hover, :focus)::before,
+          .icon-btn.copied::after {
+            opacity: 0;
+            translate: 0 4px;
+          }
+        }
+        .float-bar[data-range]:is(:hover, :focus)::before {
+          content: attr(data-range);
+          bottom: calc(100% + 9px);
+        }
+        .icon-btn.copied::after {
+          content: "Copied";
+        }`,
+
+        // Both figures sit at the card's right edge, so their box hangs from that edge and wraps -
+        // it stays inside the card, where a centred one would run under the next card along. They
+        // open downwards: they are the card's first lines.
+        `.price-tag[data-label]::after,
+        .decal-total[data-label]::after {
+          top: calc(100% + 6px);
+          bottom: auto;
+          left: auto;
+          right: 0;
+          transform: none;
+          width: max-content;
+          max-width: 220px;
+          white-space: normal;
+        }`,
+
+        // A price has something behind it, and says so.
+        `.price-tag[data-label] {
+          text-decoration: underline dashed var(--line-2);
+          text-underline-offset: 3px;
+          cursor: help;
+        }`,
+
+        // With no pointer to hover with, a card is its link and nothing else: the buttons are on
+        // the item's own page.
+        `@media (hover: none) {
+          .item-actions {
+            display: none;
+          }
+        }`,
+
+        // On a phone a card is the width of the screen, and its type is a size up.
+        `@media (width <= 760px) {
+          .item-name {
+            font-size: 14.5px;
+          }
+          .price-tag,
+          .detail-value {
+            font-size: 13px;
+          }
+          .detail-line {
+            font-size: 12.5px;
+          }
+          .wear-pill {
+            font-size: 11px;
+          }
+          .special-chip,
+          .decal-total {
+            font-size: 11.5px;
+          }
+        }
+
+        @keyframes breathe {
+          50% { opacity: 0.45; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          :host,
+          *,
+          *::before,
+          *::after {
+            animation: none !important;
+            transition: none !important;
+          }
+        }
+`,
+      ].join('\n');
       if ('adoptedStyleSheets' in Document.prototype &&
           typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
         InventoryItem._styleSheet = new CSSStyleSheet();
@@ -692,8 +717,10 @@ class InventoryItem extends HTMLElement {
       let itemName = this.itemData.name || this.itemData.market_name || 'Unknown Item';
       // Remove leading ★ characters since CSS will add them back for knives/gloves
       itemName = itemName.replace(/^★\s*/, '');
-      nameElement.textContent = itemName;
+      this.setName(nameElement, itemName);
+      this.linkToItem(nameElement);
     }
+    if (this.itemData.quality === 'Souvenir') this.setTag('souvenir', 'Souvenir');
 
     this.updateWearPill(this.itemData.wear);
 
@@ -730,25 +757,24 @@ class InventoryItem extends HTMLElement {
     if (imageElement) {
       // community.cloudflare.steamstatic.com is the CDN Steam itself serves economy
       // images from; the old steamcommunity-a.akamaihd.net host is deprecated.
-      // The slot is 64x48, or 80x60 on a narrow screen, so ask for the larger of the two
-      // rather than the full-size render. `icon_url_large` is only in inventories cached
-      // before the server stopped sending both.
+      // The stage shows the art at 96x72, so ask for that rather than the full-size render.
+      // `icon_url_large` is only in inventories cached before the server stopped sending both.
       const icon = this.itemData.icon_url_large || this.itemData.icon_url;
       if (icon) {
         setSteamImage(imageElement,
-          `https://community.cloudflare.steamstatic.com/economy/image/${icon}`, 80, 60);
+          `https://community.cloudflare.steamstatic.com/economy/image/${icon}`, 96, 72);
       } else {
-        // Fallback placeholder image
+        // Nothing to show: an empty frame's outline, so the stage is not just a dark box.
         imageElement.removeAttribute('srcset');
-        imageElement.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA4MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjMkYzRDRBIi8+CjxwYXRoIGQ9Ik0zNSAyNUg0NVYzNUgzNVYyNVoiIGZpbGw9IiM1RTk4RDkiLz4KPHBhdGggZD0iTTQwIDIwVjQwIiBzdHJva2U9IiM1RTk4RDkiIHN0cm9rZS13aWR0aD0iMiIvPgo8cGF0aCBkPSJNMzAgMzBINTAiIHN0cm9rZT0iIzVFOThEOSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=';
+        imageElement.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E%3Crect x='33' y='23' width='30' height='24' rx='3' fill='none' stroke='%237f8994' stroke-width='1.5' opacity='.5'/%3E%3C/svg%3E";
       }
       imageElement.alt = this.itemData.name || 'CS2 Item';
     }
 
-    // Set border color based on item rarity
+    // The rarity's colour lights the stage (see .stage in the styles above).
     const rarityColor = this.getRarityColor(this.itemData.rarity);
     if (rarityColor) {
-      this.style.setProperty('border-left-color', rarityColor);
+      this.style.setProperty('--rc', rarityColor);
     }
 
     if (this.itemData.inspect_link) {
@@ -761,6 +787,57 @@ class InventoryItem extends HTMLElement {
       this.hideSkinRows();
       if (inspectElement) inspectElement.style.display = 'none';
     }
+  }
+
+  // "Weapon | Finish", drawn as a quiet weapon and a bold finish (.wpn / .sep in the styles
+  // above). Anything without the bar is set whole. DOM nodes, never innerHTML: the name is
+  // remote data.
+  setName(nameElement, text) {
+    const cut = text.indexOf(' | ');
+    if (cut === -1) {
+      nameElement.textContent = text;
+      return;
+    }
+    const weapon = document.createElement('span');
+    weapon.className = 'wpn';
+    weapon.textContent = text.slice(0, cut);
+    const bar = document.createElement('span');
+    bar.className = 'sep';
+    bar.textContent = ' | ';
+    nameElement.replaceChildren(weapon, bar, text.slice(cut + 3));
+  }
+
+  // The card is the way to its item's own page: its name is a link to the same ?q= that
+  // pasting the item's inspect link into the search box makes, and the styles stretch that link
+  // over the whole card. A plain click is answered in the page (post.js's search); any other
+  // kind is the browser's, so the item opens in a new tab like any link. An item Steam gives no
+  // inspect link (a case, a key) has no page, and its name is not a link.
+  linkToItem(nameElement) {
+    const command = (this.itemData.inspect_link || '')
+      .replace(/^.*csgo_econ_action_preview(%20|\s+)/i, '').trim().toUpperCase();
+    if (!/^([SM]\d+A\d+D\d+|[0-9A-F]{34,})$/.test(command)) {
+      nameElement.removeAttribute('href');
+      nameElement.onclick = null;
+      return;
+    }
+    nameElement.href = `?q=${command}`;
+    nameElement.onclick = (event) => {
+      const newTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+      if (newTab || !window.__submitSearch) return;
+      event.preventDefault();
+      window.__submitSearch(command);
+    };
+  }
+
+  // StatTrak or Souvenir, said in the stage's corner. `tip` is what a StatTrak has counted,
+  // opened like every other explanation on the card (hover, focus or tap - see setTip).
+  setTag(kind, label, tip) {
+    const tag = this.shadowRoot.querySelector('[data-field="tag"]');
+    if (!tag) return;
+    tag.className = `tag ${kind}`;
+    tag.textContent = label;
+    tag.hidden = false;
+    setTip(tag, tip || '');
   }
 
   // Skinport value, top-right (the CSS gates visibility on the show-price host attribute;
@@ -807,8 +884,10 @@ class InventoryItem extends HTMLElement {
   }
 
   // Drop the rows only a painted item has: the float line, the wear pill and the pattern seed.
-  // The pattern line itself stays when it has a rarity to show.
+  // The pattern line itself stays when it has a rarity to show - which, with no float beside
+  // it, there is now room to spell out (see :host(.plain) in the styles).
   hideSkinRows() {
+    this.classList.add('plain');
     const floatLine = this.shadowRoot.querySelector('[data-field="float-line"]');
     const patternLine = this.shadowRoot.querySelector('[data-field="pattern-line"]');
     const rarityElement = this.shadowRoot.querySelector('[data-field="rarity"]');
@@ -848,6 +927,8 @@ class InventoryItem extends HTMLElement {
     // the skin's possible wear range at the data's natural precision (0-0.672, 0.06-0.8).
     // Focusable so the tooltip is reachable by tap and keyboard, not just hover.
     bar.dataset.range = `Range: ${min}-${max}`;
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `This skin's float range: ${min} to ${max}`);
     bar.tabIndex = 0;
     enableTooltip(bar); // keep the tooltip on-screen near a grid edge (shared with decals.js)
   }
@@ -897,15 +978,6 @@ class InventoryItem extends HTMLElement {
         patternElement.classList.add('error-message');
       }
       
-      // Add small error indicator but don't replace the whole item
-      let existingError = this.shadowRoot.querySelector('.error-message-small');
-      if (!existingError) {
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'error-message-small';
-        errorDiv.textContent = 'Detailed analysis failed';
-        errorDiv.style.cssText = 'color: var(--error, #cc492f); font-size: 10px; font-style: italic; margin-top: 8px; text-align: center; opacity: 0.8;';
-        this.shadowRoot.appendChild(errorDiv);
-      }
       return;
     }
 
@@ -932,24 +1004,13 @@ class InventoryItem extends HTMLElement {
       const nameText = hasSkin
         ? `${itemData.weapon} | ${itemData.skin}`
         : (this.itemData.name || this.itemData.market_name || itemData.weapon || '').replace(/^★\s*/, '');
-      nameElement.textContent = nameText;
-      // The rare-pattern note is no longer appended to the name - it renders as a chip after
-      // the Pattern seed (see below).
+      this.setName(nameElement, nameText);
+      // The rare-pattern note is not appended to the name - it renders as a chip after the
+      // Pattern seed (see below) - and StatTrak is a tag on the stage, with its kill count
+      // behind it.
       if (itemData.stattrak) {
-        const badge = document.createElement('span');
-        badge.className = 'stattrak-badge';
-        badge.textContent = 'ST';
-        // The kill count slides out of the badge on hover or focus (see .st-detail);
-        // the tabindex makes taps focus the badge, so it works on touch too.
         const kills = this.itemData?.stattrak_kills;
-        if (kills != null) {
-          const detail = document.createElement('span');
-          detail.className = 'st-detail';
-          detail.textContent = `: ${kills.toLocaleString()} Kills`;
-          badge.appendChild(detail);
-          badge.tabIndex = 0;
-        }
-        nameElement.appendChild(badge);
+        this.setTag('stattrak', 'StatTrak', kills != null ? `${kills.toLocaleString()} kills` : '');
       }
       // Check for knife/glove using defindex (500-600 for knives, 5000+ for gloves)
       // This is more reliable than quality === 3, since StatTrak knives have quality 9
@@ -967,6 +1028,7 @@ class InventoryItem extends HTMLElement {
         nameElement.classList.add('selfmade');
       } else if (itemData.quality === 12) {
         nameElement.classList.add('souvenir');
+        this.setTag('souvenir', 'Souvenir');
       }
     }
 
@@ -989,8 +1051,16 @@ class InventoryItem extends HTMLElement {
       // The wear pill + value + position bar say it all; drop the "Float:" label.
       if (floatLabel) floatLabel.style.display = 'none';
       if (floatBar && floatMarker) {
-        floatMarker.style.left = `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`;
+        const left = `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`;
+        floatMarker.style.left = left;
         floatBar.hidden = false;
+        // The needle sweeps up the scale to where it belongs. Run from here, once, and not as a
+        // CSS animation: a card is moved in the document every time the grid is re-sorted, and
+        // that would start a CSS one again. inventory.js says when a grid is small enough to
+        // animate at all (animateCards).
+        if (typeof animateCards !== 'undefined' && animateCards && floatMarker.animate) {
+          floatMarker.animate([{ left: '0%' }, { left }], { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)' });
+        }
       }
       this.paintIndex = Number(itemData.paintindex);
       this.applyFloatRange();
@@ -1066,6 +1136,10 @@ class InventoryItem extends HTMLElement {
     const container = this.shadowRoot.querySelector('[data-field="stickers"]');
     if (!container) return;
 
+    // What they cost goes under the item's price, and shows with it (see .decal-total).
+    const head = this.shadowRoot.querySelector('.item-head');
+    head.querySelector('.decal-total')?.remove();
+
     const hasDecals = !DECAL_ITEM_TYPES.has(this.itemData.item_type) &&
       ((itemData.stickers || []).length > 0 || (itemData.keychains || []).length > 0);
     if (!hasDecals) {
@@ -1074,10 +1148,9 @@ class InventoryItem extends HTMLElement {
       return;
     }
     container.replaceChildren(buildStickerChips(itemData.stickers, itemData.keychains));
-    // Shown with the prices (see .decal-total), like every other dollar figure on the card.
-    const total = buildDecalTotal(itemData.stickers, itemData.keychains);
-    if (total) container.appendChild(total);
     container.hidden = false;
+    const total = buildDecalTotal(itemData.stickers, itemData.keychains);
+    if (total) head.appendChild(total);
   }
 }
 
