@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 36,568 B: every script and stylesheet, as sent (comments out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 36,883 B: every script and stylesheet, as sent (comments out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -476,6 +476,46 @@ test.describe('sticker value', () => {
     // Nothing is applied to a sticker, and it has no float to have a wear band.
     await expect(card.locator('.decal-row')).toHaveCount(0);
     await expect(card.locator('.card-float-line')).toBeHidden();
+  });
+});
+
+test.describe('what is drawn over what', () => {
+  test('opening "Wear and float" is not a filter, and re-sorts nothing', async ({ page }) => {
+    // Its summary wears a filter chip's look. Handled as one, opening the panel re-sorted the
+    // grid inside a view transition, and the cards lifted for it were drawn over the sticky bar.
+    await openInventory(page);
+    await page.evaluate(() => {
+      window.__transitions = 0;
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = update => { window.__transitions++; return start(update); };
+    });
+    const summary = page.locator('#float-pop summary');
+    await summary.click();
+    await expect(page.locator('#float-pop')).toHaveAttribute('open');
+    await summary.click();
+    await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+    await expect(summary).not.toHaveAttribute('aria-pressed');
+    expect(await page.evaluate(() => window.__transitions)).toBe(0);
+
+    // A real filter does move the cards, and the bar is its own layer above them while it does.
+    await page.locator('.attr-chip[data-attr="stattrak"]').click();
+    expect(await page.evaluate(() => window.__transitions)).toBe(1);
+    expect(await page.locator('.toolbar').evaluate(el => getComputedStyle(el).viewTransitionName)).toBe('toolbar');
+  });
+
+  test('the card under the pointer, and what it explains, sit above the cards around it', async ({ page }) => {
+    // A sticker's name is wider than its card's corner, and was drawn under the next card.
+    await openInventory(page);
+    const card = cards(page).filter({ has: page.locator('.sticker-chip[data-label]') }).first();
+    const chip = card.locator('.sticker-chip[data-label]').first();
+    const layer = el => getComputedStyle(el).zIndex;
+    expect(await card.evaluate(layer)).toBe('auto');
+    await chip.hover();
+    expect(await card.evaluate(layer)).toBe('2');
+    expect(await chip.evaluate(layer)).toBe('3');
+    await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::after').content)).not.toBe('none');
+    // Each card keeps its own layers to itself, so a neighbour's cannot outrank the lifted one.
+    expect(await cards(page).evaluateAll(all => all.every(el => getComputedStyle(el).containerType === 'inline-size'))).toBe(true);
   });
 });
 

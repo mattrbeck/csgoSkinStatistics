@@ -36,6 +36,12 @@ class InventoryItem extends HTMLElement {
         // The colours and type are the page's (styles.css names them); the rarity colour arrives
         // as --rc, set on the host by updateDisplay. The host's transition names only the
         // properties that animate (not 'all', which would also watch layout properties).
+        //
+        // The card is a container, for the pattern line to ask how wide it is (below), and that
+        // makes it a layer of its own: what is lifted inside one card (the buttons, a tooltip)
+        // is never weighed against what is lifted inside another. The card in use is the top
+        // layer, since a tooltip is wider than the card it belongs to and would otherwise run
+        // under the next one along.
         `:host {
           position: relative;
           display: flex;
@@ -45,6 +51,7 @@ class InventoryItem extends HTMLElement {
           border-radius: 10px;
           background-color: var(--surface);
           transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease);
+          container: card / inline-size;
         }
         :host(:hover) {
           border-color: var(--line-2);
@@ -52,6 +59,12 @@ class InventoryItem extends HTMLElement {
         }
         :host(:active) {
           transform: scale(0.99);
+        }
+        :host(:focus-within) {
+          z-index: 1;
+        }
+        :host(:hover) {
+          z-index: 2;
         }
         :host(.error) {
           border-color: color-mix(in srgb, var(--error) 55%, #0000);
@@ -121,24 +134,25 @@ class InventoryItem extends HTMLElement {
           color: var(--souvenir);
         }`,
 
-        // "×12" on the stage's corner of a card that stands for several identical items.
+        // "×12" on the stage's lower left corner, on a card that stands for several identical
+        // items. (The upper left is the tag's, and the lower right the buttons'.)
         `.stack-count {
           position: absolute;
-          right: 4px;
           bottom: 6px;
+          left: 4px;
           padding: 0 5px;
           border-radius: 999px;
           background-color: rgb(13 16 19 / 78%);
           font: 600 11px/16px var(--mono);
         }`,
 
-        // Inspect, and the item's place in its owner's Steam inventory: over the stage's corner
-        // (the stage is 108px wide, 8px in), shown when the card is under the pointer or holds the
-        // focus.
+        // Inspect, and the item's place in its owner's Steam inventory: over the stage's lower
+        // right corner (the stage is 108px by 80px, 8px in), shown when the card is under the
+        // pointer or holds the focus. Not the upper corners: a tag reaches across them.
         `.item-actions {
           position: absolute;
           z-index: 2;
-          top: 12px;
+          top: 56px;
           left: 56px;
           display: flex;
           justify-content: flex-end;
@@ -177,7 +191,7 @@ class InventoryItem extends HTMLElement {
         }`,
 
         // Hovered, held past the copy threshold (.arming), or just copied. Then the text beside
-        // the stage, which is a container: the pattern line asks how wide it is (below).
+        // the stage.
         `.icon-btn:hover,
         .icon-btn.arming,
         .icon-btn.copied {
@@ -196,7 +210,6 @@ class InventoryItem extends HTMLElement {
           gap: 2px;
           min-width: 0;
           padding: 1px 4px 1px 0;
-          container: info / inline-size;
         }`,
 
         // The name, and to its right what it costs with what is stuck to it under that. The name
@@ -226,7 +239,8 @@ class InventoryItem extends HTMLElement {
         }`,
 
         // The whole card is the link to its item: the name's link, stretched over the card. What
-        // has a use of its own on the card (below) is lifted over it.
+        // has a use of its own on the card (below) is lifted over it, and whichever of those is
+        // showing its tooltip over the rest - the buttons included.
         `.item-name[href]::after {
           content: "";
           position: absolute;
@@ -241,6 +255,10 @@ class InventoryItem extends HTMLElement {
         .tag[data-label] {
           position: relative;
           z-index: 1;
+        }
+        [data-label]:is(:hover, :focus),
+        .float-bar:is(:hover, :focus) {
+          z-index: 3;
         }`,
 
         // "AK-47 | Redline" is drawn as a quiet weapon and a bold finish. The bar is still in the
@@ -307,7 +325,7 @@ class InventoryItem extends HTMLElement {
           row-gap: 2px;
           min-height: 22px;
         }
-        @container info (width < 230px) {
+        @container card (width < 350px) {
           .detail-line:has(.special-chip):has(.sticker-chip) .detail-label {
             display: none;
           }
@@ -387,11 +405,16 @@ class InventoryItem extends HTMLElement {
 
         // Hovering (or tapping/focusing) the float slides out the remaining precision
         // digits (the shown value is truncated, not rounded, so the full float is
-        // short + rest); the bar yields its space as the digits expand.
+        // short + rest); the bar yields its space as the digits expand, and on a card too
+        // narrow for all of them the last few are cut off rather than run out of the card.
         `.float-value {
           display: inline-flex;
           align-items: baseline;
+          min-width: 0;
           white-space: nowrap;
+        }
+        .float-short {
+          flex: none;
         }
         .float-rest {
           display: inline-block;
@@ -406,6 +429,7 @@ class InventoryItem extends HTMLElement {
         }
         .float-value:is(:hover, :focus) ~ .float-bar {
           min-width: 0;
+          overflow-x: clip;
         }
 
         .wear-pill {
@@ -593,11 +617,16 @@ class InventoryItem extends HTMLElement {
         }
         .icon-btn.copied::after {
           content: "Copied";
+        }
+        .tag[data-label]::after {
+          top: calc(100% + 6px);
+          bottom: auto;
         }`,
 
         // Both figures sit at the card's right edge, so their box hangs from that edge and wraps -
         // it stays inside the card, where a centred one would run under the next card along. They
-        // open downwards: they are the card's first lines.
+        // open downwards, as the tag's does: they are the card's first lines, and above the first
+        // row of cards is the bar of controls.
         `.price-tag[data-label]::after,
         .decal-total[data-label]::after {
           top: calc(100% + 6px);
@@ -825,7 +854,7 @@ class InventoryItem extends HTMLElement {
       const newTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
       if (newTab || !window.__submitSearch) return;
       event.preventDefault();
-      window.__submitSearch(command);
+      window.__submitSearch(command, false, true);
     };
   }
 

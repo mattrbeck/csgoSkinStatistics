@@ -384,6 +384,7 @@ body:not(.pre-search) #recent-lookups {
   display: flex;
   align-items: center;
   gap: 14px;
+  position: relative;
   min-height: 48px;
   margin: 0 -10px;
   padding: 4px 10px;
@@ -391,8 +392,14 @@ body:not(.pre-search) #recent-lookups {
   transition: background-color 0.15s ease;
 }
 
-.recent-row + .recent-row {
-  box-shadow: 0 -1px var(--line);
+/* The hair between rows is as wide as what they say, not as the lit row (which is wider, and
+   round-cornered). */
+.recent-row + .recent-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 10px auto;
+  height: 1px;
+  background: var(--line);
 }
 
 .recent-row:hover {
@@ -416,6 +423,16 @@ body:not(.pre-search) #recent-lookups {
 
 .recent-row:hover .recent-thumb img {
   transform: scale(1.12);
+}
+
+.recent-thumb.avatar:not(:empty) {
+  flex-basis: 32px;
+  height: 32px;
+  margin: 0 8px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text-2);
+  font-weight: 600;
 }
 
 .recent-thumb.avatar img {

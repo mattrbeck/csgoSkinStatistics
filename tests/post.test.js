@@ -176,26 +176,21 @@ describe('renderLinks', () => {
   });
 
   test('reached from its owner\'s inventory, the way back says whose it is', () => {
-    global.currentOwnerSteamId = '76561198000000001';
-    const persona = document.createElement('span');
-    persona.id = 'summary-persona';
-    persona.textContent = 'Fixture Player';
-    document.body.appendChild(persona);
-    try {
-      const theirs = makeCard();
-      link(theirs, 'owner').append(" Owner's inventory ");
-      renderLinks(theirs, priced, PREFIX + 'S76561198000000001A123D456');
-      expect(link(theirs, 'owner').textContent.trim()).toBe("Fixture Player's inventory");
+    // Even for a link that names no owner, which is most of what an inventory holds now.
+    const from = { cert: 'ABCDEF', q: 'fixture', href: '/?q=fixture&prices=1', persona: 'Fixture Player' };
+    const theirs = makeCard();
+    link(theirs, 'owner').append(" Owner's inventory ");
+    renderLinks(theirs, priced, PREFIX + 'ABCDEF', from);
+    expect(link(theirs, 'owner').textContent.trim()).toBe("Fixture Player's inventory");
+    expect(link(theirs, 'owner').getAttribute('href')).toBe('/?q=fixture&prices=1');
+    expect(link(theirs, 'owner').hidden).toBe(false);
 
-      // Someone else's item, looked up while that inventory is still loaded, is not theirs.
-      const other = makeCard();
-      link(other, 'owner').append(" Owner's inventory ");
-      renderLinks(other, priced, PREFIX + 'S76561198000000002A123D456');
-      expect(link(other, 'owner').textContent.trim()).toBe("Owner's inventory");
-    } finally {
-      delete global.currentOwnerSteamId;
-      persona.remove();
-    }
+    // Looked up on its own, the same item leads nowhere it does not name.
+    const alone = makeCard();
+    link(alone, 'owner').append(" Owner's inventory ");
+    renderLinks(alone, priced, PREFIX + 'ABCDEF');
+    expect(link(alone, 'owner').textContent.trim()).toBe("Owner's inventory");
+    expect(link(alone, 'owner').hidden).toBe(true);
   });
 
   test('a link that names no owner has no inventory to offer', () => {

@@ -1572,7 +1572,8 @@ function initInventory() {
     sortOrder: document.getElementById("sort-order"),
     filterType: document.getElementById("filter-type"),
     filterTypeGroup: document.getElementById("filter-type-group"),
-    attrChips: Array.from(document.querySelectorAll(".attr-chip")),
+    // Only the chips that are filters: "Wear and float" wears the same look, and opens a panel.
+    attrChips: Array.from(document.querySelectorAll(".attr-chip[data-attr]")),
     filterWear: document.getElementById("filter-wear"),
     filterFloatMin: document.getElementById("filter-float-min"),
     filterFloatMax: document.getElementById("filter-float-max"),

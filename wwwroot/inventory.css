@@ -250,6 +250,10 @@
   margin: 0 calc(var(--gutter) * -1) 4px;
   padding: 10px var(--gutter);
   background: var(--bg);
+
+  /* A re-sort lifts the cards out of the page to glide them, which would draw the ones passing
+     under this bar over it. Named, the bar is lifted too, and stays on top. */
+  view-transition-name: toolbar;
 }
 
 .tb-filters,
@@ -758,6 +762,15 @@
 
   #inventory-grid {
     gap: 8px;
+  }
+
+  /* With its filters open the bar can be taller than a phone on its side; it scrolls within
+     itself then, rather than hold its lower half off the screen for good. */
+  .toolbar {
+    max-height: 100dvh;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   /* The sort leads here; in the page it follows the filters it sits to the right of. */

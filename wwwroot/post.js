@@ -143,6 +143,8 @@ function recentRow(entry) {
     setSteamImage(img, src, 46, 34);
     img.alt = ""; img.loading = "lazy";
     thumb.appendChild(img);
+  } else if (isProfile) {
+    thumb.textContent = entry.name.trim().slice(0, 1).toUpperCase(); // no picture: an initial
   }
   row.appendChild(thumb);
 
@@ -289,7 +291,7 @@ function populateCard(card, iteminfo, url) {
   const inspect = q(".card-inspect");
   inspect.href = url;
   enableLongPressCopy(inspect); // long-press to copy the steam:// link (iOS Safari)
-  renderLinks(card, iteminfo, url);
+  renderLinks(card, iteminfo, url, openedFromFor(url));
   wireCopyLink(q(".card-copy"));
 }
 
@@ -377,8 +379,11 @@ function wireCopyLink(button) {
 }
 
 // Where to go from an item: its owner's inventory here, and its listings on the Steam Market.
-// Each link is hidden until there is somewhere for it to lead.
-function renderLinks(card, iteminfo, url) {
+// Each link is hidden until there is somewhere for it to lead. `from` is the inventory the item
+// was opened out of, when it was (see openedFrom): the way back then goes there, to the view that
+// was left, and says whose it is - which the item's own link may not (only an S link names an
+// owner).
+function renderLinks(card, iteminfo, url, from) {
   const link = (name) => card.querySelector(`.card-link[data-link="${name}"]`);
   const show = (el, href) => {
     if (!el) return;
@@ -390,18 +395,25 @@ function renderLinks(card, iteminfo, url) {
   // JSON number keeps exactly, so the response's `s` cannot be trusted to the last digit.
   const owner = /csgo_econ_action_preview(?:%20|\s)S(7656119\d{10})A/i.exec(url || "");
   const ownerLink = link("owner");
-  show(ownerLink, owner ? "?q=" + owner[1] : "");
-  // Reached from that inventory, the way back says whose it is.
-  const persona = owner && typeof currentOwnerSteamId !== "undefined" && currentOwnerSteamId === owner[1] &&
-    document.getElementById("summary-persona")?.textContent;
-  if (persona && ownerLink.lastChild?.nodeType === 3) ownerLink.lastChild.textContent = ` ${persona}'s inventory `;
-  if (ownerLink && owner && !ownerLink.dataset.wired) {
-    ownerLink.dataset.wired = "1";
-    ownerLink.addEventListener("click", (e) => {
-      if (shouldLetBrowserOpen(e)) return;
-      e.preventDefault();
-      submitSearch(owner[1]);
-    });
+  show(ownerLink, from ? from.href : owner ? "?q=" + owner[1] : "");
+  if (ownerLink) {
+    if (ownerLink.lastChild?.nodeType === 3) {
+      ownerLink.lastChild.textContent = ` ${from && from.persona ? from.persona + "'s" : "Owner's"} inventory `;
+    }
+    // Set afresh each time: the same card is shown again when its item is asked for again, and
+    // may then have been reached another way.
+    ownerLink._go = from
+      // The address first, then the view it describes: the sort and filters ride in it.
+      ? () => { history.pushState({ q: from.q }, "", from.href); submitSearch(from.q, true); }
+      : owner ? () => submitSearch(owner[1]) : null;
+    if (!ownerLink.dataset.wired) {
+      ownerLink.dataset.wired = "1";
+      ownerLink.addEventListener("click", (e) => {
+        if (shouldLetBrowserOpen(e) || !ownerLink._go) return;
+        e.preventDefault();
+        ownerLink._go();
+      });
+    }
   }
 
   // Without a price we do not know that it is sold anywhere (a medal is not), and a link to an
@@ -505,9 +517,14 @@ function kindOfInput(input) {
     /^[A-Za-z0-9_-]{2,32}$/.test(input) ? "profile" : "";
 }
 
+// The inventory an item was last opened out of, by a press on its card: the item's page leads
+// back to it (renderLinks).
+let openedFrom = null;
+const openedFromFor = (url) => (openedFrom && url.endsWith(openedFrom.cert) ? openedFrom : null);
+
 // fromHistory = true when replaying a URL (initial load or back/forward): render, but don't push a
-// new history entry.
-function submitSearch(rawInput, fromHistory) {
+// new history entry. fromInventory = true when the item is a card of the inventory on show.
+function submitSearch(rawInput, fromHistory, fromInventory) {
   controls.button.blur();
   controls.textbox.setCustomValidity(""); // a fresh attempt; any earlier rejection no longer applies
   const input = (rawInput || "").trim();
@@ -520,6 +537,14 @@ function submitSearch(rawInput, fromHistory) {
 
   if (kind === "item") {
     const cert = reduced.toUpperCase();
+    if (fromInventory) {
+      openedFrom = {
+        cert,
+        q: new URLSearchParams(location.search).get("q"),
+        href: location.pathname + location.search,
+        persona: document.getElementById("summary-persona")?.textContent || "",
+      };
+    }
     if (!fromHistory) setQuery(cert);
     // Show the item view (hide any prior inventory) and glide out of the centered landing.
     document.body.classList.remove("pre-search", "enter", "mode-inventory");
@@ -679,6 +704,7 @@ function recordRecentFromCard(card, key) {
 function post(url, key) {
   const seen = cardsByInput.get(key);
   if (seen) {
+    if (seen._iteminfo) renderLinks(seen, seen._iteminfo, url, openedFromFor(url));
     resurface(seen);
     recordRecentFromCard(seen, key); // a re-view moves the item up in Recent lookups
     return;

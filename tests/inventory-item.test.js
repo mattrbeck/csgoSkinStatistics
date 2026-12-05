@@ -263,7 +263,8 @@ describe('the name, and the card as a link to its item', () => {
 
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
     name.dispatchEvent(plain);
-    expect(window.__submitSearch).toHaveBeenCalledWith('S76561198000000000A123D456');
+    // ...saying it was opened from this inventory, which is where the item's page then leads back to.
+    expect(window.__submitSearch).toHaveBeenCalledWith('S76561198000000000A123D456', false, true);
     expect(plain.defaultPrevented).toBe(true);
 
     const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
