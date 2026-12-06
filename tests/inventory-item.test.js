@@ -259,12 +259,14 @@ describe('the name, and the card as a link to its item', () => {
 
   test('a plain click opens the item in place; a modified one is left to the browser', () => {
     window.__submitSearch = jest.fn();
-    const name = field(makeCard({ name: 'AK-47 | Redline', inspect_link: OWNED }), 'name');
+    const card = makeCard({ name: 'AK-47 | Redline', inspect_link: OWNED });
+    const name = field(card, 'name');
 
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
     name.dispatchEvent(plain);
-    // ...saying it was opened from this inventory, which is where the item's page then leads back to.
-    expect(window.__submitSearch).toHaveBeenCalledWith('S76561198000000000A123D456', false, true);
+    // ...saying which card it was opened from: the item's page leads back to this inventory, and
+    // the keyboard's place comes back to this card.
+    expect(window.__submitSearch).toHaveBeenCalledWith('S76561198000000000A123D456', false, card);
     expect(plain.defaultPrevented).toBe(true);
 
     const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });

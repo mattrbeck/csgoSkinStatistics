@@ -481,6 +481,40 @@ function renderErrorCard(card, message) {
   card.querySelector(".card-submessage").textContent = message;
 }
 
+// What the tab, its history entry and a bookmark are called: the item or the inventory on show,
+// and the site's own name on the landing. Read off the page each time it may have changed, never
+// handed in, so a lookup that answers after the page has moved on cannot name the wrong view.
+// Always after the address has changed: the browser files the title under the entry it is on.
+function syncTitle() {
+  const mode = document.body.classList;
+  let name = "";
+  if (mode.contains("mode-item")) {
+    const card = controls.cardOuter?.firstElementChild;
+    name = card?._iteminfo ? itemTitle(card._iteminfo) : card?.classList.contains("error") ? "Item unavailable" : "";
+  } else if (mode.contains("mode-inventory")) {
+    const persona = document.getElementById("summary-persona")?.textContent;
+    name = persona ? `${persona}'s inventory` : "Inventory";
+  }
+  document.title = name ? `${name} - Skin Stats` : "Item Analyzer - Skin Stats";
+}
+
+// The keyboard's place follows the view. When what held focus went with the view it was in (the
+// browser would drop it to the top of the page a frame later), it moves to what replaced it: the
+// item's name, the card an item was opened from, or the landing's search box. Focus that is
+// still somewhere on show - the search box, after a search typed into it - is left where it is.
+// Never scrolled to: on Back the browser puts the page where it was left. And not for the view a
+// page loads into, which has taken nobody's place: only once the visitor has gone somewhere.
+let hasNavigated = false;
+function keepFocus() {
+  const at = document.activeElement;
+  if (!hasNavigated || (at && at !== document.body && at.checkVisibility?.() !== false)) return;
+  const mode = document.body.classList;
+  let to = controls.textbox;
+  if (mode.contains("mode-item")) to = controls.cardOuter?.querySelector(".item-card:not(.pending) .card-name");
+  else if (mode.contains("mode-inventory")) to = openedFrom?.card?.shadowRoot?.querySelector('[data-field="name"]');
+  to?.focus({ preventScroll: true });
+}
+
 // The real search. Parses an inspect link (or the bare reduced form) and kicks off the lookup.
 // Called by the early-input shim in index.html the moment the app is ready, and by the
 // deep-link / queued-input paths below.
@@ -500,6 +534,8 @@ function showLanding() {
   document.body.classList.remove("mode-item", "mode-inventory");
   document.body.classList.add("pre-search");
   controls.textbox.value = "";
+  syncTitle();
+  keepFocus();
 }
 
 // One box, two kinds of input — that's what makes the search "universal". A CS2 inspect link
@@ -523,8 +559,9 @@ let openedFrom = null;
 const openedFromFor = (url) => (openedFrom && url.endsWith(openedFrom.cert) ? openedFrom : null);
 
 // fromHistory = true when replaying a URL (initial load or back/forward): render, but don't push a
-// new history entry. fromInventory = true when the item is a card of the inventory on show.
-function submitSearch(rawInput, fromHistory, fromInventory) {
+// new history entry. fromCard is the card pressed, when the item is one of the inventory on show.
+function submitSearch(rawInput, fromHistory, fromCard) {
+  if (!fromHistory) hasNavigated = true;
   controls.button.blur();
   controls.textbox.setCustomValidity(""); // a fresh attempt; any earlier rejection no longer applies
   const input = (rawInput || "").trim();
@@ -537,9 +574,10 @@ function submitSearch(rawInput, fromHistory, fromInventory) {
 
   if (kind === "item") {
     const cert = reduced.toUpperCase();
-    if (fromInventory) {
+    if (fromCard) {
       openedFrom = {
         cert,
+        card: fromCard,
         q: new URLSearchParams(location.search).get("q"),
         href: location.pathname + location.search,
         persona: document.getElementById("summary-persona")?.textContent || "",
@@ -551,6 +589,8 @@ function submitSearch(rawInput, fromHistory, fromInventory) {
     document.body.classList.add("mode-item");
     post(inspectPrefix + cert, cert);
     controls.textbox.value = ""; // clear on search
+    syncTitle();
+    keepFocus();
   } else if (kind === "profile") {
     if (!fromHistory) setQuery(input); // inventory.js later replaceState's the canonical vanity
     // Inventory analysis renders INLINE on this same page (no navigation).
@@ -559,6 +599,8 @@ function submitSearch(rawInput, fromHistory, fromInventory) {
     controls.textbox.value = ""; // clear immediately, matching the item flow
     if (window.SkinInventory) window.SkinInventory.run(input, fromHistory);
     else window.__pendingSearch = input; // inventory.js not up yet — its init replays this
+    syncTitle();
+    keepFocus();
   } else {
     // Say so beside the box and leave what was typed alone, so a typo or a half-pasted link can be
     // corrected in place. (This used to write the message INTO the box, replacing the input.) The
@@ -652,6 +694,7 @@ function initSearch() {
 
   // Back/forward: re-render whatever ?q the URL now holds (or the empty landing).
   window.addEventListener("popstate", () => {
+    hasNavigated = true;
     const q = new URLSearchParams(location.search).get("q");
     if (q) submitSearch(q, true);
     else showLanding();
@@ -771,7 +814,9 @@ function post(url, key) {
       // server-reported error intentionally is. Drop the cached card so a re-search retries the
       // fetch. (The assetid twin is only set on success, so there's nothing to clear here.)
       cardsByInput.delete(key);
-    });
+    })
+    // Whatever it came to, the page may now have a name to go by and somewhere to put focus.
+    .finally(() => { syncTitle(); keepFocus(); });
 }
 
 // Exposed for unit tests under Node/CommonJS. The browser has no `module`, so this is skipped

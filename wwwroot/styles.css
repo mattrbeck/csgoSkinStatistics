@@ -849,6 +849,11 @@ body.mode-item #item-card-outer {
   overflow-wrap: anywhere;
 }
 
+/* Focus is put here when the item opens, to keep the keyboard's place; it is not a control. */
+.card-name:focus {
+  outline: none;
+}
+
 .card-name .wpn {
   display: block;
   margin-bottom: 6px;

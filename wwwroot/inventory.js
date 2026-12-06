@@ -1118,6 +1118,9 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     // an inventory that arrives first is not pushed down when the name follows.
     const who = elements.summaryPersona?.closest?.('.summary-who');
     who?.classList.add('awaiting-profile');
+    // And nothing of the profile shown before: if this one's never answers, the last one's name
+    // must not stand over this one's items.
+    if (who) updateProfileSummary({});
 
     elements.loadingMessage.textContent = 'Fetching inventory data...';
     updateProgress(0, 0);
@@ -1136,6 +1139,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         // profile is still this search's - dropping it left the header without a name.
         if (latestRun !== controller) return;
         updateProfileSummary(profile);
+        if (typeof syncTitle === "function") syncTitle(); // post.js's: the tab is named for whose this is
         for (const name of [profile.hash, profile.steamid]) {
           if (name) shownAs.add(String(name).toLowerCase());
         }

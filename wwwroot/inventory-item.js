@@ -854,7 +854,7 @@ class InventoryItem extends HTMLElement {
       const newTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
       if (newTab || !window.__submitSearch) return;
       event.preventDefault();
-      window.__submitSearch(command, false, true);
+      window.__submitSearch(command, false, this);
     };
   }
 

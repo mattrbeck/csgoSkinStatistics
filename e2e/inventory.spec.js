@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,201 B: every script and stylesheet, as sent (comments out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,566 B: every script and stylesheet, as sent (comments out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -574,6 +574,91 @@ test.describe('the page keeps its shape', () => {
     await page.locator('#show-no-float').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+  });
+});
+
+test.describe('going from one view to another', () => {
+  const focused = page => page.evaluate(() => {
+    const at = document.activeElement;
+    return at.shadowRoot?.activeElement?.textContent || at.id || at.tagName;
+  });
+
+  test('the tab is named for what it shows, and so is each step of its history', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveTitle('Item Analyzer - Skin Stats');
+
+    await page.locator('#textbox').fill(FIXTURE_ID64);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle('Fixture Player\'s inventory - Skin Stats');
+
+    await cards(page).filter({ hasText: 'Fire Serpent' }).locator('[data-field="name"]').click();
+    await expect(page).toHaveTitle('AK-47 | Fire Serpent - Skin Stats');
+
+    await page.goBack();
+    await expect(page).toHaveTitle('Fixture Player\'s inventory - Skin Stats');
+    await page.goBack();
+    await expect(page).toHaveTitle('Item Analyzer - Skin Stats');
+    await page.goForward();
+    await expect(page).toHaveTitle('Fixture Player\'s inventory - Skin Stats');
+  });
+
+  test('an inventory whose profile never answers is not called by the last one\'s name', async ({ page }) => {
+    await openInventory(page);
+    await expect(page).toHaveTitle('Fixture Player\'s inventory - Skin Stats');
+
+    await page.route('**/api/profile*', route => route.fulfill({ json: { success: false } }));
+    await page.locator('#textbox').fill(FIXTURE_ID64);
+    await page.keyboard.press('Enter');
+    await expect(cards(page).first()).toBeVisible();
+    await expect(page).toHaveTitle('Inventory - Skin Stats');
+    await expect(page.locator('#summary-persona')).toHaveText('');
+  });
+
+  test('the keyboard keeps its place: into the item, and back on the card it was opened from', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#textbox').fill(FIXTURE_ID64);
+    await page.keyboard.press('Enter');
+    const name = cards(page).filter({ hasText: 'Redline' }).first().locator('[data-field="name"]');
+    const opened = await name.textContent();
+    await name.focus();
+    await page.keyboard.press('Enter');
+
+    // On the item's name: the next Tab goes on into the item, not round from the top of the page.
+    await expect(page.locator('#item-card-outer .card-name')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.card-link[data-link="owner"]')).toBeFocused();
+
+    await page.goBack();
+    await expect.poll(() => focused(page)).toBe(opened);
+
+    // The item's own way back does the same.
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#item-card-outer .card-name')).toBeFocused();
+    await page.locator('.card-link[data-link="owner"]').press('Enter');
+    await expect.poll(() => focused(page)).toBe(opened);
+
+    // And back through all of it: the item, the card again, then the landing's search box.
+    await page.goBack();
+    await expect(page.locator('#item-card-outer .card-name')).toBeFocused();
+    await page.goBack();
+    await expect.poll(() => focused(page)).toBe(opened);
+    await page.goBack();
+    await expect(page.locator('#textbox')).toBeFocused();
+  });
+
+  test('focus that is still on show is left alone, and a page loaded onto an item takes none', async ({ page, request }) => {
+    const inventory = await (await request.get('/api/inventory?steamid=fixture')).json();
+    const item = inventory.csgo_items.find(i => i.name.includes('Fire Serpent'));
+    const certificate = /csgo_econ_action_preview(?:%20|\s)([0-9A-Fa-f]+)$/.exec(item.inspect_link)[1];
+
+    await page.goto('/?q=' + certificate);
+    await expect(page).toHaveTitle('AK-47 | Fire Serpent - Skin Stats');
+    expect(await focused(page)).toBe('BODY');
+
+    await page.locator('#textbox').fill(FIXTURE_ID64);
+    await page.keyboard.press('Enter');
+    await expect(cards(page).first()).toBeVisible();
+    await expect(page.locator('#textbox')).toBeFocused();
   });
 });
 
