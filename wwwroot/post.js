@@ -453,22 +453,15 @@ function renderName(nameEl, iteminfo) {
   }
 }
 
-// The item's value - the same figure, "~" prefix and explanation as an inventory card
+// The item's value - the same figure and "~" prefix as an inventory card, and beside it, in
+// `basisEl`, the explanation a card keeps behind its figure: this page has the room.
 // (formatPriceCents / describePriceBasis are inventory.js's, which loads first on this shared
-// page; setTip is decals.js's). The explanation goes into `basisEl` when there is one to write it
-// in, and otherwise behind the figure, as a tip. Empty, and so taking no space, when we have no
-// price.
+// page.) Both are empty, and so take no space, when we have no price.
 function renderPrice(priceEl, price, basisEl) {
   if (!priceEl) return;
   const cents = price && price.value;
+  priceEl.textContent = cents == null ? "" : (price.approximate ? "~" : "") + formatPriceCents(cents);
   if (basisEl) basisEl.textContent = cents == null ? "" : describePriceBasis(price);
-  if (cents == null) {
-    priceEl.textContent = "";
-    setTip(priceEl, "");
-    return;
-  }
-  priceEl.textContent = (price.approximate ? "~" : "") + formatPriceCents(cents);
-  setTip(priceEl, basisEl ? "" : describePriceBasis(price));
 }
 
 // Turn an in-flight card into a placeholder for an item that couldn't be loaded: a red line under

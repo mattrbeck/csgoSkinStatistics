@@ -784,14 +784,13 @@ class InventoryItem extends HTMLElement {
 
     // Set item image
     if (imageElement) {
-      // community.cloudflare.steamstatic.com is the CDN Steam itself serves economy
-      // images from; the old steamcommunity-a.akamaihd.net host is deprecated.
-      // The stage shows the art at 96x72, so ask for that rather than the full-size render.
+      // The stage shows the art at 96x72, so ask for that rather than the full-size render
+      // (setSteamImage, which also says which of Steam's hosts it is asked of).
       // `icon_url_large` is only in inventories cached before the server stopped sending both.
       const icon = this.itemData.icon_url_large || this.itemData.icon_url;
       if (icon) {
         setSteamImage(imageElement,
-          `https://community.cloudflare.steamstatic.com/economy/image/${icon}`, 96, 72);
+          `${STEAM_IMAGE_HOST}/economy/image/${icon}`, 96, 72);
       } else {
         // Nothing to show: an empty frame's outline, so the stage is not just a dark box.
         imageElement.removeAttribute('srcset');

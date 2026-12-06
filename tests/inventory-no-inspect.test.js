@@ -69,6 +69,7 @@ async function loadInventory(items) {
     global.buildDecalTotal = decals.buildDecalTotal;
     global.setTip = decals.setTip;
     global.setSteamImage = decals.setSteamImage;
+    global.STEAM_IMAGE_HOST = decals.STEAM_IMAGE_HOST;
     global.buildSpecialChip = require('../wwwroot/special-chip.js').buildSpecialChip;
     global.enableTooltip = jest.fn();
     global.enableLongPressCopy = jest.fn();

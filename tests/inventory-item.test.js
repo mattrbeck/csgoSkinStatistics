@@ -32,6 +32,7 @@ global.rarityColorOf = decals.rarityColorOf;
 global.buildStickerChips = decals.buildStickerChips;
 global.buildDecalTotal = decals.buildDecalTotal;
 global.setSteamImage = decals.setSteamImage;
+global.STEAM_IMAGE_HOST = decals.STEAM_IMAGE_HOST;
 global.buildSpecialChip = buildSpecialChip;
 global.uint32ToFloat32 = inventory.uint32ToFloat32;
 global.getWearFromFloat = inventory.getWearFromFloat;
@@ -454,7 +455,7 @@ describe('links and image', () => {
   test('asks Steam for the image at the size of its slot, not the full-size render', () => {
     // The slot is 96x72. The bare URL is a 512x384 PNG of ~190 KB, which on a few hundred cards
     // was most of the page's weight.
-    const CDN = 'https://community.cloudflare.steamstatic.com/economy/image';
+    const CDN = 'https://community.steamstatic.com/economy/image';
     const image = field(makeCard({ name: 'X', icon_url: 'HASH' }), 'image');
 
     expect(image.getAttribute('srcset')).toBe(
@@ -466,7 +467,7 @@ describe('links and image', () => {
   test('an inventory cached before the server sent one image field still shows its large one', () => {
     // The stale-copy path replays responses stored in the old shape, with both hashes.
     const image = field(makeCard({ name: 'X', icon_url_large: 'BIG', icon_url: 'SMALL' }), 'image');
-    expect(image.src).toBe('https://community.cloudflare.steamstatic.com/economy/image/BIG/192fx144f');
+    expect(image.src).toBe('https://community.steamstatic.com/economy/image/BIG/192fx144f');
     expect(image.getAttribute('srcset')).not.toContain('SMALL');
   });
 

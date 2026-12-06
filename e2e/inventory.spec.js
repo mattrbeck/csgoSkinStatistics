@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,566 B: every script and stylesheet, as sent (comments out, Brotli)
+const SCRIPT_STYLE_BUDGET = 37_000;  // 36,483 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -200,7 +200,8 @@ test.describe('what is served is the source, less its comments', () => {
     .tokenize(text, { ecmaVersion: 'latest', loc: true })
     .map(token => `${token.loc.start.line}: ${token.type} ${token.value}`);
 
-  // Every rule, at-rule and declaration of a stylesheet with the line it starts on.
+  // Every rule, at-rule and declaration of a stylesheet with the line it starts on. A value or a
+  // selector written over several lines is the same one with each line's indentation gone.
   const styleNodes = text => {
     const nodes = [];
     postcss.parse(text).walk(node => {
@@ -208,7 +209,7 @@ test.describe('what is served is the source, less its comments', () => {
       const what = node.type === 'decl' ? `${node.prop}: ${node.value}${node.important ? ' !important' : ''}`
         : node.type === 'atrule' ? `@${node.name} ${node.params}`
           : node.selector;
-      nodes.push(`${node.source.start.line}: ${node.type} ${what}`);
+      nodes.push(`${node.source.start.line}: ${node.type} ${what.replace(/\n\s*/g, '\n')}`);
     });
     return nodes;
   };
@@ -235,7 +236,8 @@ test.describe('what is served is the source, less its comments', () => {
       sent += served.length;
 
       expect(served.split('\n').length, `${name}: every line is where it was`).toBe(source.split('\n').length);
-      expect(served.length, `${name}: comments are gone`).toBeLessThan(source.length * 0.85);
+      expect(served.length, `${name}: comments and indentation are gone`).toBeLessThan(source.length * 0.85);
+      expect(served, `${name}: no line of code or style is indented`).not.toMatch(name.endsWith('.css') ? /\n[ \t]/ : /\n[ \t]+(const|let|if|return|function) /);
       if (name.endsWith('.js')) {
         expect(scriptTokens(served), `${name}: the same tokens on the same lines`).toEqual(scriptTokens(source));
       } else {
@@ -243,6 +245,50 @@ test.describe('what is served is the source, less its comments', () => {
       }
     }
     test.info().annotations.push({ type: 'measured', description: `${written} characters written, ${sent} sent` });
+  });
+
+  // The page loses its comments and its indentation too. A browser is asked what each version
+  // is: the same elements with the same attributes around the same text, in the same order.
+  test('the page itself', async ({ page, request }) => {
+    const source = fs.readFileSync(path.join(WWWROOT, 'index.html'), 'utf8');
+    const response = await request.get('/', { headers: { 'Accept-Encoding': 'br' } });
+    expect(response.headers()['content-encoding'], 'the page is sent as Brotli when that is asked for').toBe('br');
+    const served = await response.text();
+    expect(served.split('\n').length, 'every line is where it was').toBe(source.split('\n').length);
+    expect(served.length, 'comments and indentation are gone').toBeLessThan(source.length * 0.8);
+
+    await page.goto('/');
+    const read = html => page.evaluate(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const outline = [];
+      const walk = (node, depth) => {
+        for (const child of node.childNodes) {
+          if (child.nodeType === Node.TEXT_NODE) {
+            // White space between tags is one space however much of it there is; code is compared below.
+            const text = /^(script|style)$/.test(node.localName) ? '' : child.data.replace(/\s+/g, ' ').trim();
+            if (text) outline.push(`${depth} "${text}"`);
+          } else if (child.nodeType === Node.ELEMENT_NODE) {
+            const attributes = [...child.attributes]
+              .map(a => `${a.name}="${a.value.replace(/\?v=[0-9a-f]{12}$/, '').replace(/\s+/g, ' ').trim()}"`);
+            outline.push(`${depth} <${child.localName} ${attributes.sort().join(' ')}>`);
+            walk(child.localName === 'template' ? child.content : child, depth + 1);
+          }
+        }
+      };
+      walk(doc, 0);
+      return {
+        outline,
+        scripts: [...doc.querySelectorAll('script:not([src])')].map(script => script.textContent),
+        styles: [...doc.querySelectorAll('style')].map(style => style.textContent),
+      };
+    }, html);
+    const [written, sent] = [await read(source), await read(served)];
+
+    expect(written.outline.length).toBeGreaterThan(200);
+    expect(sent.outline, 'the same elements, attributes and text').toEqual(written.outline);
+    expect(sent.scripts.map(scriptTokens), 'its scripts: the same tokens on the same lines').toEqual(written.scripts.map(scriptTokens));
+    expect(sent.styles.map(styleNodes), 'its style: the same rules on the same lines').toEqual(written.styles.map(styleNodes));
+    expect(written.scripts.length + written.styles.length, 'and there was code in the page to compare').toBeGreaterThan(2);
   });
 });
 
@@ -533,12 +579,27 @@ test.describe('the page keeps its shape', () => {
     await expect(outline).toBeVisible();
     await expect(page.locator('.toolbar')).toBeHidden(); // laid out, to keep its room, but unseen
     const before = (await outline.boundingBox()).y;
+    await page.evaluate(() => {
+      const grid = document.getElementById('inventory-grid');
+      const top = grid.getBoundingClientRect().top;
+      window.gridTops = [];
+      const watch = () => {
+        const now = grid.getBoundingClientRect().top;
+        if (Math.abs(now - top) >= 1) window.gridTops.push(now);
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
 
     release();
     await expect(cards(page).first()).toBeVisible();
     await expect(page.locator('#summary-persona')).toHaveText('Fixture Player');
+    // Where the card comes to rest: it arrives by a short rise, and is not there until that ends.
+    await cards(page).first().evaluate(card => Promise.all(card.getAnimations().map(animation => animation.finished)));
     // To the pixel: the room kept for the summary is a whole number, its text's height is not.
     expect(Math.abs((await cards(page).first().boundingBox()).y - before)).toBeLessThan(1);
+    // And the grid itself was never anywhere else on the way, not for a frame.
+    expect(await page.evaluate(() => window.gridTops)).toEqual([]);
     await expect(page.locator('.toolbar')).toBeVisible();
   });
 

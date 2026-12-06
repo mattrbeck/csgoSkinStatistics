@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CSGOSkinAPI.Services;
 using Xunit;
 
@@ -10,6 +11,7 @@ public class SourceCommentsTests
 {
     private static string Js(string source) => SourceComments.BlankJs(source);
     private static string Css(string source) => SourceComments.BlankCss(source);
+    private static string Html(string source, params string[] kept) => SourceComments.BlankHtml(source, kept);
 
     private static int Lines(string text) => text.Split('\n').Length;
 
@@ -19,6 +21,38 @@ public class SourceCommentsTests
         var source = "// one\nconst a = 1;\n  // two, indented\nconst b = 2;\n";
 
         Assert.Equal("\nconst a = 1;\n\nconst b = 2;\n", Js(source));
+    }
+
+    [Fact]
+    public void Indentation_GoesFromCode_AndStaysInATemplatesText()
+    {
+        var source =
+            "function f() {\n" +
+            "  if (a) {\n" +
+            "\t\treturn `\n" +
+            "      <b>\n" +
+            "        ${\n" +
+            "          a\n" +
+            "        }\n" +
+            "      </b>`;\n" +
+            "  }\n" +
+            "}\n";
+
+        var blanked = Js(source);
+
+        Assert.Equal(
+            "function f() {\n" +
+            "if (a) {\n" +
+            "return `\n" +
+            "      <b>\n" +
+            "        ${\n" +
+            "a\n" +
+            "}\n" +
+            "      </b>`;\n" +
+            "}\n" +
+            "}\n",
+            blanked);
+        Assert.Equal(Lines(source), Lines(blanked));
     }
 
     [Fact]
@@ -92,13 +126,14 @@ public class SourceCommentsTests
     }
 
     [Fact]
-    public void AStylesheet_LosesItsOwnLineComments_AndNothingElse()
+    public void AStylesheet_LosesItsOwnLineComments_AndItsIndentation()
     {
         var source =
             "/* Explains the rule\n   over two lines. */\n" +
             ".a { color: red; } /* trailing, kept */\n" +
             ".b::after { content: \"/* text */\"; }\n" +
-            "  /* indented */ .c { margin: 0; }\n";
+            "  /* indented */ .c { margin: 0; }\n" +
+            ".d {\n  transition: opacity 1s,\n    translate 1s;\n}\n";
 
         var blanked = Css(source);
 
@@ -106,9 +141,95 @@ public class SourceCommentsTests
             "\n\n" +
             ".a { color: red; } /* trailing, kept */\n" +
             ".b::after { content: \"/* text */\"; }\n" +
-            " .c { margin: 0; }\n",
+            ".c { margin: 0; }\n" +
+            ".d {\ntransition: opacity 1s,\ntranslate 1s;\n}\n",
             blanked);
         Assert.Equal(Lines(source), Lines(blanked));
+    }
+
+    [Fact]
+    public void APage_LosesItsOwnLineComments_ItsIndentation_AndNoLine()
+    {
+        var source =
+            "<!-- Explains the page\n     over two lines. -->\n" +
+            "<main>\n" +
+            "  <p>text <!-- trailing, kept --></p>\n" +
+            "    <!-- indented --> <i>after</i>\n" +
+            "\t<path d=\"M1 2\n\t   L3 4\" />\n" +
+            "</main>\n";
+
+        var blanked = Html(source);
+
+        Assert.Equal(
+            "\n\n" +
+            "<main>\n" +
+            "<p>text <!-- trailing, kept --></p>\n" +
+            "<i>after</i>\n" +
+            "<path d=\"M1 2\nL3 4\" />\n" +
+            "</main>\n",
+            blanked);
+        Assert.Equal(Lines(source), Lines(blanked));
+    }
+
+    [Fact]
+    public void AMarkerThePageIsFoundBy_IsKept()
+    {
+        var source = "<head>\n  <!--here-->\n  <meta />\n  <!--/here-->\n  <!--not this-->\n</head>";
+
+        Assert.Equal("<head>\n<!--here-->\n<meta />\n<!--/here-->\n\n</head>", Html(source, "<!--here-->", "<!--/here-->"));
+    }
+
+    [Fact]
+    public void StyleAndScriptWrittenIntoThePage_AreReadAsWhatTheyAre()
+    {
+        var source =
+            "<style>\n" +
+            "  /* why */\n" +
+            "  .a::after { content: \"<!-- text -->\"; }\n" +
+            "</style>\n" +
+            "<script>\n" +
+            "  // why\n" +
+            "  const text = `\n    <!-- kept: a template's lines are its text -->\n  `;\n" +
+            "</script>\n" +
+            "<noscript>\n  <!-- an ordinary comment again -->\n  <p style=\"top: 0\">x</p>\n</noscript>\n";
+
+        var blanked = Html(source);
+
+        Assert.Equal(
+            "<style>\n" +
+            "\n" +
+            ".a::after { content: \"<!-- text -->\"; }\n" +
+            "</style>\n" +
+            "<script>\n" +
+            "\n" +
+            "const text = `\n    <!-- kept: a template's lines are its text -->\n  `;\n" +
+            "</script>\n" +
+            "<noscript>\n\n<p style=\"top: 0\">x</p>\n</noscript>\n",
+            blanked);
+        Assert.Equal(Lines(source), Lines(blanked));
+    }
+
+    [Theory]
+    [InlineData("<pre>\n  kept\n</pre>\n  <p>and so is this</p>")]
+    [InlineData("<div>\n  <textarea>\n  kept\n</textarea>\n</div>")]
+    public void WhereWhiteSpaceCanBeContent_IndentationIsLeftAlone(string source)
+    {
+        Assert.Equal(source, Html(source));
+    }
+
+    [Fact]
+    public void TheShippedPage_KeepsItsLineCount_ItsMarkers_AndGetsSmaller()
+    {
+        var source = File.ReadAllText(Path.Combine(ShippedFiles(), "index.html"));
+
+        var blanked = Html(source, "<!--link-preview-->", "<!--/link-preview-->");
+
+        Assert.Equal(Lines(source), Lines(blanked));
+        Assert.True(blanked.Length < source.Length * 0.8, $"{source.Length} -> {blanked.Length}");
+        Assert.Contains("<!--link-preview-->", blanked);
+        Assert.Contains("<!--/link-preview-->", blanked);
+        Assert.Equal(2, Regex.Matches(blanked, "<!--").Count);
+        Assert.DoesNotContain("\n ", blanked.Replace("\n  ", "\n").Split("<script")[0]);
     }
 
     // The repository's own wwwroot, found from wherever the tests were built to.

@@ -223,33 +223,36 @@ describe('Inspect URL acceptance', () => {
 
 describe('renderPrice (single-item card)', () => {
   // The API has always returned a price with a looked-up item; the card simply never drew it.
-  // Formatting and the hover wording belong to inventory.js (they are its globals on the shared
-  // page), so they are sentinels here: this file owns only that the card asks and shows the answer.
+  // Formatting and the wording of what it rests on belong to inventory.js (they are its globals
+  // on the shared page), so they are sentinels here: this file owns only that the card asks and
+  // shows the answers.
   beforeEach(() => {
     global.formatPriceCents = jest.fn(cents => `FMT:${cents}`);
     global.describePriceBasis = jest.fn(price => `BASIS:${price.basis}`);
-    global.setTip = require('../wwwroot/decals.js').setTip;
   });
 
   const makePriceEl = () => document.createElement('span');
 
-  test('shows the value and explains its basis on hover, focus or tap', () => {
+  test('shows the value, and beside it what the value rests on', () => {
     const el = makePriceEl();
-    renderPrice(el, { value: 4288, basis: 'sale' });
+    const basis = makePriceEl();
+    renderPrice(el, { value: 4288, basis: 'sale' }, basis);
     expect(el.textContent).toBe('FMT:4288');
-    expect(el.dataset.label).toBe('BASIS:sale');
-    expect(el.tabIndex).toBe(0);
+    expect(basis.textContent).toBe('BASIS:sale');
+    // Said in the open, so the figure is not something to hover or tab to.
+    expect(el.hasAttribute('data-label')).toBe(false);
+    expect(el.hasAttribute('tabindex')).toBe(false);
   });
 
   test('marks an approximate value with a leading "~"', () => {
     const el = makePriceEl();
-    renderPrice(el, { value: 4288, basis: 'nearest-wear-listing', approximate: true });
+    renderPrice(el, { value: 4288, basis: 'nearest-wear-listing', approximate: true }, makePriceEl());
     expect(el.textContent).toBe('~FMT:4288');
   });
 
   test('a zero price is still a price', () => {
     const el = makePriceEl();
-    renderPrice(el, { value: 0, basis: 'sale' });
+    renderPrice(el, { value: 0, basis: 'sale' }, makePriceEl());
     expect(el.textContent).toBe('FMT:0');
   });
 
@@ -257,26 +260,27 @@ describe('renderPrice (single-item card)', () => {
     ['no price object', null],
     ['undefined', undefined],
     ['a price with no value', { basis: 'sale' }]
-  ])('%s leaves the tag empty', (_label, price) => {
+  ])('%s leaves the figure and its explanation empty', (_label, price) => {
     const el = makePriceEl();
-    renderPrice(el, price);
+    const basis = makePriceEl();
+    renderPrice(el, price, basis);
     expect(el.textContent).toBe('');
-    expect(el.hasAttribute('data-label')).toBe(false);
-    expect(el.hasAttribute('tabindex')).toBe(false);
+    expect(basis.textContent).toBe('');
     expect(global.formatPriceCents).not.toHaveBeenCalled();
   });
 
   test('an unpriced item clears a price left by the card it replaced', () => {
     const el = makePriceEl();
-    renderPrice(el, { value: 4288, basis: 'sale' });
-    renderPrice(el, null);
+    const basis = makePriceEl();
+    renderPrice(el, { value: 4288, basis: 'sale' }, basis);
+    renderPrice(el, null, basis);
     expect(el.textContent).toBe('');
-    expect(el.hasAttribute('data-label')).toBe(false);
-    expect(el.hasAttribute('tabindex')).toBe(false);
+    expect(basis.textContent).toBe('');
   });
 
-  test('a card template without a price slot is tolerated', () => {
+  test('a card template without a price slot, or without room for the explanation, is tolerated', () => {
     expect(() => renderPrice(null, { value: 1 })).not.toThrow();
+    expect(() => renderPrice(makePriceEl(), { value: 1, basis: 'sale' })).not.toThrow();
   });
 });
 

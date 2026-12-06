@@ -640,7 +640,6 @@ body.mode-item #item-card-outer {
    hover, on focus, and on a tap (which a title attribute never answers - see setTip in decals.js).
    The one place the site casts a shadow. */
 .float-bar[data-range]:is(:hover, :focus)::before,
-.card-price[data-label]:is(:hover, :focus)::after,
 .decal-total[data-label]:is(:hover, :focus)::after {
   position: absolute;
   z-index: 4;
@@ -661,7 +660,6 @@ body.mode-item #item-card-outer {
    so it fades in from here. */
 @starting-style {
   .float-bar[data-range]:is(:hover, :focus)::before,
-  .card-price[data-label]:is(:hover, :focus)::after,
   .decal-total[data-label]:is(:hover, :focus)::after {
     opacity: 0;
     translate: 0 4px;
@@ -677,23 +675,13 @@ body.mode-item #item-card-outer {
   transform: translateX(calc(-50% + var(--tt-shift, 0px)));
 }
 
-.card-price[data-label]:is(:hover, :focus)::after,
 .decal-total[data-label]:is(:hover, :focus)::after {
   content: attr(data-label);
+  top: calc(100% + 6px);
   right: 0;
   width: max-content;
   max-width: 220px;
   white-space: normal;
-}
-
-.card-price[data-label]:is(:hover, :focus)::after {
-  top: calc(100% + 6px);
-  left: 0;
-  right: auto;
-}
-
-.decal-total[data-label]:is(:hover, :focus)::after {
-  top: calc(100% + 6px);
 }
 
 /* ---- The item page ---------------------------------------------------------------------------

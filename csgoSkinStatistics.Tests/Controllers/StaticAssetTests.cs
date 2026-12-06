@@ -242,6 +242,47 @@ public class PreparedAssetTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await Get("/inventory.js", "br", ifNoneMatch: tags[1])).StatusCode);
     }
 
+    [Theory]
+    [InlineData("/", "br", "br")]
+    [InlineData("/", "gzip, deflate", "gzip")]
+    [InlineData("/", "identity", null)]
+    // A link's own page is compressed as it is asked for: it is a different document each time.
+    [InlineData("/?q=76561198000000001", "br", "br")]
+    [InlineData("/?q=76561198000000001", "gzip", "gzip")]
+    public async Task ThePage_IsSentWithoutItsComments_AndCompressedHere(string path, string offered, string? expected)
+    {
+        var plain = await Text(await Get(path));
+        var response = await Get(path, offered);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, response.Content.Headers.ContentEncoding.SingleOrDefault());
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal(bytes.Length, response.Content.Headers.ContentLength);
+        if (expected != null) Assert.True(bytes.Length < plain.Length / 3, $"{plain.Length} -> {bytes.Length} as {expected}");
+        Assert.Equal(plain, await Text(response));
+
+        // Line for line the page as written, less what only its writers read.
+        var source = Source("index.html");
+        Assert.Equal(source.Split('\n').Length, plain.Split('\n').Length);
+        Assert.True(plain.Length < source.Length * 0.85, $"{source.Length} -> {plain.Length}");
+        Assert.DoesNotContain("<!-- ", plain);
+        Assert.Contains("<!--link-preview-->", plain);
+    }
+
+    [Fact]
+    public async Task ThePagesEncodings_EachHaveTheirOwnValidator_AndAnswerA304ToIt()
+    {
+        var tags = new[] { await Get("/", "br"), await Get("/", "gzip"), await Get("/") }
+            .Select(r => r.Headers.ETag!.Tag).ToArray();
+        Assert.Equal(3, tags.Distinct().Count());
+
+        var revalidated = await Get("/", "br", ifNoneMatch: tags[0]);
+        Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
+        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.OK, (await Get("/", "br", ifNoneMatch: tags[1])).StatusCode);
+    }
+
     [Fact]
     public async Task ThePage_NamesAFileByAHashOfWhatIsSent_AndThatUrlIsKeptForAYear()
     {

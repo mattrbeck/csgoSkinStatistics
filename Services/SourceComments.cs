@@ -19,6 +19,11 @@ namespace CSGOSkinAPI.Services
     //
     // A comment opening with `/*!` is kept, which is how a licence notice asks to be.
     //
+    // The indentation of what is left goes too, under the same two rules: white space that begins
+    // a line of code or of a stylesheet separates nothing the line break before it does not, and
+    // taking it moves no line. It is a few bytes in a hundred once compressed. A template
+    // literal's text is not code, and keeps every space it was written with.
+    //
     // To know that `//` begins a comment the scanner has to know it is not inside a string, a
     // template literal or a regular expression, and telling a regular expression from a division
     // is a guess in any scanner that does not parse (see IsRegexStart). The guess is checked
@@ -70,6 +75,12 @@ namespace CSGOSkinAPI.Services
                     {
                         Copy(1);
                     }
+                    continue;
+                }
+
+                if (lineIsBlank && c is ' ' or '\t')
+                {
+                    i++; // indentation: see the note at the top
                     continue;
                 }
 
@@ -243,6 +254,77 @@ namespace CSGOSkinAPI.Services
         }
 
         // A stylesheet is simpler: outside a string, `/*` begins a comment and nothing else does.
+        // The page itself: its own comments, and those of the style and the scripts written into
+        // it, by the same two rules as above. A comment named in `kept` stays whatever it says:
+        // that is how the page marks a place for the server to find.
+        //
+        // And the indentation of its markup, which is most of what is left to take: the page is
+        // nested deep, and white space that begins a line of markup is drawn as the line break
+        // before it would be. Not on a page with a <pre> or a <textarea>, where it is content.
+        internal static string BlankHtml(string source, params string[] kept)
+        {
+            var output = new StringBuilder(source.Length);
+            var dedent = !Regex.IsMatch(source, "<(pre|textarea)[\\s>]", RegexOptions.IgnoreCase);
+            var i = 0;
+            while (i < source.Length)
+            {
+                if (At("<!--"))
+                {
+                    var close = source.IndexOf("-->", i + 4, StringComparison.Ordinal);
+                    var end = close < 0 ? source.Length : close + 3;
+                    var comment = source[i..end];
+                    if (LineIsBlank() && Array.IndexOf(kept, comment) < 0)
+                    {
+                        TrimLine();
+                        output.Append('\n', comment.Count(c => c == '\n'));
+                    }
+                    else
+                    {
+                        output.Append(comment);
+                    }
+                    i = end;
+                    continue;
+                }
+
+                var style = At("<style");
+                if (style || At("<script"))
+                {
+                    var name = style ? "style" : "script";
+                    var open = source.IndexOf('>', i);
+                    var close = open < 0 ? -1 : source.IndexOf("</" + name, open, StringComparison.OrdinalIgnoreCase);
+                    if (close >= 0 && (source[i + name.Length + 1] is '>' || char.IsWhiteSpace(source[i + name.Length + 1])))
+                    {
+                        output.Append(source, i, open + 1 - i);
+                        var inner = source[(open + 1)..close];
+                        output.Append(style ? BlankCss(inner) : BlankJs(inner));
+                        i = close;
+                        continue;
+                    }
+                }
+
+                var c = source[i++];
+                if (dedent && c is ' ' or '\t' && (output.Length == 0 || output[^1] == '\n')) continue;
+                output.Append(c);
+            }
+            return output.ToString();
+
+            bool At(string text) => string.Compare(source, i, text, 0, text.Length, StringComparison.OrdinalIgnoreCase) == 0;
+
+            bool LineIsBlank()
+            {
+                for (var at = output.Length - 1; at >= 0 && output[at] != '\n'; at--)
+                {
+                    if (!char.IsWhiteSpace(output[at])) return false;
+                }
+                return true;
+            }
+
+            void TrimLine()
+            {
+                while (output.Length > 0 && output[^1] is ' ' or '\t') output.Length--;
+            }
+        }
+
         internal static string BlankCss(string source)
         {
             var output = new StringBuilder(source.Length);
@@ -253,6 +335,12 @@ namespace CSGOSkinAPI.Services
             while (i < source.Length)
             {
                 var c = source[i];
+                if (lineIsBlank && c is ' ' or '\t')
+                {
+                    i++; // indentation
+                    continue;
+                }
+
                 if (c == '/' && i + 1 < source.Length && source[i + 1] == '*')
                 {
                     var close = source.IndexOf("*/", i + 2, StringComparison.Ordinal);

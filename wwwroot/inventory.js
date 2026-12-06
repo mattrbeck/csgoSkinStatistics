@@ -463,6 +463,9 @@ function showTotal(cents) {
     elements.summaryTotal.textContent = formatPriceCents(cents);
     return;
   }
+  // Written before the first frame, at the figure the count starts from: a line with nothing on
+  // it has no height, and everything under the summary would sit 2px high until the next frame.
+  elements.summaryTotal.textContent = formatPriceCents(from);
   const start = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - start) / 900);

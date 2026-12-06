@@ -51,7 +51,16 @@ namespace CSGOSkinAPI.Services
         private readonly bool _keepComments = environment.IsDevelopment();
         private volatile RenderedPage? _page;
 
-        public record RenderedPage(byte[] Body, string ETag);
+        // The page as it is sent. The page every visit to the bare address gets is compressed
+        // once, as hard as it will go, like a script (`Brotli`, `Gzip`). One carrying a link's own
+        // preview tags is a different document for every link, so it is compressed as it is
+        // asked for, at a setting that costs well under a millisecond (see Encoded).
+        public record RenderedPage(byte[] Body, string ETag, byte[]? Brotli = null, byte[]? Gzip = null)
+        {
+            public byte[] Encoded(string encoding) => encoding == "br"
+                ? Brotli ?? Compress(Body, stream => new BrotliStream(stream, new BrotliCompressionOptions { Quality = 6 }))
+                : Gzip ?? Compress(Body, stream => new GZipStream(stream, CompressionLevel.Optimal));
+        }
 
         // A script or stylesheet as it is sent: without its comments (see SourceComments), plain
         // and in each encoding a browser may ask for. `Version` is the hash of what is sent.
@@ -96,7 +105,7 @@ namespace CSGOSkinAPI.Services
             return asset;
         }
 
-        private static byte[] Compress(byte[] plain, Func<Stream, Stream> encoder)
+        internal static byte[] Compress(byte[] plain, Func<Stream, Stream> encoder)
         {
             using var buffer = new MemoryStream();
             using (var stream = encoder(buffer))
@@ -111,7 +120,9 @@ namespace CSGOSkinAPI.Services
         private sealed record CachedPage(
             DateTimeOffset Modified, long Length, (string Path, string Version)[] References, byte[] Body, string ETag,
             int PreviewStart, int PreviewLength, string SiteUrl)
-            : RenderedPage(Body, ETag);
+            : RenderedPage(Body, ETag,
+                Compress(Body, stream => new BrotliStream(stream, CompressionLevel.SmallestSize)),
+                Compress(Body, stream => new GZipStream(stream, CompressionLevel.SmallestSize)));
 
         private const string PreviewOpen = "<!--link-preview-->";
         private const string PreviewClose = "<!--/link-preview-->";
@@ -164,6 +175,12 @@ namespace CSGOSkinAPI.Services
             using (var reader = new StreamReader(file.CreateReadStream(), Encoding.UTF8))
             {
                 html = reader.ReadToEnd();
+            }
+
+            // First, so that a file named in a comment is not taken for one the page loads.
+            if (!_keepComments)
+            {
+                html = SourceComments.BlankHtml(html, PreviewOpen, PreviewClose);
             }
 
             var references = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -257,6 +274,16 @@ namespace CSGOSkinAPI.Services
             path == "/" || path.Equals("/index.html", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/inventory", StringComparison.OrdinalIgnoreCase);
 
+        // Brotli where the browser takes it - it is the smaller - then gzip, then null for plain.
+        private static string? AcceptedEncoding(HttpRequest request)
+        {
+            var accepted = StringWithQualityHeaderValue.TryParseList(request.Headers.AcceptEncoding, out var encodings)
+                ? encodings.Where(e => e.Quality is null or > 0).Select(e => e.Value.Value).ToList()
+                : [];
+            bool Accepts(string encoding) => accepted.Contains(encoding, StringComparer.OrdinalIgnoreCase);
+            return Accepts("br") ? "br" : Accepts("gzip") ? "gzip" : null;
+        }
+
         // Serves the page (see StaticAssetManifest.Page) and puts the right lifetime on every other
         // wwwroot file. Replaces UseDefaultFiles + UseStaticFiles.
         public static IApplicationBuilder UseFingerprintedStaticFiles(this WebApplication app)
@@ -294,13 +321,19 @@ namespace CSGOSkinAPI.Services
                     }
                 }
 
+                // Compressed here rather than by the middleware, which sees every response once
+                // and so works at its quickest setting: this is the first thing a visit waits for.
+                var encoding = AcceptedEncoding(request);
                 var response = context.Response;
-                response.Headers.ETag = page.ETag;
+                // One per encoding: they are different bytes.
+                var etag = encoding == null ? page.ETag : $"{page.ETag[..^1]}-{encoding}\"";
+                response.Headers.ETag = etag;
                 response.Headers.CacheControl = StaticAssetManifest.RevalidateCacheControl;
+                response.Headers.Vary = HeaderNames.AcceptEncoding;
 
                 // Weak comparison: a proxy that compresses the body on the way out is entitled to
                 // weaken the validator (W/"..."), and it is still the same page.
-                var current = new EntityTagHeaderValue(page.ETag);
+                var current = new EntityTagHeaderValue(etag);
                 if (request.GetTypedHeaders().IfNoneMatch.Any(tag =>
                         tag.Equals(EntityTagHeaderValue.Any) || tag.Compare(current, useStrongComparison: false)))
                 {
@@ -308,17 +341,19 @@ namespace CSGOSkinAPI.Services
                     return;
                 }
 
+                var body = encoding == null ? page.Body : page.Encoded(encoding);
                 response.ContentType = "text/html; charset=utf-8";
-                response.ContentLength = page.Body.Length;
+                if (encoding != null) response.Headers.ContentEncoding = encoding;
+                response.ContentLength = body.Length;
                 if (HttpMethods.IsGet(request.Method))
                 {
-                    await response.Body.WriteAsync(page.Body, context.RequestAborted);
+                    await response.Body.WriteAsync(body, context.RequestAborted);
                 }
             });
 
             // A script or stylesheet, from its prepared form: compressed already, so the
             // response-compression middleware (which leaves an encoded response alone) has nothing
-            // to do. Brotli where the browser takes it - it is the smaller - then gzip, then plain.
+            // to do.
             app.Use(async (context, next) =>
             {
                 var request = context.Request;
@@ -329,13 +364,8 @@ namespace CSGOSkinAPI.Services
                     return;
                 }
 
-                var accepted = StringWithQualityHeaderValue.TryParseList(request.Headers.AcceptEncoding, out var encodings)
-                    ? encodings.Where(e => e.Quality is null or > 0).Select(e => e.Value.Value).ToList()
-                    : [];
-                bool Accepts(string encoding) => accepted.Contains(encoding, StringComparer.OrdinalIgnoreCase);
-                var (body, encoding) = Accepts("br") ? (asset.Brotli, "br")
-                    : Accepts("gzip") ? (asset.Gzip, "gzip")
-                    : (asset.Plain, null);
+                var encoding = AcceptedEncoding(request);
+                var body = encoding == "br" ? asset.Brotli : encoding == "gzip" ? asset.Gzip : asset.Plain;
 
                 var response = context.Response;
                 response.Headers.CacheControl = manifest.CacheControlFor(request.Path, request.Query["v"]);

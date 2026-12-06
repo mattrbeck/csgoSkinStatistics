@@ -13,11 +13,19 @@
 // that is 64x48 on screen; an inventory of a few hundred cards is then tens of megabytes of
 // PNG. Only /economy/image/ URLs take a suffix - the catalog's older sticker art is plain
 // files on cdn.steamstatic.com, which 404 with one - so anything else is passed through.
-const STEAM_ECONOMY_IMAGE = /^https:\/\/[^/]+\.steamstatic\.com\/economy\/image\/[^/]+$/;
+//
+// Steam serves these from several hosts, and which one a URL names is an accident of where it was
+// copied from. All of them are asked of STEAM_IMAGE_HOST instead: it speaks HTTP/2 (the akamai one
+// does not, and takes a screen of thumbnails six at a time), the cloudflare one only redirects to
+// it (two requests for every picture), and with one host every picture on the page shares the one
+// connection the page opens ahead of time (the preconnect in index.html).
+const STEAM_IMAGE_HOST = 'https://community.steamstatic.com';
+const STEAM_ECONOMY_IMAGE = /^https:\/\/[^/]+\.steamstatic\.com(\/economy\/image\/[^/]+)$/;
 
 function steamImageAt(url, width, height, scale = 1) {
-  if (!STEAM_ECONOMY_IMAGE.test(url || '')) return url;
-  return `${url}/${Math.round(width * scale)}fx${Math.round(height * scale)}f`;
+  const image = STEAM_ECONOMY_IMAGE.exec(url || '');
+  if (!image) return url;
+  return `${STEAM_IMAGE_HOST}${image[1]}/${Math.round(width * scale)}fx${Math.round(height * scale)}f`;
 }
 
 // Point an <img> at a Steam image sized for a width x height (CSS px) slot, with 2x and 3x
@@ -413,7 +421,7 @@ function buildWearPill(paintwearFloat) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     rarityColorOf, buildWearPill, buildStickerChips, buildFloatBar, RARITY_COLORS,
-    DECAL_WEAR_ABBREVIATIONS, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal, setTip,
+    DECAL_WEAR_ABBREVIATIONS, STEAM_IMAGE_HOST, steamImageAt, setSteamImage, decalsValueCents, buildDecalTotal, setTip,
     buildDecalList
   };
 }

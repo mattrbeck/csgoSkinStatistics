@@ -44,7 +44,7 @@ describe('buildWearPill', () => {
 });
 
 describe('Steam image sizing', () => {
-  const ECONOMY = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L';
+  const ECONOMY = 'https://community.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L';
   // The catalog's older sticker art: a plain file, which answers 404 to a size suffix.
   const PLAIN_FILE = 'https://cdn.steamstatic.com/apps/730/icons/econ/stickers/dreamhack/dh_gologo1.9cb84d29.png';
 
@@ -52,6 +52,13 @@ describe('Steam image sizing', () => {
     expect(steamImageAt(ECONOMY, 80, 60)).toBe(`${ECONOMY}/80fx60f`);
     expect(steamImageAt(ECONOMY, 80, 60, 3)).toBe(`${ECONOMY}/240fx180f`);
     expect(steamImageAt(ECONOMY, 46, 34, 1.5)).toBe(`${ECONOMY}/69fx51f`);
+  });
+
+  test('whichever of Steam\'s hosts a URL names, the image is asked of the one that speaks HTTP/2', () => {
+    for (const host of ['community.akamai', 'community.cloudflare', 'community.fastly', 'community']) {
+      expect(steamImageAt(`https://${host}.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L`, 80, 60))
+        .toBe(`${ECONOMY}/80fx60f`);
+    }
   });
 
   test('anything that is not a bare economy image URL is left exactly as it is', () => {
@@ -107,7 +114,7 @@ describe('buildStickerChips', () => {
   });
 
   test('sticker art from the economy CDN is fetched chip-sized; plain files are used as they are', () => {
-    const economy = 'https://community.akamai.steamstatic.com/economy/image/STICKERHASH';
+    const economy = 'https://community.steamstatic.com/economy/image/STICKERHASH';
     const plain = 'https://cdn.steamstatic.com/apps/730/icons/econ/stickers/x/y.abc.png';
     const frag = buildStickerChips([{ name: 'New', image: economy }, { name: 'Old', image: plain }], []);
     const [sized, asIs] = frag.querySelectorAll('img');
