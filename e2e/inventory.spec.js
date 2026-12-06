@@ -603,6 +603,29 @@ test.describe('the page keeps its shape', () => {
     await expect(page.locator('.toolbar')).toBeVisible();
   });
 
+  // The page's own few rules paint the headline and the box before styles.css is here. What is
+  // under the box has no layout until then, and was once painted without it: a column of bare
+  // links that jumped into a row of tiles (a layout shift of 0.28 on a phone, 0.57 on a desk).
+  test('the landing shows nothing it cannot yet lay out', async ({ page }) => {
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/styles.css*', async route => { await held; await route.continue(); });
+    await page.addInitScript(() => {
+      window.shifted = 0;
+      new PerformanceObserver(list => { for (const shift of list.getEntries()) window.shifted += shift.value; })
+        .observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('#textbox')).toBeVisible();
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('#examples')).toBeHidden();
+
+    release();
+    await expect(page.locator('#examples .example-item').first()).toBeVisible();
+    await page.locator('#examples').evaluate(examples => Promise.all(examples.getAnimations().map(animation => animation.finished)));
+    expect(await page.evaluate(() => window.shifted), 'layout shift while the landing loaded').toBeLessThan(0.02);
+  });
+
   test('the sort and the Prices switch share a row, wherever it is', async ({ page }) => {
     await openInventory(page);
     const rows = () => page.evaluate(() => ['#sort-select', '.tb-prices', '#search-input']
@@ -635,6 +658,70 @@ test.describe('the page keeps its shape', () => {
     await page.locator('#show-no-float').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+  });
+});
+
+test.describe('a page opened on an item', () => {
+  const certificateOf = async (request, name) => {
+    const inventory = await (await request.get('/api/inventory?steamid=fixture')).json();
+    const item = inventory.csgo_items.find(i => i.name.includes(name));
+    return /csgo_econ_action_preview(?:%20|\s)([0-9A-Fa-f]+)$/.exec(item.inspect_link)[1];
+  };
+  const lookups = page => {
+    const asked = [];
+    page.on('request', request => { if (new URL(request.url()).pathname === '/api') asked.push(request.url()); });
+    return asked;
+  };
+
+  // The page asks from its head; post.js takes that answer if it is the answer to its own
+  // question. Were the two to differ by a letter the item would be asked for twice.
+  test('asks for it before its scripts are here, and asks once', async ({ page, request }) => {
+    const certificate = await certificateOf(request, 'Fire Serpent');
+    const asked = lookups(page);
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/post.js*', async route => { await held; await route.continue(); });
+
+    // In any spelling a link can arrive in: post.js upper-cases it, and so must the page.
+    await page.goto('/?q=' + certificate.toLowerCase(), { waitUntil: 'commit' });
+    await expect.poll(() => asked.length, 'asked while post.js is still on its way').toBe(1);
+
+    release();
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Fire Serpent');
+    await page.waitForLoadState('networkidle');
+    expect(asked, 'and not asked again by post.js').toHaveLength(1);
+  });
+
+  test('a whole inspect link is asked for the same way', async ({ page, request }) => {
+    const certificate = await certificateOf(request, 'Fire Serpent');
+    const asked = lookups(page);
+    await page.goto('/?q=' + encodeURIComponent('steam://run/730//+csgo_econ_action_preview%20' + certificate));
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Fire Serpent');
+    await page.waitForLoadState('networkidle');
+    expect(asked).toHaveLength(1);
+  });
+
+  test('nothing is asked early for an inventory, or for the landing', async ({ page }) => {
+    const asked = lookups(page);
+    const inventories = [];
+    page.on('request', request => { if (new URL(request.url()).pathname === '/api/inventory') inventories.push(request.url()); });
+    await page.goto('/');
+    await expect(page.locator('#examples .example-item').first()).toBeVisible();
+    await openInventory(page);
+    await page.waitForLoadState('networkidle');
+    expect(asked).toHaveLength(0);
+    expect(inventories).toHaveLength(1);
+  });
+
+  test('a search made after that is asked for in the ordinary way', async ({ page, request }) => {
+    const [first, second] = [await certificateOf(request, 'Fire Serpent'), await certificateOf(request, 'Howl')];
+    const asked = lookups(page);
+    await page.goto('/?q=' + first);
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Fire Serpent');
+    await page.locator('#textbox').fill(second);
+    await page.locator('#textbox').press('Enter');
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Howl');
+    expect(asked).toHaveLength(2);
   });
 });
 

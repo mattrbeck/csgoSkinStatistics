@@ -198,6 +198,9 @@ describe('renderLinks', () => {
       const card = makeCard();
       renderLinks(card, priced, PREFIX + command);
       expect(link(card, 'owner').hidden).toBe(true);
+      // Nor is it listened to: a place kept for a link, not a link only a script can follow.
+      expect(link(card, 'owner').hasAttribute('href')).toBe(false);
+      expect(link(card, 'owner').dataset.wired).toBeUndefined();
     }
   });
 });

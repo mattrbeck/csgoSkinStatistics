@@ -12,6 +12,24 @@
     <meta name="description" content="CS2 Skin Stats is a website for determining information about a Counter-Strike 2 skin, including fade percentage, fire & ice, crimson kimono tier, and more." />
     <meta name="theme-color" content="#0D1013" />
 
+    <!-- A page opened on an item asks for it now, while the scripts that will show it are still
+         on their way, rather than after the last of them has run: the item's picture cannot be
+         asked for until this is answered, and on a phone that wait is the larger part of a second.
+         post.js takes the answer from here instead of asking again, if what it would ask is this
+         address to the letter (the browser test holds the two to each other). An item only: an
+         inventory's answer is slow whenever it is asked for, and costs a turn in a queue. -->
+    <script>
+      (function () {
+        var link = (new URLSearchParams(location.search).get("q") || "")
+          .replace(/^.*csgo_econ_action_preview(%20|\s+)/i, "").trim().toUpperCase();
+        if (!/^[SM]\d+A\d+D\d+$/.test(link) && !/^[0-9A-F]{34,}$/.test(link)) return;
+        var url = "/api?" + new URLSearchParams({ url: "steam://run/730//+csgo_econ_action_preview%20" + link });
+        var response = fetch(url);
+        response.catch(function () {}); // post.js reports a failure; unheard here, it is not an error of its own
+        window.__asked = { url: url, response: response };
+      })();
+    </script>
+
     <!--link-preview-->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Skin Stats" />
@@ -74,11 +92,11 @@
       body.pre-search .i-go{display:inline}
       .search-key{padding:2px 7px;border:1px solid var(--line-2);border-radius:5px;color:var(--text-3);font:11px var(--mono)}
       body.pre-search .search-key,.topbar-search:focus-within .search-key,.search-kind[hidden]{display:none}
-      /* Landing-only chrome must mirror styles.css's pre-search gating HERE too. Otherwise a ?q=
-         deep-link (which strips .pre-search before first paint) still paints the examples under
-         this critical CSS, then styles.css loads and takes them away. */
-      .examples{display:none}
-      body.pre-search .examples{display:block}
+      /* What is under the box waits for styles.css, which is what lays it out and what shows it
+         (on the landing only). Painted before then it is a column of bare links and full-size
+         pictures that jumps into place when the stylesheet lands: a quarter of the screen moving,
+         on a connection slow enough to see it. Its entrance below starts when it is shown. */
+      .examples,#recent-lookups{display:none}
       :focus-visible{outline:2px solid var(--pop);outline-offset:2px}
       /* The landing arrives in order: wordmark, headline, the box, then what is under it. Only on
          a first paint of the landing (.enter is gone once anything has been searched for). */
@@ -213,7 +231,7 @@
       </script>
     </header>
 
-    <div class="page-shift">
+    <main class="page-shift">
     <!-- Landing-only: two real inspect links to try. Clicking one runs the lookup. Hidden once a
          search has been made (body loses .pre-search). -->
     <div class="examples" id="examples">
@@ -372,7 +390,7 @@
       </div>
     </div>
     </div>
-    </div>
+    </main>
 
     <template id="item-card-template">
       <div class="item-card loading">

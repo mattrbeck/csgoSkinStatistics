@@ -406,7 +406,10 @@ function renderLinks(card, iteminfo, url, from) {
       // The address first, then the view it describes: the sort and filters ride in it.
       ? () => { history.pushState({ q: from.q }, "", from.href); submitSearch(from.q, true); }
       : owner ? () => submitSearch(owner[1]) : null;
-    if (!ownerLink.dataset.wired) {
+    // Listened to from the first time it leads somewhere: until then it is a place kept for a
+    // link, with no address and nothing to do, and should not look to a crawler like one that
+    // only a script can follow.
+    if (ownerLink._go && !ownerLink.dataset.wired) {
       ownerLink.dataset.wired = "1";
       ownerLink.addEventListener("click", (e) => {
         if (shouldLetBrowserOpen(e) || !ownerLink._go) return;
@@ -766,7 +769,12 @@ function post(url, key) {
     card.classList.remove("pending");
   };
 
-  fetch(`/api?${new URLSearchParams({url})}`)
+  // The page asked for the item it was opened on before this script arrived (index.html). That
+  // answer is taken, once, when it is the answer to this question; anything else is asked now.
+  const address = `/api?${new URLSearchParams({url})}`;
+  const asked = window.__asked;
+  window.__asked = null;
+  (asked && asked.url === address ? asked.response : fetch(address))
     .then((response) => response.json())
     .then((iteminfo) => {
       if (iteminfo.error) {

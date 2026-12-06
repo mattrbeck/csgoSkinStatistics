@@ -259,12 +259,11 @@ body.pre-search .i-go {
   margin-bottom: 34px;
 }
 
-body.pre-search .examples {
+/* Both are held back by the page's own critical CSS until this file has arrived to lay them out
+   (see index.html), and neither is shown once something has been searched for. */
+body.pre-search .examples,
+body.pre-search #recent-lookups:not([hidden]) {
   display: block;
-}
-
-body:not(.pre-search) #recent-lookups {
-  display: none;
 }
 
 .examples .eyebrow,
