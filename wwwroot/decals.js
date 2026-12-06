@@ -349,6 +349,9 @@ function buildFloatBar(paintwearFloat, paintIndex, floatRanges) {
     // Focusable so the tooltip is reachable by tap and keyboard, not just hover.
     bar.dataset.range = `Range: ${min}-${max}`;
     bar.tabIndex = 0;
+    // And named, so the stop says what it is to someone who cannot see the bar.
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `This skin's float range: ${min} to ${max}`);
     enableTooltip(bar);
   } else {
     left.hidden = true;

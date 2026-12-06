@@ -262,16 +262,21 @@
   display: contents;
 }
 
+/* The sort and the Prices switch go to a second row together or not at all. The sort is made as
+   wide as the two of them and the switch sits in its padding, so a narrow row cannot keep the
+   sort and leave the switch on a row of its own. */
 .tb-sort {
   display: flex;
   order: 2;
   gap: 6px;
   margin-left: auto;
+  padding-right: 94px;
 }
 
 .tb-prices {
   order: 3;
-  margin-left: 6px;
+  width: 80px;
+  margin-left: -88px;
 }
 
 /* One look for every control in the row: 36px tall, a hair of a border, lit on hover. */
@@ -342,9 +347,12 @@
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230d1013' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
+/* The name filter is the one thing in the row that can give: it narrows before the sort is sent
+   to a row of its own. */
 .tb-field {
   display: flex;
-  flex: 0 1 230px;
+  flex: 1 1 130px;
+  max-width: 230px;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
@@ -633,9 +641,14 @@
    outrank its :host rules, hover and error among them. */
 
 /* While the inventory itself is on its way: cards' outlines, a light passing over them. The room
-   the summary and the controls will take is kept above, so the grid does not drop when they come. */
+   the summary will take is kept above, and the bar is laid out unseen - one row or two, whatever
+   this width gives it - so the grid does not drop when they come. */
 #main-layout:has(.skeleton) {
-  margin-top: 163px;
+  margin-top: 103px;
+}
+
+#main-layout:has(.skeleton) .toolbar {
+  visibility: hidden;
 }
 
 .skeleton {
@@ -722,6 +735,13 @@
     font-size: 19px;
   }
 
+  /* The name and "On Steam since" are two lines over what the inventory holds. Until the profile
+     answers, their room is kept, so an inventory that arrives first does not jump when they come. */
+  .summary-who.awaiting-profile::before {
+    content: "";
+    height: 50px;
+  }
+
   .summary-value .eyebrow {
     display: none;
   }
@@ -730,15 +750,18 @@
     font-size: 24px;
   }
 
-  /* Colour and count are enough where there is no room for the name; each is a thumb wide. */
+  /* Colour and count are enough where there is no room for the name; each is a thumb wide. All
+     seven share one row: on the narrowest phones each is a little under a thumb, rather than the
+     last dropping to a row of its own. */
   .rarity-legend {
+    flex-wrap: nowrap;
     justify-content: space-between;
     margin: 2px -6px 0;
   }
 
   .rarity-legend-item {
     justify-content: center;
-    min-width: 44px;
+    min-width: min(44px, calc((100% - 12px) / 7));
     height: 44px;
     padding: 0 6px;
   }
@@ -757,7 +780,7 @@
   }
 
   #main-layout:has(.skeleton) {
-    margin-top: 202px;
+    margin-top: 134px;
   }
 
   #inventory-grid {
@@ -779,6 +802,7 @@
     flex: 1 1 100%;
     gap: 8px;
     margin: 0;
+    padding: 0;
   }
 
   .tb-sort select {
@@ -834,9 +858,11 @@
 
   .tb-field {
     flex-basis: 100%;
+    max-width: none;
   }
 
   .tb-prices {
+    width: auto;
     margin-left: auto;
   }
 

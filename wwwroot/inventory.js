@@ -1091,6 +1091,8 @@ function showSkeleton() {
     outline.className = 'skeleton';
     return outline;
   }));
+  // The bar is laid out with them, unseen (inventory.css), so it keeps the room it will take.
+  elements.sidebar.style.display = '';
   elements.inventoryContainer.style.display = 'block';
 }
 
@@ -1112,6 +1114,10 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     elements.inventoryStatus.style.display = 'flex';
     showSkeleton();
     elements.inventorySummary.style.display = 'none';
+    // Until the profile answers, the header keeps the lines its name will take (inventory.css):
+    // an inventory that arrives first is not pushed down when the name follows.
+    const who = elements.summaryPersona?.closest?.('.summary-who');
+    who?.classList.add('awaiting-profile');
 
     elements.loadingMessage.textContent = 'Fetching inventory data...';
     updateProgress(0, 0);
@@ -1148,7 +1154,8 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
         // Record this profile in the shared "Recent lookups" list (post.js owns it).
         if (typeof addRecentProfile === "function") addRecentProfile(profile);
       })
-      .catch(() => { /* profile is non-critical; ignore failures and aborts */ });
+      .catch(() => { /* profile is non-critical; ignore failures and aborts */ })
+      .finally(() => { if (latestRun === controller) who?.classList.remove('awaiting-profile'); });
 
     // A repeat of this lookup inside the server's few-minute window is answered by the browser's
     // own HTTP cache (the response says `Cache-Control: private, max-age=...`), so a reload or a
@@ -1389,7 +1396,10 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
     if (analysisController === controller) {
       elements.inventoryStatus.style.display = 'none';
       if (elements.inventoryGrid && elements.inventoryGrid.querySelectorAll) {
-        elements.inventoryGrid.querySelectorAll('.skeleton').forEach(outline => outline.remove());
+        const outlines = elements.inventoryGrid.querySelectorAll('.skeleton');
+        // Nothing came to sort or filter: the bar that was holding its place goes with them.
+        if (outlines.length) elements.sidebar.style.display = 'none';
+        outlines.forEach(outline => outline.remove());
       }
 
       // Handle different types of errors
@@ -1725,6 +1735,23 @@ function initInventory() {
     applySortAndFilter(false); // fires per typed character
   });
 
+  // Typed bounds are taken as typed while they are being typed. Once one is committed (Enter, or
+  // leaving the box) the pair is put right: inside 0-1, and the lower one first - "0.5 to 0.2"
+  // means the same range, and used to match nothing with the two handles crossed.
+  const settleFloatRange = function() {
+    const within = v => (v === null || Number.isNaN(v) ? null : Math.min(1, Math.max(0, v)));
+    let min = within(currentFilters.floatMin), max = within(currentFilters.floatMax);
+    if (min !== null && max !== null && min > max) [min, max] = [max, min];
+    if (min === currentFilters.floatMin && max === currentFilters.floatMax) return;
+    currentFilters.floatMin = min;
+    currentFilters.floatMax = max;
+    syncWearFromFloat();
+    syncControlsFromState();
+    applySortAndFilter(false);
+  };
+  elements.filterFloatMin.addEventListener("change", settleFloatRange);
+  elements.filterFloatMax.addEventListener("change", settleFloatRange);
+
   // Auto-apply filter when checkbox is toggled
   // "Show items without a float" is the inverse of the internal hide flag: off (default) hides
   // the no-paint items, on reveals them. Kept off by default to match the "Show prices" toggle.
@@ -1799,6 +1826,11 @@ function initInventory() {
     if (event.key !== "Escape" || !this.open) return;
     this.open = false;
     this.querySelector("summary").focus();
+  });
+  // And when Tab carries the focus out of it: left open, it sat over cards the focus was now on.
+  // (relatedTarget is null when the window itself loses focus, which is no reason to shut.)
+  elements.floatPop.addEventListener("focusout", function(event) {
+    if (this.open && event.relatedTarget && !this.contains(event.relatedTarget)) this.open = false;
   });
 
   // Filters toggle (mobile) - expands the collapsible filter panel under the sticky bar

@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 36,883 B: every script and stylesheet, as sent (comments out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,201 B: every script and stylesheet, as sent (comments out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -516,6 +516,64 @@ test.describe('what is drawn over what', () => {
     await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::after').content)).not.toBe('none');
     // Each card keeps its own layers to itself, so a neighbour's cannot outrank the lifted one.
     expect(await cards(page).evaluateAll(all => all.every(el => getComputedStyle(el).containerType === 'inline-size'))).toBe(true);
+  });
+});
+
+test.describe('the page keeps its shape', () => {
+  // Between the phone's layout and the width where the sort fits beside the filters, the bar is
+  // two rows. The outlines shown while an inventory loads had left room for one.
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test('the grid does not move when the inventory arrives', async ({ page }) => {
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/inventory**', async route => { await held; await route.continue(); });
+    await page.goto('/?q=fixture');
+    const outline = page.locator('#inventory-grid .skeleton').first();
+    await expect(outline).toBeVisible();
+    await expect(page.locator('.toolbar')).toBeHidden(); // laid out, to keep its room, but unseen
+    const before = (await outline.boundingBox()).y;
+
+    release();
+    await expect(cards(page).first()).toBeVisible();
+    await expect(page.locator('#summary-persona')).toHaveText('Fixture Player');
+    // To the pixel: the room kept for the summary is a whole number, its text's height is not.
+    expect(Math.abs((await cards(page).first().boundingBox()).y - before)).toBeLessThan(1);
+    await expect(page.locator('.toolbar')).toBeVisible();
+  });
+
+  test('the sort and the Prices switch share a row, wherever it is', async ({ page }) => {
+    await openInventory(page);
+    const rows = () => page.evaluate(() => ['#sort-select', '.tb-prices', '#search-input']
+      .map(sel => Math.round(document.querySelector(sel).getBoundingClientRect().top / 20)));
+    for (const width of [800, 1024, 1120, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 768 });
+      const [sort, prices] = await rows();
+      expect(prices, `at ${width}px`).toBe(sort);
+    }
+    // And from a little under 1200px they are on the filters' row: the name filter gives way.
+    await page.setViewportSize({ width: 1200, height: 768 });
+    const [sort, , search] = await rows();
+    expect(sort).toBe(search);
+  });
+
+  test('a float range typed backwards is read the right way round, and the panel shuts behind the focus', async ({ page }) => {
+    await openInventory(page);
+    await openFloatPanel(page);
+    await page.locator('#filter-float-min').click();
+    await page.keyboard.type('0.5');
+    await page.locator('#filter-float-max').click();
+    await page.keyboard.type('0.2');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#filter-float-min')).toHaveValue('0.200');
+    await expect(page.locator('#filter-float-max')).toHaveValue('0.500');
+    await expect(page).toHaveURL(/float=0\.2-0\.5/);
+    expect(await cards(page).count()).toBeGreaterThan(0);
+
+    // Tab on, past the last thing in the panel: it does not stay open over the cards.
+    await page.locator('#show-no-float').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
   });
 });
 
