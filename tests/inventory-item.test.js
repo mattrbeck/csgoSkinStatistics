@@ -210,9 +210,9 @@ describe('XSS safety', () => {
     expect(name.childElementCount).toBe(0);
   });
 
-  test('the float innerHTML only ever carries a number, even for junk input', () => {
-    // updateWithDetails builds the float display with innerHTML. The value is not remote text:
-    // it is uint32ToFloat32's numeric output, and a non-numeric paintwear degrades to 0.
+  test('the float only ever carries a number, even for junk input', () => {
+    // The value is not remote text: it is uint32ToFloat32's numeric output, written as text
+    // into two spans, and a non-numeric paintwear degrades to 0.
     const el = makeCard({ name: 'X' });
     el.updateWithDetails({
       weapon: 'AK-47', skin: 'Redline', paintindex: 44,
@@ -603,20 +603,85 @@ describe('float copy to clipboard', () => {
     return el;
   }
 
-  test('clicking copies the full float and confirms, then restores', async () => {
+  test('clicking copies the full float and says so, with the number left where it is', async () => {
     jest.useFakeTimers();
     try {
       const float = field(analysed(), 'float');
       float.click();
       expect(writeText).toHaveBeenCalledWith(FLOAT_FT);
       await Promise.resolve();
-      expect(float.textContent).toBe('Copied!');
-      jest.advanceTimersByTime(1000);
+      // The word is drawn over the number (.copied in the styles): nothing on the line moves.
+      expect(float.classList.contains('copied')).toBe(true);
       expect(float.textContent).toBe(FLOAT_FT);
-      expect(float.querySelector('.float-rest')).not.toBeNull();
+      jest.advanceTimersByTime(1000);
+      expect(float.classList.contains('copied')).toBe(false);
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  // A press as the browser reports it: where it came from, then the click it ends in.
+  function press(float, pointerType) {
+    const down = new MouseEvent('pointerdown', { bubbles: true, composed: true });
+    Object.defineProperty(down, 'pointerType', { value: pointerType });
+    float.dispatchEvent(down);
+    const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    float.dispatchEvent(mouseDown);
+    if (!mouseDown.defaultPrevented) float.focus();
+    float.click();
+    return mouseDown;
+  }
+
+  test('with the whole number on the line there is nothing to open, and a tap copies', () => {
+    const el = analysed();
+    press(field(el, 'float'), 'touch');
+    expect(writeText).toHaveBeenCalledWith(FLOAT_FT);
+  });
+
+  test('a cut-off number: a first tap only opens it; a tap on the open one copies it', () => {
+    const el = analysed();
+    const float = field(el, 'float');
+    field(el, 'float-line').classList.add('cut');
+    press(float, 'touch');
+    expect(writeText).not.toHaveBeenCalled();
+    expect(el.shadowRoot.activeElement).toBe(float);
+    press(float, 'touch');
+    expect(writeText).toHaveBeenCalledWith(FLOAT_FT);
+
+    // Put down and picked up again, it is closed again.
+    float.blur();
+    press(float, 'touch');
+    expect(writeText).toHaveBeenCalledTimes(1);
+  });
+
+  test('a press anywhere else closes an open number', () => {
+    const el = analysed();
+    const float = field(el, 'float');
+    field(el, 'float-line').classList.add('cut');
+    press(float, 'touch');
+    expect(el.shadowRoot.activeElement).toBe(float);
+    // On the number itself it stays open...
+    float.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+    expect(el.shadowRoot.activeElement).toBe(float);
+    // ...and anywhere else, on this card or off it, it shuts.
+    field(el, 'name').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+    expect(el.shadowRoot.activeElement).not.toBe(float);
+
+    // Shut, it is not listening to the page any more.
+    const removed = jest.spyOn(document, 'removeEventListener');
+    float.focus();
+    float.blur();
+    expect(removed).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+    removed.mockRestore();
+  });
+
+  test('a mouse click copies at once, cut off or not, and does not take the focus', () => {
+    const el = analysed();
+    const float = field(el, 'float');
+    field(el, 'float-line').classList.add('cut');
+    expect(press(float, 'mouse').defaultPrevented).toBe(true);
+    expect(writeText).toHaveBeenCalledWith(FLOAT_FT);
+    expect(el.shadowRoot.activeElement).not.toBe(float);
   });
 
   test('Enter and Space copy too; other keys do not', () => {
@@ -634,6 +699,118 @@ describe('float copy to clipboard', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(float.textContent).toBe(FLOAT_FT);
+    expect(float.classList.contains('copied')).toBe(false);
+  });
+});
+
+describe('how much of the float the line has room for', () => {
+  const DETAILS = { weapon: 'AK-47', skin: 'Redline', paintindex: 44, paintwear: PAINTWEAR_FT };
+
+  // jsdom lays nothing out, so the widths are given: figures 7.5px wide (the six decimals are
+  // 60px, the ten digits after them 75), a wear label and its gap taking 31px of the line, and a
+  // line as wide as the test says.
+  function setWidths(el, lineWidth) {
+    const float = field(el, 'float');
+    const rest = float.querySelector('.float-rest');
+    const give = (node, name, value) => Object.defineProperty(node, name, { value, configurable: true });
+    give(field(el, 'float-line'), 'clientWidth', lineWidth);
+    give(float.firstChild, 'offsetWidth', 60);
+    give(rest, 'scrollWidth', 75);
+    give(rest, 'clientWidth', Math.min(75, lineWidth - 31 - 60));
+    float.style.fontSize = '12.5px';
+  }
+  function laidOut(lineWidth) {
+    const el = makeCard({ name: 'X' });
+    el.updateWithDetails(DETAILS, null);
+    setWidths(el, lineWidth);
+    el.applyFloat(el.measureFloat());
+    return { el, line: field(el, 'float-line'), float: field(el, 'float') };
+  }
+
+  test('a card that is not laid out is left as it is', () => {
+    const el = makeCard({ name: 'X' });
+    el.updateWithDetails(DETAILS, null);
+    expect(el.measureFloat()).toBeNull();
+    expect(field(el, 'float-line').classList.contains('cut')).toBe(false);
+    expect(field(el, 'float').classList.contains('squeeze')).toBe(false);
+  });
+
+  test('a card without a float has nothing to fit', () => {
+    const el = makeCard({ name: 'X' });
+    expect(el.measureFloat()).toBeNull();
+    expect(() => el.applyFloat(null)).not.toThrow();
+  });
+
+  test('the whole number beside the label: nothing is cut', () => {
+    const { line, float } = laidOut(166);
+    expect(line.classList.contains('cut')).toBe(false);
+    expect(float.classList.contains('squeeze')).toBe(false);
+  });
+
+  test('too long to sit beside the label, but not for the line: cut, and opened at full size', () => {
+    const { line, float } = laidOut(158);
+    expect(line.classList.contains('cut')).toBe(true);
+    expect(float.classList.contains('squeeze')).toBe(false);
+    expect(float.style.getPropertyValue('--open-size')).toBe('');
+  });
+
+  test('too long for the line itself: opened, it is set small enough to fit', () => {
+    const { el, line, float } = laidOut(120);
+    expect(line.classList.contains('cut')).toBe(true);
+    expect(float.classList.contains('squeeze')).toBe(true);
+    // 135px of figures into a pixel less than 120: 12.5px type becomes 11.02.
+    expect(float.style.getPropertyValue('--open-size')).toBe('11.02px');
+
+    // Given the room back, it is itself again.
+    setWidths(el, 200);
+    el.applyFloat(el.measureFloat());
+    expect(line.classList.contains('cut')).toBe(false);
+    expect(float.classList.contains('squeeze')).toBe(false);
+    expect(float.style.getPropertyValue('--open-size')).toBe('');
+  });
+
+  test('an open number is not measured: its label is shut and its figures may be smaller', () => {
+    const { el, line, float } = laidOut(120);
+    float.focus();
+    setWidths(el, 300); // what it would read as, with the label out of the way
+    expect(el.measureFloat()).toBeNull();
+    el.applyFloat(el.measureFloat());
+    expect(line.classList.contains('cut')).toBe(true);
+    expect(float.style.getPropertyValue('--open-size')).toBe('11.02px');
+
+    // Closed, it is.
+    float.blur();
+    el.applyFloat(el.measureFloat());
+    expect(line.classList.contains('cut')).toBe(false);
+  });
+
+  test('every card is fitted again by one observer, whenever its last digits gain or lose room', () => {
+    const InventoryItem = customElements.get('inventory-item');
+    const made = [];
+    global.ResizeObserver = class {
+      constructor(callback) { this.callback = callback; this.observe = jest.fn(); made.push(this); }
+    };
+    InventoryItem._floatObserver = null;
+    try {
+      const first = laidOut(166);
+      const second = laidOut(166);
+      expect(made).toHaveLength(1);
+      const [observer] = made;
+      const rest = card => card.float.querySelector('.float-rest');
+      expect(observer.observe).toHaveBeenCalledWith(rest(first));
+      expect(observer.observe).toHaveBeenCalledWith(rest(second));
+
+      // The cards narrow. What is no longer part of a card (digits a card has since replaced)
+      // is passed over.
+      setWidths(first.el, 150);
+      setWidths(second.el, 150);
+      observer.callback([{ target: rest(first) }, { target: rest(second) }, { target: document.createElement('span') }]);
+      expect(first.line.classList.contains('cut')).toBe(true);
+      expect(second.line.classList.contains('cut')).toBe(true);
+    } finally {
+      delete global.ResizeObserver;
+      InventoryItem._floatObserver = null;
+    }
   });
 });
 

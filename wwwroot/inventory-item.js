@@ -403,41 +403,19 @@ class InventoryItem extends HTMLElement {
           overflow-wrap: anywhere;
         }`,
 
-        // Hovering (or tapping/focusing) the float slides out the remaining precision
-        // digits (the shown value is truncated, not rounded, so the full float is
-        // short + rest); the bar yields its space as the digits expand, and on a card too
-        // narrow for all of them the last few are cut off rather than run out of the card.
-        `.float-value {
-          display: inline-flex;
-          align-items: baseline;
-          min-width: 0;
-          white-space: nowrap;
-        }
-        .float-short {
-          flex: none;
-        }
-        .float-rest {
-          display: inline-block;
-          max-width: 0;
-          overflow: hidden;
-          color: var(--text-3);
-          white-space: pre;
-          transition: max-width 0.25s ease;
-        }
-        .float-value:is(:hover, :focus) .float-rest {
-          max-width: 100px;
-        }
-        .float-value:is(:hover, :focus) ~ .float-bar {
-          min-width: 0;
-          overflow-x: clip;
-        }
-
-        .wear-pill {
+        // No taller than the figures beside it: the float's scale runs under the line, and under
+        // this. It can close to nothing (see the float line, below), so its width is bounded for
+        // that to be a movement and not a jump.
+        `.wear-pill {
           flex: 0 0 auto;
-          padding: 1px 5px;
+          max-width: 40px;
+          padding: 0 5px;
+          overflow: hidden;
           border-radius: 4px;
           background: color-mix(in srgb, currentcolor 14%, #0000);
-          font: 600 10.5px/1.5 var(--mono);
+          font: 600 10.5px/1.2 var(--mono);
+          white-space: nowrap;
+          transition: max-width 0.25s ease, padding 0.25s ease, margin 0.25s ease, opacity 0.2s ease;
         }
         .wear-pill.fn { color: var(--fn); }
         .wear-pill.mw { color: var(--mw); }
@@ -445,20 +423,31 @@ class InventoryItem extends HTMLElement {
         .wear-pill.ww { color: var(--ww); }
         .wear-pill.bs { color: var(--bs); }`,
 
-        // 0-1 float scale with the five wear zones; the needle shows where this item sits.
-        `.float-bar {
-          flex: 1;
-          min-width: 36px;
-          height: 4px;
+        // 0-1 float scale with the five wear zones; the needle shows where this item sits. It is
+        // a rule under the float line, as wide as the line: the line itself is the number's, and
+        // the scale is a few times longer than it was beside it. It is drawn across the line's
+        // lower edge, in the room figures leave under themselves (they have no descenders), so
+        // the card is no taller for it and a two-line name does not push it into the pattern
+        // line.
+        `[data-field="float-line"] {
+          position: relative;
+        }
+        .float-bar {
+          position: absolute;
+          right: 0;
+          bottom: -1.5px;
+          left: 0;
+          height: 3px;
           border-radius: 2px;
           background: var(--ramp);
         }`,
 
-        // Invisible halo so the 4px bar doesn't demand pixel-perfect hovering for its tooltip.
+        // Invisible halo so the 3px bar doesn't demand pixel-perfect hovering for its tooltip.
+        // Downwards: above it is the number, which has a press of its own.
         `.float-bar::after {
           content: "";
           position: absolute;
-          inset: -7px 0;
+          inset: 0 0 -5px;
         }`,
 
         // Wear values this skin's paint kit can't roll, dimmed like the float filter
@@ -480,9 +469,9 @@ class InventoryItem extends HTMLElement {
 
         .float-marker {
           position: absolute;
-          top: -4px;
+          top: -1px;
           width: 2px;
-          height: 12px;
+          height: 5px;
           margin-left: -1px;
           border-radius: 1px;
           background-color: #fff;
@@ -613,7 +602,7 @@ class InventoryItem extends HTMLElement {
         }
         .float-bar[data-range]:is(:hover, :focus)::before {
           content: attr(data-range);
-          bottom: calc(100% + 9px);
+          bottom: calc(100% + 20px);
         }
         .icon-btn.copied::after {
           content: "Copied";
@@ -621,6 +610,63 @@ class InventoryItem extends HTMLElement {
         .tag[data-label]::after {
           top: calc(100% + 6px);
           bottom: auto;
+        }`,
+
+        // The float line is the wear label and the float: its six decimals, then the rest of its
+        // digits, quieter, for as far as the line goes. On most cards that is all of them. Where
+        // it is not, the last ones fade out at the line's end (.cut, set by fitFloat), and opening
+        // the number - hover, focus, or a finger's first tap - closes the label, so the number
+        // slides into its place and the rest slide out after it. A number too long even for the
+        // whole line (floats under 0.0001, on the narrowest cards) is set smaller while it is
+        // open, rather than cut: those are the digits somebody is there to read.
+        `.float-value {
+          display: inline-flex;
+          flex: 0 1 auto;
+          align-items: baseline;
+          min-width: 0;
+          white-space: nowrap;
+          transition: font-size 0.25s ease;
+        }
+        .float-short {
+          flex: none;
+        }
+        .float-rest {
+          display: inline-block;
+          min-width: 0;
+          overflow: hidden;
+          color: var(--text-3);
+          white-space: pre;
+        }
+        .cut .float-rest {
+          mask-image: linear-gradient(90deg, #000 calc(100% - 1.3em), #0000);
+        }`,
+
+        // Open. A pointer that can hover opens it that way; a finger's hover outlasts its tap,
+        // so there it is the focus alone.
+        ...[':focus', ':hover'].map((open) => {
+          const rules = `.cut:has(> .float-value${open}) .wear-pill {
+            max-width: 0;
+            margin-right: -8px;
+            padding-inline: 0;
+            opacity: 0;
+          }
+          .cut .float-value${open} .float-rest {
+            mask-image: none;
+          }
+          .cut .float-value.squeeze${open} {
+            font-size: var(--open-size);
+          }`;
+          return open === ':hover' ? `@media (hover: hover) { ${rules} }` : rules;
+        }),
+
+        // Copied: the word stands in for the number for a moment, and nothing on the line moves.
+        `.float-value.copied > * {
+          visibility: hidden;
+        }
+        .float-value.copied::before {
+          content: "Copied";
+          position: absolute;
+          left: 0;
         }`,
 
         // Both figures sit at the card's right edge, so their box hangs from that edge and wraps -
@@ -961,6 +1007,57 @@ class InventoryItem extends HTMLElement {
     enableTooltip(bar); // keep the tooltip on-screen near a grid edge (shared with decals.js)
   }
 
+  // Whether the float line has room for the whole number beside the wear label (if not, digits
+  // of it are hidden: .cut), and if not, whether the line alone has (if not, the size to set it
+  // in while it is open). Read apart from being applied, so that a window being resized measures
+  // every card and then changes every card, and not one after another.
+  //
+  // Nothing is read while the number is open: its label is shut then and its figures may be set
+  // smaller, and it is measured again as it closes (see watchFloat).
+  measureFloat() {
+    const line = this.shadowRoot.querySelector('[data-field="float-line"]');
+    const value = line && line.querySelector('.float-value');
+    const rest = value && value.querySelector('.float-rest');
+    if (!rest || !line.clientWidth) return null; // no float, or not laid out
+    if (line.classList.contains('cut') && (this.shadowRoot.activeElement === value || value.matches(':hover'))) return null;
+    // A pixel short of the line: these widths are whole numbers, and the figures' are not.
+    const scale = (line.clientWidth - 1) / (value.firstChild.offsetWidth + rest.scrollWidth);
+    return {
+      line,
+      value,
+      cut: rest.scrollWidth > rest.clientWidth,
+      openSize: scale < 1 ? `${(parseFloat(getComputedStyle(value).fontSize) * scale).toFixed(2)}px` : '',
+    };
+  }
+
+  applyFloat(fit) {
+    if (!fit) return;
+    fit.line.classList.toggle('cut', fit.cut);
+    fit.value.classList.toggle('squeeze', fit.openSize !== '');
+    if (fit.value.style.getPropertyValue('--open-size') !== fit.openSize) {
+      fit.value.style.setProperty('--open-size', fit.openSize);
+    }
+  }
+
+  // Fit the float now, and again whenever the room its last digits have changes: the card
+  // changing width, the page's own type arriving after the card was drawn, the number closing.
+  // One observer for every card.
+  watchFloat(rest) {
+    this.applyFloat(this.measureFloat());
+    if (typeof ResizeObserver === 'undefined') return;
+    if (!InventoryItem._floatObserver) {
+      InventoryItem._floatObserver = new ResizeObserver((entries) => {
+        const fits = [];
+        for (const { target } of entries) {
+          const { host } = target.getRootNode();
+          if (host) fits.push([host, host.measureFloat()]);
+        }
+        for (const [host, fit] of fits) host.applyFloat(fit);
+      });
+    }
+    InventoryItem._floatObserver.observe(rest);
+  }
+
   // Compact wear badge (FN/MW/FT/WW/BS), colored to match the float bar zones.
   updateWearPill(wearName) {
     const pill = this.shadowRoot.querySelector('[data-field="wear-pill"]');
@@ -1060,18 +1157,21 @@ class InventoryItem extends HTMLElement {
       }
     }
 
-    // Update float value - 6 decimal places at rest; hovering slides out the remaining
-    // precision digits (the bar shrinks to make room - see .float-value CSS). Truncate
-    // rather than round so the rest of the digits are a pure continuation.
+    // Update float value - 6 decimal places, then the rest of the digits for as far as the line
+    // goes (see .float-value CSS). Truncated rather than rounded, so the two parts read as the
+    // one number they are.
     if (floatElement && hasSkin) {
       const paintwearFloat = uint32ToFloat32(itemData.paintwear);
       const fullFloat = paintwearFloat.toString();
       const dot = fullFloat.indexOf('.');
       const splitAt = (dot !== -1 && !fullFloat.includes('e')) ? dot + 7 : fullFloat.length;
-      const floatMarkup =
-        `<span class="float-short">${fullFloat.slice(0, splitAt)}</span>` +
-        `<span class="float-rest">${fullFloat.slice(splitAt)}</span>`;
-      floatElement.innerHTML = floatMarkup;
+      const short = document.createElement('span');
+      short.className = 'float-short';
+      short.textContent = fullFloat.slice(0, splitAt);
+      const rest = document.createElement('span');
+      rest.className = 'float-rest';
+      rest.textContent = fullFloat.slice(splitAt);
+      floatElement.replaceChildren(short, rest);
       floatElement.classList.add('float-value');
       floatElement.style.cursor = 'copy';
       floatElement.classList.remove('loading-placeholder');
@@ -1094,17 +1194,48 @@ class InventoryItem extends HTMLElement {
       this.applyFloatRange();
       this.updateWearPill(getWearFromFloat(paintwearFloat));
 
-      // Click/Enter/Space to copy. The tabindex also makes taps focus the value,
-      // which slides out the full precision on touch (see .float-value:focus).
+      // How much of the number the line has room for (see .float-value CSS), now and whenever
+      // that changes.
+      this.watchFloat(rest);
+
+      // Click/Enter/Space to copy; the line says so for a moment where the number is.
       const copyFloat = () => {
         navigator.clipboard.writeText(fullFloat).then(() => {
-          floatElement.textContent = 'Copied!';
-          setTimeout(() => {
-            floatElement.innerHTML = floatMarkup;
-          }, 1000);
+          floatElement.classList.add('copied');
+          setTimeout(() => floatElement.classList.remove('copied'), 1000);
         }).catch(() => { /* clipboard blocked (insecure context / denied); leave the value as-is */ });
       };
-      floatElement.onclick = copyFloat;
+      // A finger has no hover to read a cut-off number by, so its first tap only opens it (the
+      // tabindex below lets a tap focus the value) and a tap on the open one copies. With nothing
+      // cut off there is nothing to open, and the tap copies. A mouse has already been shown the
+      // number: its click copies, and is kept from taking the focus, which would hold the number
+      // open after the pointer had gone.
+      // What made the press is known when the pointer goes down, and not from the click it ends
+      // in. Listened for once: a card can be given its details again.
+      if (!this.floatPress) {
+        this.floatPress = { byMouse: true, wasOpen: false };
+        floatElement.addEventListener('pointerdown', (event) => {
+          this.floatPress.byMouse = event.pointerType === 'mouse';
+          this.floatPress.wasOpen = this.shadowRoot.activeElement === floatElement;
+        });
+        // A press anywhere else closes it. Most browsers take the focus away then by themselves;
+        // one on a phone does not, when what was pressed is not itself something to press.
+        const away = (event) => {
+          if (!event.composedPath().includes(floatElement)) floatElement.blur();
+        };
+        floatElement.addEventListener('focus', () => document.addEventListener('pointerdown', away, true));
+        floatElement.addEventListener('blur', () => document.removeEventListener('pointerdown', away, true));
+      }
+      const press = this.floatPress;
+      floatElement.onmousedown = (event) => {
+        if (press.byMouse) event.preventDefault();
+      };
+      floatElement.onclick = () => {
+        const opens = !press.byMouse && !press.wasOpen && floatLine.classList.contains('cut');
+        press.byMouse = true;
+        if (opens) floatElement.focus();
+        else copyFloat();
+      };
       floatElement.tabIndex = 0;
       floatElement.setAttribute('role', 'button');
       floatElement.setAttribute('aria-label', `Copy float value ${fullFloat}`);

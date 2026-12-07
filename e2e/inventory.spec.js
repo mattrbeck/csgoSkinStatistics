@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 37_000;  // 36,483 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,376 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -807,6 +807,201 @@ test.describe('going from one view to another', () => {
     await page.keyboard.press('Enter');
     await expect(cards(page).first()).toBeVisible();
     await expect(page.locator('#textbox')).toBeFocused();
+  });
+});
+
+test.describe('the float on a card', () => {
+  // The line is the wear label and the float, and under them the wear bar, as wide as the line.
+  // The float is written out for as far as the line goes. Where that is not all of it, the rest
+  // used to slide out past the card's edge or be cut off with nothing to say so; now the last
+  // digits fade, and opening the number closes the label and gives it the whole line.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: text => { window.copied.push(text); return Promise.resolve(); } },
+      });
+    });
+  });
+
+  // The float line of a card as it is drawn. Distances are in pixels, positive when inside.
+  const lineOf = card => card.evaluate(host => {
+    const root = host.shadowRoot;
+    const line = root.querySelector('[data-field="float-line"]');
+    const value = root.querySelector('.float-value');
+    const short = value.querySelector('.float-short').getBoundingClientRect();
+    const rest = value.querySelector('.float-rest');
+    const lineBox = line.getBoundingClientRect();
+    const bar = root.querySelector('.float-bar').getBoundingClientRect();
+    return {
+      text: value.textContent,
+      cut: line.classList.contains('cut'),
+      faded: getComputedStyle(rest).maskImage !== 'none',
+      label: root.querySelector('.wear-pill').getBoundingClientRect().width,
+      startsAt: short.left - lineBox.left,
+      hidden: rest.scrollWidth - rest.clientWidth,
+      spare: lineBox.right - rest.getBoundingClientRect().right,
+      size: parseFloat(getComputedStyle(value).fontSize),
+      barWidth: bar.width - lineBox.width,
+      barBelowDigits: bar.bottom - short.bottom,
+      barClearOfPattern: root.querySelector('[data-field="pattern-line"]').getBoundingClientRect().top - bar.bottom,
+      saysCopied: value.classList.contains('copied'),
+    };
+  });
+  const everyLine = async page => {
+    const lines = [];
+    for (const card of await cards(page).filter({ has: page.locator('.float-value') }).all()) lines.push(await lineOf(card));
+    return lines;
+  };
+  const copied = page => page.evaluate(() => window.copied);
+
+  test.describe('with a mouse and room to spare, 1440 wide', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    test('every digit is on the line, the bar runs under it, and a click copies', async ({ page }) => {
+      await openInventory(page);
+      const card = cards(page).filter({ hasText: 'Howl' });
+      const float = card.locator('.float-value');
+      await expect(float).toHaveText('0.2011999934911728');
+      const rest = await lineOf(card);
+      expect(rest).toMatchObject({ cut: false, faded: false, hidden: 0 });
+      expect(rest.spare).toBeGreaterThan(0);
+
+      // Nothing to open: under the pointer the line is as it was.
+      await float.hover();
+      await page.waitForTimeout(400);
+      expect(await lineOf(card)).toMatchObject({ cut: false, label: rest.label, startsAt: rest.startsAt });
+
+      await float.click();
+      expect(await copied(page)).toEqual(['0.2011999934911728']);
+      await expect.poll(async () => (await lineOf(card)).saysCopied).toBe(true);
+      await expect(float).toHaveText('0.2011999934911728');
+      await expect.poll(async () => (await lineOf(card)).saysCopied, { timeout: 3000 }).toBe(false);
+      // The card under it is a link, and this was not a click on that.
+      expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');
+
+      // On every card the bar is the line's width, under the figures, and clear of the pattern
+      // line below - under a name that takes two lines as much as under one that takes one.
+      const lines = await everyLine(page);
+      expect(lines.length).toBeGreaterThan(15);
+      for (const line of lines) {
+        expect(Math.abs(line.barWidth)).toBeLessThan(0.5);
+        expect(line.barBelowDigits).toBeGreaterThan(-2);
+        expect(line.barBelowDigits).toBeLessThan(4);
+        expect(line.barClearOfPattern).toBeGreaterThanOrEqual(0);
+      }
+    });
+  });
+
+  test.describe('with a mouse on a narrower card, 1024 wide', () => {
+    test.use({ viewport: { width: 1024, height: 768 } });
+
+    test('a number the label leaves no room for fades at the line\'s end, and opens over the label', async ({ page }) => {
+      await openInventory(page);
+      // No float anywhere runs past its line, cut off or not.
+      const lines = await everyLine(page);
+      for (const line of lines) expect(line.spare, line.text).toBeGreaterThan(-0.5);
+      expect(lines.some(line => line.cut)).toBe(true);
+      expect(lines.some(line => !line.cut)).toBe(true);
+      for (const line of lines) expect(line.cut, line.text).toBe(line.hidden > 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+      // The Ruby's float has twenty characters.
+      const card = cards(page).filter({ hasText: 'Ruby' });
+      const float = card.locator('.float-value');
+      await expect(float).toHaveText('0.012299999594688416');
+      const rest = await lineOf(card);
+      expect(rest).toMatchObject({ cut: true, faded: true });
+      expect(rest.hidden).toBeGreaterThan(0);
+      expect(rest.label).toBeGreaterThan(20);
+
+      await float.hover();
+      await expect.poll(async () => (await lineOf(card)).label).toBe(0);
+      const open = await lineOf(card);
+      expect(open).toMatchObject({ hidden: 0, faded: false, size: rest.size });
+      expect(Math.abs(open.startsAt)).toBeLessThan(0.5);
+      expect(open.spare).toBeGreaterThan(-0.5);
+
+      await float.click();
+      expect(await copied(page)).toEqual(['0.012299999594688416']);
+      await expect.poll(async () => (await lineOf(card)).saysCopied).toBe(true);
+      expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');
+
+      // A click does not take the focus: the label is back when the pointer has gone.
+      await page.mouse.move(0, 0);
+      await expect.poll(async () => (await lineOf(card)).label).toBeGreaterThan(20);
+      expect((await lineOf(card)).cut).toBe(true);
+    });
+
+    test('a number too long for the whole line is set smaller while it is open, and not cut', async ({ page }) => {
+      await openInventory(page);
+      const card = cards(page).filter({ hasText: 'Ruby' });
+      const float = card.locator('.float-value');
+      const before = await lineOf(card);
+      // No float in the fixture is that long, so the card is made that narrow.
+      await card.evaluate(host => { host.style.width = '250px'; });
+      await expect.poll(async () => (await lineOf(card)).hidden).toBeGreaterThan(before.hidden);
+
+      await float.hover();
+      await expect.poll(async () => (await lineOf(card)).hidden).toBe(0);
+      const open = await lineOf(card);
+      expect(open.size).toBeLessThan(before.size);
+      expect(open.label).toBe(0);
+      expect(open.spare).toBeGreaterThan(-0.5);
+      expect(open.spare).toBeLessThan(2);
+
+      // Given its width back, it is opened at full size again.
+      await page.mouse.move(0, 0);
+      await card.evaluate(host => { host.style.width = ''; });
+      await expect.poll(async () => (await lineOf(card)).hidden).toBe(before.hidden);
+      await float.hover();
+      await expect.poll(async () => (await lineOf(card)).label).toBe(0);
+      expect((await lineOf(card)).size).toBe(before.size);
+    });
+  });
+
+  test.describe('with a finger', () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test('with the whole number on the line, a tap copies it', async ({ page }) => {
+      await openInventory(page);
+      for (const line of await everyLine(page)) expect(line.cut, line.text).toBe(false);
+      await cards(page).filter({ hasText: 'Howl' }).locator('.float-value').tap();
+      expect(await copied(page)).toEqual(['0.2011999934911728']);
+      expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');
+    });
+  });
+
+  test.describe('with a finger on a screen too narrow for the whole number', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+    test('the first tap opens the number and the second copies it', async ({ page }) => {
+      await openInventory(page);
+      const card = cards(page).filter({ hasText: 'Howl' });
+      const float = card.locator('.float-value');
+      const rest = await lineOf(card);
+      expect(rest).toMatchObject({ cut: true, faded: true });
+      expect(rest.spare).toBeGreaterThan(-0.5);
+
+      await float.tap();
+      await expect.poll(async () => (await lineOf(card)).label).toBe(0);
+      const open = await lineOf(card);
+      expect(open).toMatchObject({ hidden: 0, faded: false });
+      expect(open.spare).toBeGreaterThan(-0.5);
+      expect(await copied(page)).toEqual([]);
+
+      await float.tap();
+      expect(await copied(page)).toEqual(['0.2011999934911728']);
+      await expect.poll(async () => (await lineOf(card)).saysCopied).toBe(true);
+      expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');
+
+      // Put down, it is closed, and the next tap only opens it again.
+      await page.touchscreen.tap(5, 5);
+      await expect.poll(async () => (await lineOf(card)).label).toBeGreaterThan(20);
+      await float.tap();
+      await expect.poll(async () => (await lineOf(card)).label).toBe(0);
+      expect(await copied(page)).toHaveLength(1);
+    });
   });
 });
 
