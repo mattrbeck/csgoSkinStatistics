@@ -504,11 +504,14 @@ class InventoryItem extends HTMLElement {
         }`,
 
         // Applied stickers / charms: small thumbnails closing the pattern line. Hidden entirely
-        // when the item has none. They take what the line has left and sit at its end.
+        // when the item has none. They take what the line has left and sit at its end, and on
+        // its floor: 2px shorter than the line, with both of them kept from the float's scale
+        // above.
         `.item-stickers {
           display: flex;
           flex: 1 0 auto;
           align-items: center;
+          align-self: flex-end;
           justify-content: flex-end;
           gap: 3px;
           min-width: 0;
@@ -522,8 +525,8 @@ class InventoryItem extends HTMLElement {
         // the chip rather than by it, and the ring of a chip the keyboard is on goes round that.
         `.sticker-chip {
           display: grid;
-          flex: 0 1 22px;
-          grid-template: 22px / 22px;
+          flex: 0 1 20px;
+          grid-template: 20px / 20px;
           place-items: center;
           min-width: 0;
         }
@@ -536,7 +539,7 @@ class InventoryItem extends HTMLElement {
           z-index: -1;
           inset: 0 auto 0 0;
           box-sizing: border-box;
-          width: 22px;
+          width: 20px;
           border-radius: 4px;
           background-color: var(--stage);
         }
@@ -554,10 +557,10 @@ class InventoryItem extends HTMLElement {
         // colour (--ground, which follows the pointer) to part it from the one it lies on: over
         // the card itself, where the chips stand apart, that edge is not to be seen.
         `.item-stickers:has(.sticker-chip:nth-child(4)) {
-          flex-basis: 70px;
+          flex-basis: 68px;
         }
         .item-stickers:has(.sticker-chip:nth-child(6)) {
-          flex-basis: 82px;
+          flex-basis: 80px;
         }
         .item-stickers:has(.sticker-chip:nth-child(4)) .sticker-chip + .sticker-chip::before {
           box-shadow: -1.5px 0 var(--ground);

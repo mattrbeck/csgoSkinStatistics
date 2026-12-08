@@ -119,9 +119,9 @@ describe('buildStickerChips', () => {
     const frag = buildStickerChips([{ name: 'New', image: economy }, { name: 'Old', image: plain }], []);
     const [sized, asIs] = frag.querySelectorAll('img');
 
-    // ~75 KB each at full size, for a 22px chip.
-    expect(sized.src).toBe(`${economy}/44fx44f`);
-    expect(sized.getAttribute('srcset')).toContain(`${economy}/22fx22f 1x`);
+    // ~75 KB each at full size, for a 20px chip.
+    expect(sized.src).toBe(`${economy}/40fx40f`);
+    expect(sized.getAttribute('srcset')).toContain(`${economy}/20fx20f 1x`);
     expect(asIs.src).toBe(plain);
     expect(asIs.hasAttribute('srcset')).toBe(false);
   });

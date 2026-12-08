@@ -201,8 +201,8 @@ function buildStickerChips(stickers, keychains) {
 
     if (s.image) {
       const img = document.createElement('img');
-      // The chip is 22px on an inventory card.
-      setSteamImage(img, s.image, 22, 22);
+      // The chip is 20px on an inventory card.
+      setSteamImage(img, s.image, 20, 20);
       img.alt = name;
       img.loading = 'lazy';
       // Fade only the thumbnail toward its scraped state - not the chip, or the tooltip
