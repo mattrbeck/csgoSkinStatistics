@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,391 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,446 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -562,6 +562,35 @@ test.describe('what is drawn over what', () => {
     await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::after').content)).not.toBe('none');
     // Each card keeps its own layers to itself, so a neighbour's cannot outrank the lifted one.
     expect(await cards(page).evaluateAll(all => all.every(el => getComputedStyle(el).containerType === 'inline-size'))).toBe(true);
+  });
+
+  test('a StatTrak or Souvenir label has its corner of the stage to itself', async ({ page }) => {
+    // The picture's box reached to 3px from the stage's top, and a pistol's picture fills its
+    // box: the label was written across the gun. And a label with something to explain (a
+    // StatTrak's kills) sat 5px lower than one without, further into the picture still.
+    await openInventory(page);
+    const stageOf = name => cards(page).filter({ hasText: name }).evaluate((host) => {
+      const stage = host.shadowRoot.querySelector('.stage').getBoundingClientRect();
+      const tag = host.shadowRoot.querySelector('.tag');
+      const picture = host.shadowRoot.querySelector('.item-image').getBoundingClientRect();
+      const within = box => ({ top: Math.round(box.top - stage.top), bottom: Math.round(box.bottom - stage.top) });
+      return { label: tag.hidden ? null : tag.textContent, explains: tag.dataset.label || null, tag: within(tag.getBoundingClientRect()), picture: within(picture) };
+    });
+    const stattrak = await stageOf('Fire Serpent');
+    const souvenir = await stageOf('Dragon Lore');
+    const bare = await stageOf('Howl');
+    expect(stattrak).toMatchObject({ label: 'StatTrak', explains: '1,234 kills' });
+    expect(souvenir).toMatchObject({ label: 'Souvenir', explains: null });
+    expect(stattrak.tag).toEqual(souvenir.tag); // one place for the label, whatever it explains
+    expect(stattrak.tag.top).toBe(5);
+    for (const tagged of [stattrak, souvenir]) {
+      // Not below the whole of the label's box, which is taller than its capitals: from their
+      // feet down, where a picture still has its own margin.
+      expect(tagged.picture.top).toBeGreaterThanOrEqual(tagged.tag.top + 9);
+      expect(tagged.picture.bottom).toBe(bare.picture.bottom);
+    }
+    // A card with no label keeps the whole stage for its picture.
+    expect(bare).toMatchObject({ label: null, picture: { top: 3, bottom: 75 } });
   });
 
   test('a full set of stickers lies side by side where the line has room, and closes up where it has not', async ({ page }) => {

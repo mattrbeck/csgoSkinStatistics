@@ -119,7 +119,8 @@ class InventoryItem extends HTMLElement {
           filter: drop-shadow(0 8px 8px rgb(0 0 0 / 55%));
         }`,
 
-        // StatTrak or Souvenir, in the stage's corner where it costs the name no room.
+        // StatTrak or Souvenir, in the stage's corner where it costs the name no room. The
+        // picture stands down out of its way: a pistol's fills its box to the top.
         `.tag {
           position: absolute;
           z-index: 1;
@@ -134,6 +135,10 @@ class InventoryItem extends HTMLElement {
         }
         .tag.souvenir {
           color: var(--souvenir);
+        }
+        .stage:has(.tag:not([hidden])) .item-image {
+          inset: 14px 6px 5px;
+          height: 61px;
         }`,
 
         // "×12" on the stage's lower left corner, on a card that stands for several identical
@@ -253,8 +258,7 @@ class InventoryItem extends HTMLElement {
         .float-value,
         .float-bar,
         .sticker-chip,
-        .decal-total,
-        .tag[data-label] {
+        .decal-total {
           position: relative;
           z-index: 1;
         }
@@ -832,7 +836,10 @@ class InventoryItem extends HTMLElement {
       this.setName(nameElement, itemName);
       this.linkToItem(nameElement);
     }
+    // The label is on the card from the start, from what Steam says of the item: the picture
+    // stands down for it (see .tag in the styles), and would jump if it came with the lookup.
     if (this.itemData.quality === 'Souvenir') this.setTag('souvenir', 'Souvenir');
+    else if (/StatTrak/.test(this.itemData.quality)) this.tagStatTrak();
 
     this.updateWearPill(this.itemData.wear);
 
@@ -949,6 +956,11 @@ class InventoryItem extends HTMLElement {
     tag.textContent = label;
     tag.hidden = false;
     setTip(tag, tip || '');
+  }
+
+  tagStatTrak() {
+    const kills = this.itemData?.stattrak_kills;
+    this.setTag('stattrak', 'StatTrak', kills != null ? `${kills.toLocaleString()} kills` : '');
   }
 
   // Skinport value, top-right (the CSS gates visibility on the show-price host attribute;
@@ -1170,10 +1182,7 @@ class InventoryItem extends HTMLElement {
       // The rare-pattern note is not appended to the name - it renders as a chip after the
       // Pattern seed (see below) - and StatTrak is a tag on the stage, with its kill count
       // behind it.
-      if (itemData.stattrak) {
-        const kills = this.itemData?.stattrak_kills;
-        this.setTag('stattrak', 'StatTrak', kills != null ? `${kills.toLocaleString()} kills` : '');
-      }
+      if (itemData.stattrak) this.tagStatTrak();
       // Handle special qualities (quality field defines provenance/category)
       if (itemData.quality === 1) {
         nameElement.classList.add('genuine');

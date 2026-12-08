@@ -838,6 +838,18 @@ describe('StatTrak and special qualities', () => {
     expect(field(el, 'name').querySelector('.stattrak-badge')).toBeNull();
   });
 
+  test('a StatTrak item is tagged before it is looked up, from what Steam says of it', () => {
+    // The picture stands down for the label: one that came with the lookup would move it.
+    const el = makeCard({ name: 'X', quality: 'StatTrak™', stattrak_kills: 7 });
+    const tag = field(el, 'tag');
+    expect(tag.hidden).toBe(false);
+    expect(tag.classList.contains('stattrak')).toBe(true);
+    expect(tag.dataset.label).toBe('7 kills');
+    // A knife's quality reads "★ StatTrak™".
+    expect(field(makeCard({ name: 'X', quality: '★ StatTrak™' }), 'tag').textContent).toBe('StatTrak');
+    expect(field(makeCard({ name: 'X', quality: 'Normal' }), 'tag').hidden).toBe(true);
+  });
+
   test('a StatTrak item with no kill count shows the bare tag', () => {
     const el = analysed({ gc: { stattrak: true } });
     const tag = field(el, 'tag');
