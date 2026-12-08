@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,727 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,776 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 35.4: elements per card, shadow tree included
@@ -799,6 +799,50 @@ test.describe('the page keeps its shape', () => {
     await page.locator('#show-no-float').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+  });
+
+  test('a name with no float line under it may take a third line, in a card no taller for it', async ({ page }) => {
+    // Two lines cut "Sealed Graffiti | Tombstone (War Pig Pink)" short, over an empty line.
+    // What sizes a name is told of each change by a ResizeObserver, which must not change the
+    // name's size in answer: the browser reports that as an error on the window.
+    await page.addInitScript(() => {
+      window.__errors = [];
+      window.addEventListener('error', event => window.__errors.push(event.message));
+    });
+    await openInventory(page, '?q=fixture&nofloat=1');
+    const card = cards(page).filter({ hasText: 'GGWP' });
+    const agent = cards(page).filter({ hasText: 'The Professionals' });
+    const skin = cards(page).filter({ hasText: 'Kill Confirmed' });
+    const read = host => host.evaluate((el) => {
+      const name = el.shadowRoot.querySelector('.item-name');
+      return {
+        lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)),
+        clipped: name.scrollHeight > name.clientHeight + 1,
+        height: Math.round(el.getBoundingClientRect().height * 10) / 10,
+      };
+    });
+    await expect(card).toHaveClass(/plain/);
+    const { height } = await read(card);
+    // Narrowed until its name needs three lines, whatever type the page is set in; and with a
+    // price beside it, which narrows it again.
+    const frame = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    let now = await read(card);
+    for (let width = 300; now.lines < 3 && width >= 200; width -= 10) {
+      await card.evaluate((el, w) => { el.style.cssText = `box-sizing: border-box; width: ${w}px`; }, width);
+      await frame();
+      now = await read(card);
+    }
+    expect(now).toEqual({ lines: 3, clipped: false, height });
+    await page.evaluate(() => document.getElementById('show-prices').click());
+    await frame();
+    expect((await read(card)).height).toBe(height);
+    expect(await page.evaluate(() => window.__errors)).toEqual([]);
+
+    // A card with a float under its name still stops at two. So does one with stickers on the
+    // line under its name - an agent's patches - which can take that line to a second.
+    const stopsAt = host => host.evaluate(el => getComputedStyle(el.shadowRoot.querySelector('.item-name')).webkitLineClamp);
+    await expect(agent.locator('.sticker-chip')).not.toHaveCount(0);
+    expect([await stopsAt(card), await stopsAt(agent), await stopsAt(skin)]).toEqual(['3', '2', '2']);
   });
 
   test('a name that takes a second line breaks before its finish, unless the finish is too long for one', async ({ page }) => {

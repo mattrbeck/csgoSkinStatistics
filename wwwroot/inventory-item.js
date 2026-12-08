@@ -245,6 +245,19 @@ class InventoryItem extends HTMLElement {
           -webkit-line-clamp: 2;
         }`,
 
+        // A name with no float line under it has the room for a third line, in the same card -
+        // unless the line under it has stickers (an agent's patches), which can take it to a
+        // second, and the two together would grow the card. Its finish runs on as text does:
+        // over three lines, a finish whole and one run on are not always the same height, and
+        // what chooses between them is told of the name's own size (see watch).
+        `:host(.plain) .item-info:not(:has(.sticker-chip)) .item-name {
+          -webkit-line-clamp: 3;
+        }
+        :host(.plain) .fin {
+          display: inline;
+          white-space: normal;
+        }`,
+
         // The whole card is the link to its item: the name's link, stretched over the card. What
         // has a use of its own on the card (below) is lifted over it, and whichever of those is
         // showing its tooltip over the rest - the buttons included.
