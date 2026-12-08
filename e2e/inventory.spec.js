@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,776 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,800 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 35.4: elements per card, shadow tree included
@@ -896,6 +896,39 @@ test.describe('a page opened on an item', () => {
     const item = inventory.csgo_items.find(i => i.name.includes(name));
     return /csgo_econ_action_preview(?:%20|\s)([0-9A-Fa-f]+)$/.exec(item.inspect_link)[1];
   };
+
+  // The needle is drawn about its place on the scale, so at a float of next to nothing half of
+  // it hung off the scale's end.
+  test('the float\'s needle is on its scale from one end to the other, on a card and on the item\'s page', async ({ page, request }) => {
+    // How far the needle reaches past each end of its scale, and where its middle is along it.
+    const needleAt = (marker, at) => marker.evaluate(async (el, to) => {
+      if (to) el.style.setProperty('--at', to);
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+      const needle = el.getBoundingClientRect();
+      const scale = el.closest('.float-bar').getBoundingClientRect();
+      return {
+        offLeft: Math.max(0, Math.round((scale.left - needle.left) * 100) / 100),
+        offRight: Math.max(0, Math.round((needle.right - scale.right) * 100) / 100),
+        middle: Math.round(((needle.left + needle.right) / 2 - scale.left) / scale.width * 1000) / 10,
+      };
+    }, at);
+    const check = async (marker) => {
+      const place = parseFloat(await marker.evaluate(el => el.style.getPropertyValue('--at')));
+      expect(place).toBeGreaterThan(0);
+      expect(await needleAt(marker)).toEqual({ offLeft: 0, offRight: 0, middle: Math.round(place * 10) / 10 });
+      expect(await needleAt(marker, '0%')).toMatchObject({ offLeft: 0, offRight: 0 });
+      expect((await needleAt(marker, '0%')).middle).toBeLessThan(2);
+      expect(await needleAt(marker, '100%')).toMatchObject({ offLeft: 0, offRight: 0 });
+      expect((await needleAt(marker, '100%')).middle).toBeGreaterThan(98);
+    };
+
+    await openInventory(page);
+    await check(cards(page).filter({ hasText: 'Fire Serpent' }).locator('.float-marker'));
+
+    await page.goto('/?q=' + await certificateOf(request, 'Fire Serpent'));
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Fire Serpent');
+    await check(page.locator('#item-card-outer .float-marker'));
+  });
   const lookups = page => {
     const asked = [];
     page.on('request', request => { if (new URL(request.url()).pathname === '/api') asked.push(request.url()); });

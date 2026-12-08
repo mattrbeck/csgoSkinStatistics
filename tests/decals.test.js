@@ -239,7 +239,7 @@ describe('buildFloatBar', () => {
   test('positions the marker at the float percentage', () => {
     const bar = buildFloatBar(0.25, 44, null);
     expect(bar.classList.contains('float-bar')).toBe(true);
-    expect(bar.querySelector('.float-marker').style.left).toBe('25%');
+    expect(bar.querySelector('.float-marker').style.getPropertyValue('--at')).toBe('25%');
   });
 
   test('dims the unreachable ends when a paint-kit range is known', () => {

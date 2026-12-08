@@ -595,9 +595,11 @@ body.mode-item #item-card-outer {
   border-radius: 0 4px 4px 0;
 }
 
+/* All of the needle on the scale: its middle no nearer an end than half its width. */
 .float-marker {
   position: absolute;
   top: -7px;
+  left: clamp(1.5px, var(--at), 100% - 1.5px);
   width: 3px;
   height: 22px;
   margin-left: -1.5px;
@@ -1356,7 +1358,7 @@ body.mode-item #item-card-outer {
 
 @keyframes sweep {
   from {
-    left: 0;
+    left: 1.5px;
   }
 }
 

@@ -344,7 +344,8 @@ function buildFloatBar(paintwearFloat, paintIndex, floatRanges) {
   right.className = 'float-bar-dim';
   const marker = document.createElement('span');
   marker.className = 'float-marker';
-  marker.style.left = `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`;
+  // How far along the scale (see .float-marker in styles.css, which keeps it on it).
+  marker.style.setProperty('--at', `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`);
   bar.append(left, right, marker);
 
   const range = floatRanges && paintIndex != null ? floatRanges[paintIndex] : null;

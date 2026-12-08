@@ -636,13 +636,13 @@ describe('float display', () => {
     const el = analysed();
     expect(field(el, 'float-label').style.display).toBe('none');
     expect(field(el, 'float-bar').hidden).toBe(false);
-    expect(parseFloat(field(el, 'float-marker').style.left)).toBeCloseTo(23.45678, 3);
+    expect(parseFloat(field(el, 'float-marker').style.getPropertyValue('--at'))).toBeCloseTo(23.45678, 3);
   });
 
   test('the marker is clamped into the bar for out-of-range floats', () => {
     // 1.0 as a uint32 bit pattern; nothing should ever exceed 100%.
     const el = analysed({ paintwear: 1065353216 });
-    expect(field(el, 'float-marker').style.left).toBe('100%');
+    expect(field(el, 'float-marker').style.getPropertyValue('--at')).toBe('100%');
   });
 
   test('exposes the float as a copy button for keyboard and screen-reader users', () => {

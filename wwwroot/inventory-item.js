@@ -499,11 +499,14 @@ class InventoryItem extends HTMLElement {
         .float-bar-dim:nth-child(2) {
           right: 0;
           border-radius: 0 2px 2px 0;
-        }
+        }`,
 
-        .float-marker {
+        // The needle, --at along the scale, and all of it on the scale: its middle is kept half
+        // its width from either end, where a float of 0.00005 would have hung it off the side.
+        `.float-marker {
           position: absolute;
           top: -1px;
+          left: clamp(1px, var(--at), 100% - 1px);
           width: 2px;
           height: 5px;
           margin-left: -1px;
@@ -1285,15 +1288,15 @@ class InventoryItem extends HTMLElement {
       // The wear pill + value + position bar say it all; drop the "Float:" label.
       if (floatLabel) floatLabel.style.display = 'none';
       if (floatBar && floatMarker) {
-        const left = `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`;
-        floatMarker.style.left = left;
+        // How far along the scale (see .float-marker in the styles, which keeps it on it).
+        floatMarker.style.setProperty('--at', `${Math.min(100, Math.max(0, paintwearFloat * 100))}%`);
         floatBar.hidden = false;
         // The needle sweeps up the scale to where it belongs. Run from here, once, and not as a
         // CSS animation: a card is moved in the document every time the grid is re-sorted, and
         // that would start a CSS one again. inventory.js says when a grid is small enough to
         // animate at all (animateCards).
         if (typeof animateCards !== 'undefined' && animateCards && floatMarker.animate) {
-          floatMarker.animate([{ left: '0%' }, { left }], { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)' });
+          floatMarker.animate([{ offset: 0, left: '1px' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)' });
         }
       }
       this.paintIndex = Number(itemData.paintindex);
