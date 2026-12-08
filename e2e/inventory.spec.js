@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,376 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,467 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -562,6 +562,59 @@ test.describe('what is drawn over what', () => {
     await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::after').content)).not.toBe('none');
     // Each card keeps its own layers to itself, so a neighbour's cannot outrank the lifted one.
     expect(await cards(page).evaluateAll(all => all.every(el => getComputedStyle(el).containerType === 'inline-size'))).toBe(true);
+  });
+
+  test('a full set of stickers lies side by side where the line has room, and closes up where it has not', async ({ page }) => {
+    await openInventory(page);
+    const card = cards(page).filter({ hasText: 'Fire Serpent' });
+    await expect(card.locator('.sticker-chip')).toHaveCount(4);
+    // Where each chip's 22px square starts, and what the card and its pattern line measure.
+    const laidOut = () => card.evaluate((host) => {
+      const line = host.shadowRoot.querySelector('[data-field="pattern-line"]').getBoundingClientRect();
+      const chips = [...host.shadowRoot.querySelectorAll('.sticker-chip')].map(chip => chip.getBoundingClientRect());
+      return {
+        steps: chips.slice(1).map((chip, i) => Math.round(chip.left - chips[i].left)),
+        widths: chips.map(chip => Math.round(chip.width)),
+        heights: chips.map(chip => Math.round(chip.height)),
+        // The 22px the picture is laid out in, whatever the chip around it has come down to.
+        pictures: [...host.shadowRoot.querySelectorAll('.sticker-chip')].map(chip => getComputedStyle(chip).gridTemplateColumns),
+        edge: getComputedStyle(host.shadowRoot.querySelector('.sticker-chip + .sticker-chip'), '::before').boxShadow,
+        rows: new Set(chips.map(chip => chip.top)).size,
+        endsAtTheLine: Math.abs(chips.at(-1).left + 22 - line.right) < 0.5,
+        lineHeight: line.height,
+        cardHeight: host.getBoundingClientRect().height,
+      };
+    });
+
+    const roomy = await laidOut();
+    expect(roomy.steps).toEqual([25, 25, 25]); // clear of one another, 3px apart
+    expect(roomy.widths).toEqual([22, 22, 22, 22]);
+    expect(roomy.endsAtTheLine).toBe(true);
+    // The edge that parts overlapping chips is the card's colour, and the card's colour changes
+    // under the pointer: with the chips apart, an edge left behind showed as a sliver beside each.
+    const colourOf = shadow => shadow.match(/rgba?\([^)]*\)/)[0];
+    const ground = () => card.evaluate(host => getComputedStyle(host).backgroundColor);
+    expect(colourOf(roomy.edge)).toBe(await ground());
+    await card.hover();
+    await expect.poll(async () => colourOf((await laidOut()).edge) === await ground()).toBe(true);
+    await page.mouse.move(0, 0);
+
+    // The narrowest card the grid makes.
+    await card.evaluate((host) => { host.style.cssText += 'box-sizing: border-box; width: 300px'; });
+    const tight = await laidOut();
+    for (const step of tight.steps) {
+      expect(step).toBeLessThan(22);          // over one another now,
+      expect(step).toBeGreaterThanOrEqual(16); // with no less of each showing than before
+    }
+    // It is the chip that gives way - all but the last, which nothing lies on - not its picture.
+    expect(tight.widths.slice(0, 3).every(width => width < 22)).toBe(true);
+    expect(tight.widths[3]).toBe(22);
+    expect(tight.heights).toEqual([22, 22, 22, 22]);
+    expect(tight.pictures).toEqual(['22px', '22px', '22px', '22px']);
+    expect(tight.rows).toBe(1);
+    expect(tight.endsAtTheLine).toBe(true);
+    expect(tight.lineHeight).toBe(roomy.lineHeight); // and still on the pattern's line
+    expect(tight.cardHeight).toBe(roomy.cardHeight);
   });
 });
 

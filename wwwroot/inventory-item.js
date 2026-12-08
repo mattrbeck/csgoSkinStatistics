@@ -52,10 +52,12 @@ class InventoryItem extends HTMLElement {
           background-color: var(--surface);
           transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease);
           container: card / inline-size;
+          --ground: var(--surface);
         }
         :host(:hover) {
           border-color: var(--line-2);
           background-color: var(--hover);
+          --ground: var(--hover);
         }
         :host(:active) {
           transform: scale(0.99);
@@ -497,44 +499,73 @@ class InventoryItem extends HTMLElement {
         }`,
 
         // Applied stickers / charms: small thumbnails closing the pattern line. Hidden entirely
-        // when the item has none.
+        // when the item has none. They take what the line has left and sit at its end.
         `.item-stickers {
           display: flex;
+          flex: 1 0 auto;
           align-items: center;
+          justify-content: flex-end;
           gap: 3px;
-          margin-left: auto;
+          min-width: 0;
         }
         .item-stickers[hidden] {
           display: none;
-        }
-
-        .sticker-chip {
-          display: flex;
-          flex: 0 0 22px;
-          align-items: center;
-          justify-content: center;
-          height: 22px;
-          border-radius: 4px;
-          background-color: var(--stage);
         }`,
 
-        // Four or five lie over one another like a hand of cards, so a full set takes the room
-        // three do.
-        `.item-stickers:has(.sticker-chip:nth-child(4)) .sticker-chip + .sticker-chip {
-          margin-left: -9px;
-          box-shadow: -1.5px 0 var(--surface);
+        // A chip is as wide as its picture, and gives way before the line does: the picture keeps
+        // its size and runs out of the chip, under the next one. So the square is drawn behind
+        // the chip rather than by it, and the ring of a chip the keyboard is on goes round that.
+        `.sticker-chip {
+          display: grid;
+          flex: 0 1 22px;
+          grid-template: 22px / 22px;
+          place-items: center;
+          min-width: 0;
         }
-        .item-stickers:has(.sticker-chip:nth-child(5)) .sticker-chip + .sticker-chip {
-          margin-left: -13px;
+        .sticker-chip:last-child {
+          flex: none;
+        }
+        .sticker-chip::before {
+          content: "";
+          position: absolute;
+          z-index: -1;
+          inset: 0 auto 0 0;
+          box-sizing: border-box;
+          width: 22px;
+          border-radius: 4px;
+          background-color: var(--stage);
+        }
+        .sticker-chip:focus-visible {
+          outline: 0;
+        }
+        .sticker-chip:focus-visible::before {
+          outline: 2px solid var(--pop);
+          outline-offset: 2px;
+        }`,
+
+        // Four or five ask the line for only the room three take, and six for little more. Given
+        // just that, they lie over one another like a hand of cards; given more, they spread out,
+        // side by side once there is room for all of them. Each has an edge in the card's own
+        // colour (--ground, which follows the pointer) to part it from the one it lies on: over
+        // the card itself, where the chips stand apart, that edge is not to be seen.
+        `.item-stickers:has(.sticker-chip:nth-child(4)) {
+          flex-basis: 70px;
+        }
+        .item-stickers:has(.sticker-chip:nth-child(6)) {
+          flex-basis: 82px;
+        }
+        .item-stickers:has(.sticker-chip:nth-child(4)) .sticker-chip + .sticker-chip::before {
+          box-shadow: -1.5px 0 var(--ground);
         }`,
 
         // Charms get a ring so they read as a different kind of decal even though the prefix is
         // stripped from their name; a Sticker Slab (a sealed sticker in the charm slot) a blue one.
-        `.sticker-chip.charm {
-          box-shadow: inset 0 0 0 1px var(--text-3);
+        // A border, which the edge above does not take away from the fourth of a set.
+        `.sticker-chip.charm::before {
+          border: 1px solid var(--text-3);
         }
-        .sticker-chip.charm.slab {
-          box-shadow: inset 0 0 0 1px #5e98d9;
+        .sticker-chip.charm.slab::before {
+          border-color: #5e98d9;
         }
 
         .sticker-chip img {
