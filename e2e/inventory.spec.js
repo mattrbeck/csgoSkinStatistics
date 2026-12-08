@@ -16,10 +16,10 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,458 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,727 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
-const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
+const NODES_PER_CARD_BUDGET = 38;    // 35.4: elements per card, shadow tree included
 const PAGE_NODES_BUDGET = 245;       // 222: elements on the page outside the grid
 
 // A 1x1 transparent PNG, served in place of every Steam CDN image.
@@ -799,6 +799,50 @@ test.describe('the page keeps its shape', () => {
     await page.locator('#show-no-float').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#float-pop')).not.toHaveAttribute('open');
+  });
+
+  test('a name that takes a second line breaks before its finish, unless the finish is too long for one', async ({ page }) => {
+    // "USP-S Kill / Confirmed" was how a line filled; "USP-S / Kill Confirmed" is how it reads.
+    await openInventory(page);
+    const card = cards(page).filter({ hasText: 'Kill Confirmed' });
+    const read = () => card.evaluate((host) => {
+      const name = host.shadowRoot.querySelector('.item-name');
+      const finish = name.querySelector('.fin');
+      const lines = element => new Set([...element.getClientRects()].map(box => Math.round(box.top))).size;
+      const range = document.createRange();
+      range.selectNodeContents(finish);
+      return {
+        nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)),
+        finishLines: new Set([...range.getClientRects()].map(box => Math.round(box.top))).size,
+        weaponLines: lines(name.querySelector('.wpn')),
+        runsOn: finish.classList.contains('wrap'),
+        clipped: name.scrollHeight > name.clientHeight + 1,
+        inside: range.getBoundingClientRect().right <= name.getBoundingClientRect().right + 0.5,
+        cardHeight: Math.round(host.getBoundingClientRect().height * 10) / 10,
+      };
+    });
+    // The card's width less its name's, and the finish's own: what a card has to measure for
+    // its name to have a given room, whatever type the page is set in.
+    const { around, finish } = await card.evaluate((host) => {
+      const name = host.shadowRoot.querySelector('.item-name');
+      return { around: host.getBoundingClientRect().width - name.clientWidth, finish: name.querySelector('.fin').scrollWidth };
+    });
+    const give = room => card.evaluate((host, width) => { host.style.cssText = `box-sizing: border-box; width: ${width}px`; }, around + room);
+    const whole = { nameLines: 1, finishLines: 1, runsOn: false, clipped: false, inside: true };
+    expect(await read()).toMatchObject(whole);
+    const { cardHeight } = await read();
+
+    // Room for the finish, and not for the weapon beside it: the finish goes to the next line whole.
+    await give(finish + 4);
+    await expect.poll(read).toMatchObject({ ...whole, nameLines: 2, weaponLines: 1, cardHeight });
+
+    // Not room for the finish: it runs on, as it did, and loses none of itself.
+    await give(finish - 6);
+    await expect.poll(read).toMatchObject({ nameLines: 2, finishLines: 2, runsOn: true, clipped: false, inside: true });
+
+    // And room again.
+    await give(finish + 4);
+    await expect.poll(read).toMatchObject({ ...whole, nameLines: 2, cardHeight });
   });
 });
 

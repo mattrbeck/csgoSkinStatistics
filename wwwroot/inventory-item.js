@@ -276,6 +276,20 @@ class InventoryItem extends HTMLElement {
         }
         .sep {
           font-size: 0;
+        }`,
+
+        // The finish is one piece: a name that needs a second line breaks before it, "M4A4 /
+        // Evil Daimyo", and not a word into it. Except where that would cost the name: a finish
+        // too long for a line of its own, or one a line-taking weapon would push out of sight,
+        // runs on as text does (.wrap, set once the card's width is known: see measureName).
+        `.fin {
+          display: inline-block;
+          max-width: 100%;
+          white-space: nowrap;
+        }
+        .fin.wrap {
+          display: inline;
+          white-space: normal;
         }
 
         .item-name.genuine::before {
@@ -917,15 +931,63 @@ class InventoryItem extends HTMLElement {
     const cut = text.indexOf(' | ');
     if (cut === -1) {
       nameElement.textContent = text;
-      return;
+    } else {
+      const part = (className, content) => {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = content;
+        return span;
+      };
+      nameElement.replaceChildren(part('wpn', text.slice(0, cut)), part('sep', ' | '), part('fin', text.slice(cut + 3)));
     }
-    const weapon = document.createElement('span');
-    weapon.className = 'wpn';
-    weapon.textContent = text.slice(0, cut);
-    const bar = document.createElement('span');
-    bar.className = 'sep';
-    bar.textContent = ' | ';
-    nameElement.replaceChildren(weapon, bar, text.slice(cut + 3));
+    InventoryItem.watch(nameElement, true);
+  }
+
+  // Whether the finish has to run on (.fin.wrap in the styles above): read with it in one piece,
+  // which is how a name is built and how the observer below puts it before measuring. It has
+  // to where it is wider than the name's line, and where the name would lose its end to the
+  // line clamp with the finish whole on a line of its own.
+  measureName() {
+    const name = this.shadowRoot.querySelector('.item-name');
+    const finish = name && name.querySelector('.fin');
+    if (!finish || !name.clientWidth) return null; // no finish, or not laid out
+    return { finish, wrap: finish.scrollWidth > finish.clientWidth || name.scrollHeight > name.clientHeight + 1 };
+  }
+
+  // What on a card is fitted to its width - the name's finish and the float's last digits - is
+  // fitted when its room changes: the card changing width, a price arriving beside the name,
+  // the page's own type arriving after the card was drawn, the float closing. One observer for
+  // every card, which measures all of what changed before it changes any of it. Watching an
+  // element anew (a name that has just been rebuilt) has it measured whether or not its size
+  // has changed.
+  static watch(element, anew) {
+    if (typeof ResizeObserver === 'undefined') return;
+    if (!InventoryItem._observer) {
+      InventoryItem._observer = new ResizeObserver((entries) => {
+        const hosts = [];
+        for (const { target } of entries) {
+          const { host } = target.getRootNode();
+          if (!host) continue;
+          const named = target.classList.contains('item-name');
+          if (named) target.querySelector('.fin')?.classList.remove('wrap');
+          hosts.push([host, named]);
+        }
+        const fits = hosts.map(([host, named]) => [host, named ? host.measureName() : host.measureFloat(), named]);
+        for (const [host, fit, named] of fits) {
+          if (named) fit?.finish.classList.toggle('wrap', fit.wrap);
+          else host.applyFloat(fit);
+        }
+      });
+      // A name's box does not change when its type does, and what fits in it may.
+      document.fonts?.addEventListener?.('loadingdone', () => {
+        for (const card of document.querySelectorAll('inventory-item')) {
+          const name = card.shadowRoot?.querySelector('.item-name');
+          if (name) InventoryItem.watch(name, true);
+        }
+      });
+    }
+    if (anew) InventoryItem._observer.unobserve(element);
+    InventoryItem._observer.observe(element);
   }
 
   // The card is the way to its item's own page: its name is a link to the same ?q= that
@@ -1091,23 +1153,10 @@ class InventoryItem extends HTMLElement {
     }
   }
 
-  // Fit the float now, and again whenever the room its last digits have changes: the card
-  // changing width, the page's own type arriving after the card was drawn, the number closing.
-  // One observer for every card.
+  // Fit the float now, and again whenever the room its last digits have changes (see watch).
   watchFloat(rest) {
     this.applyFloat(this.measureFloat());
-    if (typeof ResizeObserver === 'undefined') return;
-    if (!InventoryItem._floatObserver) {
-      InventoryItem._floatObserver = new ResizeObserver((entries) => {
-        const fits = [];
-        for (const { target } of entries) {
-          const { host } = target.getRootNode();
-          if (host) fits.push([host, host.measureFloat()]);
-        }
-        for (const [host, fit] of fits) host.applyFloat(fit);
-      });
-    }
-    InventoryItem._floatObserver.observe(rest);
+    InventoryItem.watch(rest);
   }
 
   // Compact wear badge (FN/MW/FT/WW/BS), colored to match the float bar zones.

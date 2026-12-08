@@ -244,7 +244,76 @@ describe('the name, and the card as a link to its item', () => {
     const name = field(makeCard({ name: 'AK-47 | Redline' }), 'name');
     expect(name.querySelector('.wpn').textContent).toBe('AK-47');
     expect(name.querySelector('.sep').textContent).toBe(' | ');
+    expect(name.querySelector('.fin').textContent).toBe('Redline');
     expect(name.textContent).toBe('AK-47 | Redline');
+  });
+
+  describe('the finish is kept in one piece where the name has room for that', () => {
+    const InventoryItem = customElements.get('inventory-item');
+    const give = (node, sizes) => {
+      for (const [name, value] of Object.entries(sizes)) Object.defineProperty(node, name, { value, configurable: true });
+    };
+    let observer;
+    beforeEach(() => {
+      global.ResizeObserver = class {
+        constructor(callback) { this.callback = callback; this.observe = jest.fn(); this.unobserve = jest.fn(); observer = this; }
+      };
+      InventoryItem._observer = null;
+    });
+    afterEach(() => {
+      delete global.ResizeObserver;
+      InventoryItem._observer = null;
+    });
+    // A name 120px wide and two lines tall, with a finish of the width given.
+    function named(finishWidth, nameHeight = 33) {
+      const el = makeCard({ name: 'MP9 | Starlight Protector' });
+      const name = field(el, 'name');
+      const finish = name.querySelector('.fin');
+      give(name, { clientWidth: 120, clientHeight: 33, scrollHeight: nameHeight });
+      give(finish, { clientWidth: Math.min(finishWidth, 120), scrollWidth: finishWidth });
+      return { el, name, finish };
+    }
+
+    test('a name is measured when it is built, and again when it is rebuilt', () => {
+      const { el, name } = named(100);
+      expect(observer.observe).toHaveBeenCalledWith(name);
+      observer.observe.mockClear();
+      observer.unobserve.mockClear();
+      el.updateWithDetails({ weapon: 'MP9', skin: 'Starlight Protector', paintindex: 1, paintwear: PAINTWEAR_FT }, null);
+      // Its box may be no different for the new name: it is watched anew, which measures it.
+      expect(observer.unobserve).toHaveBeenCalledWith(name);
+      expect(observer.observe).toHaveBeenCalledWith(name);
+    });
+
+    test('a finish that fits on a line stays whole; one that does not runs on', () => {
+      const fits = named(100);
+      const tooLong = named(131);
+      observer.callback([{ target: fits.name }, { target: tooLong.name }]);
+      expect(fits.finish.classList.contains('wrap')).toBe(false);
+      expect(tooLong.finish.classList.contains('wrap')).toBe(true);
+
+      // The card widens: it is read in one piece again, and now fits.
+      give(tooLong.name, { clientWidth: 140 });
+      give(tooLong.finish, { clientWidth: 131 });
+      observer.callback([{ target: tooLong.name }]);
+      expect(tooLong.finish.classList.contains('wrap')).toBe(false);
+    });
+
+    test('a finish that would be pushed out of sight whole runs on', () => {
+      // A weapon that takes two lines itself: the finish, whole, would be on a third.
+      const { name, finish } = named(100, 49);
+      observer.callback([{ target: name }]);
+      expect(finish.classList.contains('wrap')).toBe(true);
+    });
+
+    test('a name with no finish, or not laid out, is left as it is', () => {
+      const plain = makeCard({ name: 'Kilowatt Case' });
+      expect(plain.measureName()).toBeNull();
+      const hidden = makeCard({ name: 'AK-47 | Redline' });
+      expect(hidden.measureName()).toBeNull();
+      expect(() => observer.callback([{ target: field(plain, 'name') }, { target: field(hidden, 'name') }])).not.toThrow();
+      expect(field(hidden, 'name').querySelector('.fin').classList.contains('wrap')).toBe(false);
+    });
   });
 
   test('a name with no bar is left whole', () => {
@@ -788,9 +857,9 @@ describe('how much of the float the line has room for', () => {
     const InventoryItem = customElements.get('inventory-item');
     const made = [];
     global.ResizeObserver = class {
-      constructor(callback) { this.callback = callback; this.observe = jest.fn(); made.push(this); }
+      constructor(callback) { this.callback = callback; this.observe = jest.fn(); this.unobserve = jest.fn(); made.push(this); }
     };
-    InventoryItem._floatObserver = null;
+    InventoryItem._observer = null;
     try {
       const first = laidOut(166);
       const second = laidOut(166);
@@ -809,7 +878,7 @@ describe('how much of the float the line has room for', () => {
       expect(second.line.classList.contains('cut')).toBe(true);
     } finally {
       delete global.ResizeObserver;
-      InventoryItem._floatObserver = null;
+      InventoryItem._observer = null;
     }
   });
 });
