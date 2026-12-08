@@ -83,7 +83,6 @@ async function loadInventory(items) {
     global.uint32ToFloat32 = inventory.uint32ToFloat32;
     global.getWearFromFloat = inventory.getWearFromFloat;
     global.getRarityFromNumber = inventory.getRarityFromNumber;
-    global.isKnifeOrGlove = inventory.isKnifeOrGlove;
     if (!customElements.get('inventory-item')) require('../wwwroot/inventory-item.js');
   });
 

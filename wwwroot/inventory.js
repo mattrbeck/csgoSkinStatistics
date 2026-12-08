@@ -169,13 +169,6 @@ function isStarItem(steamData) {
          ((steamData && steamData.type) || '').includes('★');
 }
 
-// Check if defindex belongs to knife/glove category (500+ for knives, 5000+ for gloves)
-function isKnifeOrGlove(defindex) {
-  // Knives typically have defindex 500-600
-  // Gloves typically have defindex 5000+
-  return (defindex >= 500 && defindex < 600) || defindex >= 5000;
-}
-
 // "3 hours ago" / "2 days ago" for the stale-copy note; falls back to the raw stamp when it
 // does not parse, so a bad value is visible rather than silently blank.
 function formatFetchedAt(iso) {
@@ -1854,7 +1847,7 @@ function initInventory() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     uint32ToFloat32, normalizeSearchText, nameSortKey, getItemFloat, matchesSearch,
-    getWearFromFloat, getRarityFromNumber, isStarItem, isKnifeOrGlove,
+    getWearFromFloat, getRarityFromNumber, isStarItem,
     sortItems, getRarityValue, rarityTierOf, rarityCounts, viewStateParams, viewStateQuery, parseViewState, wearMatchingRange,
     filterItems, hasNoFloat, stackKey, stackItems, validateSteamId, extractSteamIdFromInput,
     // Exposed for the re-search race test: it drives analyzeInventory/cancelAnalysis directly and

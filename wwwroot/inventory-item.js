@@ -274,11 +274,6 @@ class InventoryItem extends HTMLElement {
           font-size: 0;
         }
 
-        .item-name.knife::before {
-          content: "\\2605  ";
-          color: var(--text-2);
-          font-weight: 500;
-        }
         .item-name.genuine::before {
           content: "Genuine  ";
           color: var(--genuine);
@@ -825,16 +820,14 @@ class InventoryItem extends HTMLElement {
 
 
     if (nameElement) {
-      // Determine if this is a knife or souvenir from the item info
+      // A souvenir is marked from what Steam says of it, before it is looked up.
       nameElement.className = 'item-name';
       if (this.itemData.quality === 'Souvenir') {
         nameElement.classList.add('souvenir');
       }
-      if (this.itemData.type && this.itemData.type.includes('★')) {
-        nameElement.classList.add('knife');
-      }
       let itemName = this.itemData.name || this.itemData.market_name || 'Unknown Item';
-      // Remove leading ★ characters since CSS will add them back for knives/gloves
+      // A card does not draw the ★ Steam puts before a knife's or a pair of gloves' name: what
+      // they are is in the name and the picture, and without it more names fit on one line.
       itemName = itemName.replace(/^★\s*/, '');
       this.setName(nameElement, itemName);
       this.linkToItem(nameElement);
@@ -1168,7 +1161,7 @@ class InventoryItem extends HTMLElement {
       nameElement.className = 'item-name';
       // Skinned weapons show "Weapon | Skin". For skinless items (stickers, music kits,
       // graffiti, etc.) the GC only returns a generic category word, so keep Steam's full
-      // name (the ★ is stripped here and re-added via CSS for knives/gloves).
+      // name, less its ★ (see above).
       // Built as DOM nodes, never innerHTML: the Steam name is remote data.
       const nameText = hasSkin
         ? `${itemData.weapon} | ${itemData.skin}`
@@ -1180,11 +1173,6 @@ class InventoryItem extends HTMLElement {
       if (itemData.stattrak) {
         const kills = this.itemData?.stattrak_kills;
         this.setTag('stattrak', 'StatTrak', kills != null ? `${kills.toLocaleString()} kills` : '');
-      }
-      // Check for knife/glove using defindex (500-600 for knives, 5000+ for gloves)
-      // This is more reliable than quality === 3, since StatTrak knives have quality 9
-      if (isKnifeOrGlove(itemData.defindex)) {
-        nameElement.classList.add('knife');
       }
       // Handle special qualities (quality field defines provenance/category)
       if (itemData.quality === 1) {

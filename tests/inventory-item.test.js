@@ -37,7 +37,6 @@ global.buildSpecialChip = buildSpecialChip;
 global.uint32ToFloat32 = inventory.uint32ToFloat32;
 global.getWearFromFloat = inventory.getWearFromFloat;
 global.getRarityFromNumber = inventory.getRarityFromNumber;
-global.isKnifeOrGlove = inventory.isKnifeOrGlove;
 
 // Not exported by their own modules, so these are stubs.
 // formatPriceCents lives in inventory.js and is not on its export list; a sentinel return keeps
@@ -149,10 +148,11 @@ describe('basic render', () => {
     expect(field(makeCard({}), 'name').textContent).toBe('Unknown Item');
   });
 
-  test('strips the leading star and marks knives, which re-add it via CSS', () => {
+  test('a knife is named without the star Steam puts before it', () => {
     const el = makeCard({ name: '★ Karambit | Doppler', type: '★ Knife' });
     expect(field(el, 'name').textContent).toBe('Karambit | Doppler');
-    expect(field(el, 'name').classList.contains('knife')).toBe(true);
+    // Nor is one drawn back on by the stylesheet, which is what the name used to be marked for.
+    expect(field(el, 'name').className).toBe('item-name');
   });
 
   test('marks souvenir items from the Steam quality', () => {
@@ -849,9 +849,23 @@ describe('StatTrak and special qualities', () => {
     expect(field(analysed({ gc: {} }), 'tag').hidden).toBe(true);
   });
 
-  test('a knife defindex marks the name, even at StatTrak quality', () => {
-    const el = analysed({ gc: { defindex: 507, quality: 9 } });
-    expect(field(el, 'name').classList.contains('knife')).toBe(true);
+  test('a knife is named like any other skin once it is looked up, star and all left off', () => {
+    const el = analysed({
+      steam: { name: '★ StatTrak™ Karambit | Doppler', type: '★ StatTrak™ Covert Knife' },
+      gc: { weapon: 'Karambit', skin: 'Doppler', defindex: 507, quality: 9 }
+    });
+    expect(field(el, 'name').textContent).toBe('Karambit | Doppler');
+    expect(field(el, 'name').className).toBe('item-name');
+  });
+
+  test('a knife with no finish keeps the name Steam gave it once it is looked up, less the star', () => {
+    // No skin to name it by, so this name is Steam's own: the one place a star could come back.
+    const el = analysed({
+      steam: { name: '★ Karambit', type: '★ Covert Knife' },
+      gc: { weapon: 'Karambit', skin: 'Vanilla', paintindex: 0, defindex: 507, quality: 3 }
+    });
+    expect(field(el, 'name').textContent).toBe('Karambit');
+    expect(field(el, 'name').className).toBe('item-name');
   });
 
   test.each([
