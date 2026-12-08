@@ -16,7 +16,7 @@ const FIXTURE_ID64 = '76561198000000001';
 // Budgets. Each sits a little above what the page measured when it was set (the figure beside it),
 // so ordinary edits pass and a real regression does not. Raising one is a decision: say in the
 // commit what was bought with it.
-const SCRIPT_STYLE_BUDGET = 38_000;  // 37,467 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
+const SCRIPT_STYLE_BUDGET = 38_000;  // 37,500 B: every script and stylesheet, as sent (comments and indentation out, Brotli)
 const INVENTORY_BUDGET = 10_000;     // 9,509 B: /api/inventory for the 41 fixture items, compressed
 const IMAGE_REQUEST_BUDGET = 30;     // 26: thumbnails and decals on the first 1440x900 screen
 const NODES_PER_CARD_BUDGET = 38;    // 34.4: elements per card, shadow tree included
@@ -656,6 +656,56 @@ test.describe('the page keeps its shape', () => {
     await expect(page.locator('.toolbar')).toBeVisible();
   });
 
+  // The fixture's items arrive already decoded. An inventory nobody has looked at before does
+  // not: each float is looked up, one card at a time, and some lookups fail. Cards whose names
+  // take two lines (most, at this width) have no slack, and once grew by 2px until their float
+  // arrived - a row at a time, all the way down the page.
+  test('a card is as tall while its float is looked up, and when that fails, as with the float on it', async ({ page }) => {
+    const measure = () => cards(page).evaluateAll(all => all.map((host) => {
+      const line = host.shadowRoot.querySelector('[data-field="float-line"]');
+      const tenths = box => Math.round(box.height * 10) / 10;
+      return {
+        card: tenths(host.getBoundingClientRect()),
+        line: getComputedStyle(line).display === 'none' ? null : tenths(line.getBoundingClientRect()),
+        waiting: !!line.querySelector('.loading-placeholder'),
+        failed: !!line.querySelector('.error-message'),
+      };
+    }));
+    const only = (list, what) => { expect([...new Set(list)], what).toHaveLength(1); return list[0]; };
+
+    await openInventory(page);
+    const whole = (await measure()).filter(card => card.line !== null);
+    const card = only(whole.map(each => each.card), 'card heights, loaded');
+    const line = only(whole.map(each => each.line), 'float line heights, loaded');
+
+    let fail;
+    const failing = new Promise((resolve) => { fail = resolve; });
+    await page.route('**/api/inventory**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const item of body.csgo_items) delete item.existing_data;
+      await route.fulfill({ response, json: body });
+    });
+    await page.route(url => url.pathname === '/api', async (route) => {
+      await failing;
+      await route.fulfill({ json: { error: 'Could not look this item up' } }); // how the server says so
+    });
+    await page.goto('/?q=fixture');
+    await expect(cards(page).first()).toBeVisible();
+
+    const waiting = (await measure()).filter(each => each.waiting);
+    expect(waiting.length).toBeGreaterThan(15);
+    expect(only(waiting.map(each => each.card), 'card heights, looking up')).toBe(card);
+    expect(only(waiting.map(each => each.line), 'float line heights, looking up')).toBe(line);
+
+    fail();
+    await expect(cards(page).locator('.error-message').first()).toBeVisible();
+    const failed = (await measure()).filter(each => each.failed);
+    expect(failed.length).toBeGreaterThan(0);
+    expect(only(failed.map(each => each.card), 'card heights, lookup failed')).toBe(card);
+    expect(only(failed.map(each => each.line), 'float line heights, lookup failed')).toBe(line);
+  });
+
   // The page's own few rules paint the headline and the box before styles.css is here. What is
   // under the box has no layout until then, and was once painted without it: a column of bare
   // links that jumped into a row of tiles (a layout shift of 0.28 on a phone, 0.57 on a desk).
@@ -884,6 +934,11 @@ test.describe('the float on a card', () => {
     const value = root.querySelector('.float-value');
     const short = value.querySelector('.float-short').getBoundingClientRect();
     const rest = value.querySelector('.float-rest');
+    // Where the figures stand: something with no height, set among them, sits on their baseline.
+    const foot = value.querySelector('.float-short').appendChild(document.createElement('span'));
+    foot.style.display = 'inline-block';
+    const baseline = foot.getBoundingClientRect().bottom;
+    foot.remove();
     const lineBox = line.getBoundingClientRect();
     const bar = root.querySelector('.float-bar').getBoundingClientRect();
     return {
@@ -896,7 +951,7 @@ test.describe('the float on a card', () => {
       spare: lineBox.right - rest.getBoundingClientRect().right,
       size: parseFloat(getComputedStyle(value).fontSize),
       barWidth: bar.width - lineBox.width,
-      barBelowDigits: bar.bottom - short.bottom,
+      barUnderDigits: bar.top - baseline,
       barClearOfPattern: root.querySelector('[data-field="pattern-line"]').getBoundingClientRect().top - bar.bottom,
       saysCopied: value.classList.contains('copied'),
     };
@@ -933,14 +988,17 @@ test.describe('the float on a card', () => {
       // The card under it is a link, and this was not a click on that.
       expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');
 
-      // On every card the bar is the line's width, under the figures, and clear of the pattern
-      // line below - under a name that takes two lines as much as under one that takes one.
+      // On every card the bar is the line's width, under the figures with a gap to tell them
+      // apart (it is 3px tall, and was 3px under them: it read as an underline), and clear of the
+      // pattern line below - under a name that takes two lines as much as under one that takes one.
       const lines = await everyLine(page);
       expect(lines.length).toBeGreaterThan(15);
       for (const line of lines) {
         expect(Math.abs(line.barWidth)).toBeLessThan(0.5);
-        expect(line.barBelowDigits).toBeGreaterThan(-2);
-        expect(line.barBelowDigits).toBeLessThan(4);
+        // 5px in the page's own figures. The suite draws whatever monospace the machine has
+        // (the web font is stubbed out), and where a face puts its baseline moves this a little.
+        expect(line.barUnderDigits).toBeGreaterThanOrEqual(4.5);
+        expect(line.barUnderDigits).toBeLessThan(8);
         expect(line.barClearOfPattern).toBeGreaterThanOrEqual(0);
       }
     });
@@ -1018,7 +1076,10 @@ test.describe('the float on a card', () => {
 
     test('with the whole number on the line, a tap copies it', async ({ page }) => {
       await openInventory(page);
-      for (const line of await everyLine(page)) expect(line.cut, line.text).toBe(false);
+      for (const line of await everyLine(page)) {
+        expect(line.cut, line.text).toBe(false);
+        expect(line.barUnderDigits).toBeGreaterThanOrEqual(4.5); // the bar stands off here too
+      }
       await cards(page).filter({ hasText: 'Howl' }).locator('.float-value').tap();
       expect(await copied(page)).toEqual(['0.2011999934911728']);
       expect(new URL(page.url()).searchParams.get('q')).toBe('fixture');

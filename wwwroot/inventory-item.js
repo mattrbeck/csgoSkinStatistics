@@ -430,9 +430,15 @@ class InventoryItem extends HTMLElement {
         // the scale is a few times longer than it was beside it. It is drawn across the line's
         // lower edge, in the room figures leave under themselves (they have no descenders), so
         // the card is no taller for it and a two-line name does not push it into the pattern
-        // line.
+        // line. The line is set tight for that and the room it gives up is kept under it, so
+        // the figures stand clear of the scale by more than its own height. Tight whatever it
+        // holds, and never shorter than its figures: a line still being looked up, or one that
+        // says its lookup failed, is as tall as one with its float on it.
         `[data-field="float-line"] {
           position: relative;
+          min-height: 13px;
+          padding-bottom: 4.5px;
+          line-height: 1.04;
         }
         .float-bar {
           position: absolute;
@@ -649,12 +655,16 @@ class InventoryItem extends HTMLElement {
         // the number - hover, focus, or a finger's first tap - closes the label, so the number
         // slides into its place and the rest slide out after it. A number too long even for the
         // whole line (floats under 0.0001, on the narrowest cards) is set smaller while it is
-        // open, rather than cut: those are the digits somebody is there to read.
+        // open, rather than cut: those are the digits somebody is there to read. The number's
+        // box reaches down to the scale without taking room for it, so a press between the two
+        // is still a press on the number.
         `.float-value {
           display: inline-flex;
           flex: 0 1 auto;
           align-items: baseline;
           min-width: 0;
+          margin-bottom: -3px;
+          padding-bottom: 3px;
           white-space: nowrap;
           transition: font-size 0.25s ease;
         }
@@ -742,6 +752,9 @@ class InventoryItem extends HTMLElement {
           }
           .detail-line {
             font-size: 12.5px;
+          }
+          [data-field="float-line"] {
+            min-height: 13.52px;
           }
           .wear-pill {
             font-size: 11px;
