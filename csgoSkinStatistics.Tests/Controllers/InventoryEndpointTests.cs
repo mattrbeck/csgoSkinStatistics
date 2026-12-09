@@ -365,6 +365,81 @@ public class InventoryEndpointTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
+    public async Task ASkinSteamPicturesAsItsBareWeapon_ShipsTheCatalogsPictureWhereItsIconWouldBe()
+    {
+        // Steam's icon for a handful of skins is the weapon with no finish on it (the catalog's
+        // unpainted_icons). A card draws the icon it is sent, so for those the catalog's picture
+        // goes out in the icon's place: a whole address, where every other item carries a hash.
+        // Only the decoded item says which skin a copy is, so a copy that did not decode - the
+        // second here, which has no certificate - keeps what Steam sent.
+        var steamId = NextSteamId();
+        var orion = new CEconItemPreviewDataBlock
+        {
+            itemid = 3001,
+            defindex = 61,           // USP-S in the test catalog
+            paintindex = 313,        // Orion, the one skin it lists as pictured bare
+            paintwear = BitConverter.SingleToUInt32Bits(0.03f),
+            rarity = 5,
+            quality = 4,
+            origin = 8,
+        };
+        var inventory = new SteamInventoryResponse
+        {
+            total = 3,
+            success = 1,
+            assets =
+            [
+                new() { assetid = "3001", classid = "E1", instanceid = "K1" },
+                new() { assetid = "3002", classid = "E1", instanceid = "K1" },
+                new() { assetid = "3003", classid = "E2", instanceid = "K2" },
+            ],
+            descriptions =
+            [
+                new()
+                {
+                    classid = "E1",
+                    instanceid = "K1",
+                    name = "USP-S | Orion",
+                    market_hash_name = "USP-S | Orion (Factory New)",
+                    icon_url = "bare-usp",
+                    icon_url_large = "bare-usp-large",
+                    actions = [new() { name = "Inspect in Game...", link = CertTemplate }],
+                },
+                new()
+                {
+                    classid = "E2",
+                    instanceid = "K2",
+                    name = "AK-47 | Fire Serpent",
+                    market_hash_name = "AK-47 | Fire Serpent (Field-Tested)",
+                    icon_url = "painted-ak",
+                    actions = [new() { name = "Inspect in Game...", link = CertTemplate }],
+                },
+            ],
+            asset_properties =
+            [
+                new() { assetid = "3001", asset_properties = [new() { propertyid = 6, string_value = InspectCert.Hex(orion) }] },
+                new() { assetid = "3003", asset_properties = [new() { propertyid = 6, string_value = InspectCert.Hex(CertItem()) }] },
+            ],
+        };
+        _factory.Http.Respond(InventoryUrl(steamId), HttpStatusCode.OK, Serialize(inventory));
+
+        var json = await ReadJson(await _factory.CreateClient().GetAsync($"/api/inventory?steamid={steamId}"));
+
+        var items = json.GetProperty("csgo_items").EnumerateArray().ToArray();
+        Assert.Equal(["3001", "3002", "3003"], items.Select(i => i.GetProperty("assetid").GetString()));
+
+        Assert.Equal(313u, items[0].GetProperty("existing_data").GetProperty("paintindex").GetUInt32());
+        Assert.Equal(ApiFactory.OrionPicture, items[0].GetProperty("icon_url").GetString());
+
+        Assert.Equal(JsonValueKind.Null, items[1].GetProperty("existing_data").ValueKind);
+        Assert.Equal("bare-usp-large", items[1].GetProperty("icon_url").GetString());
+
+        // A skin Steam pictures properly keeps Steam's icon, which is of this copy's own wear.
+        Assert.Equal(44u, items[2].GetProperty("existing_data").GetProperty("paintindex").GetUInt32());
+        Assert.Equal("painted-ak", items[2].GetProperty("icon_url").GetString());
+    }
+
+    [Fact]
     public async Task Dopplers_ArePricedByTheirDecodedPhase_AndByTheBlendUntilThen()
     {
         // Steam gives all three knives one description and one market_hash_name; the phase lives

@@ -29,7 +29,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public ApiFactory()
     {
-        _catalogs = CatalogDirectory.Create(Catalog);
+        _catalogs = CatalogDirectory.Create(Catalog).WithSkinImages(SkinImages);
         // The production default, "searches.db", resolves against the shared test working
         // directory, where concurrent test classes would trample each other's rows.
         _databasePath = Path.Combine(Path.GetTempPath(), $"csgoskin-tests-{Guid.NewGuid():N}.db");
@@ -78,14 +78,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     // is regenerated.
     public static ConstData Catalog { get; } = new()
     {
-        Items = new Dictionary<string, string> { ["7"] = "AK-47", ["507"] = "Karambit" },
-        Skins = new Dictionary<string, string> { ["0"] = "Vanilla", ["44"] = "Fire Serpent", ["415"] = "Doppler", ["418"] = "Doppler" },
+        Items = new Dictionary<string, string> { ["7"] = "AK-47", ["61"] = "USP-S", ["507"] = "Karambit" },
+        Skins = new Dictionary<string, string> { ["0"] = "Vanilla", ["44"] = "Fire Serpent", ["313"] = "Orion", ["415"] = "Doppler", ["418"] = "Doppler" },
         // Both paint kits are "Doppler" to Steam; only this map says which phase each one is.
         Doppler = new Dictionary<string, string> { ["415"] = "Ruby", ["418"] = "Phase 1" },
         Rarities = ["Stock", "Consumer Grade", "Industrial Grade", "Mil-Spec", "Restricted", "Classified", "Covert"],
         Qualities = new Dictionary<string, string> { ["3"] = "★", ["4"] = "Unique", ["9"] = "StatTrak™", ["12"] = "Souvenir" },
         Origins = new Dictionary<string, string> { ["8"] = "Found in Crate" },
+        // The one skin here whose icon Steam has lost: an inventory shows the catalog's picture of it.
+        UnpaintedIcons = ["61_313"],
     };
+
+    // A stand-in for skin-images.json, with the one picture a test asks for by address.
+    public const string OrionPicture =
+        "https://cdn.steamstatic.com/apps/730/icons/econ/default_generated/weapon_usp_silencer_cu_usp_spitfire_light_large.0000.png";
+
+    public static Dictionary<string, string> SkinImages { get; } = new() { ["61_313"] = OrionPicture };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

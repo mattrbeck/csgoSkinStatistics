@@ -45,6 +45,27 @@ RANGES_PATH = 'wwwroot/float-ranges.json'
 # kit (e.g. Case Hardened, idx 44) spans many weapons with a different image on each. The things
 # with no paint that can still be inspected - agents, medals, coins, pins - are "<defindex>_0".
 SKIN_IMAGES_PATH = 'skin-images.json'
+# The weapons with no finish on them. The site shows none of these: they are fetched to tell when
+# a skin has been handed its weapon's picture in place of its own, which SKIN_IMAGE_FIXES mends.
+BASE_WEAPONS_SOURCE = (
+    'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/base_weapons.json')
+# Skins that Steam itself pictures with no finish: Dual Berettas | Retribution, MAC-10 | Curse,
+# P90 | Desert Warfare, USP-S | Orion and CZ75-Auto | Poison Dart, the five taken out of the
+# Huntsman case that are still in its collection. Its market answers with the bare weapon's icon
+# for every wear of them, and the source reads its pictures off the market, so it repeats them.
+# Each gets the icon CS:GO shipped for it instead, which Steam's file CDN still serves: an older
+# render than its neighbours', and a plain file that takes no size suffix, but the painted gun.
+# The icon's name and hash are the skin's line in a CS:GO-era scripts/items/items_game_cdn.txt
+# (SteamDatabase/GameTracking-CSGO at 108f1682). A run says when Steam has mended one of these,
+# and when it has broken another.
+OLD_ICONS = 'https://cdn.steamstatic.com/apps/730/icons/econ/default_generated/'
+SKIN_IMAGE_FIXES = {
+    '2_307': ('weapon_elite_cu_retribution', '8527b45e34039b45dea9d304bb5892a1d0de5268'),
+    '17_310': ('weapon_mac10_cu_mac10_decay', 'eaddf6ddfa5975248fc134ccfc523ab11bf97070'),
+    '19_311': ('weapon_p90_cu_p90_scorpius', '8f1bc2f6afc4e7f9ffb7a451252461f5a1df07ad'),
+    '61_313': ('weapon_usp_silencer_cu_usp_spitfire', '883b877a8a57c9dd1128f2550ddd694d959f3150'),
+    '63_315': ('weapon_cz75a_am_nitrogen', 'ea1d17f7e0ba9fa71126a46b3ba99bf258dffe25'),
+}
 # Lives at the repo root next to const.json (loaded by the server), not under wwwroot:
 # the browser no longer downloads the whole catalog - the server resolves each decal and
 # sends only the handful of names/images an inventory actually uses.
@@ -97,6 +118,16 @@ def numeric_key_order(mapping):
                        key=lambda kv: (0, int(kv[0])) if kv[0].isdigit() else (1, 0)))
 
 
+# The longest opening every one of the strings shares - which is what the first and the last of
+# them, in order, share.
+def common_prefix(strings):
+    first, last = min(strings), max(strings)
+    length = 0
+    while length < len(first) and first[length] == last[length]:
+        length += 1
+    return first[:length]
+
+
 def fetch_json(url):
     try:
         with urllib.request.urlopen(url) as response:
@@ -117,6 +148,7 @@ agents = set()
 
 float_ranges = {}
 skin_images = {}
+skin_names = {}
 conflicts = []
 
 for skin in source_skins:
@@ -138,6 +170,7 @@ for skin in source_skins:
         float_ranges[paint_index] = range_
         if weapon_id is not None and steam_image(skin.get('image')):
             skin_images[f'{weapon_id}_{paint_index}'] = skin['image']
+            skin_names[f'{weapon_id}_{paint_index}'] = skin.get('name')
     if weapon_id is not None and weapon.get('name'):
         merge(const_data['items'], str(weapon_id), weapon['name'], 'item')
 
@@ -163,6 +196,10 @@ const_data['items'] = numeric_key_order(const_data['items'])
 # The definitions that are agents: the server names their rarity tiers as the game does
 # ("Master", where a weapon of the same tier is "Covert").
 const_data['agents'] = sorted(agents)
+# The skins whose own icon Steam has lost (SKIN_IMAGE_FIXES). An inventory card draws the icon
+# Steam sends with the item, not the catalog's picture, so the server has to be told which icons
+# to set aside for the catalog's.
+const_data['unpainted_icons'] = list(SKIN_IMAGE_FIXES)
 
 with open(CONST_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(const_data, ensure_ascii=False, indent=2) + '\n')
@@ -209,6 +246,37 @@ print(f'Wrote {len(sticker_data["stickers"])} stickers / '
       f'{len(sticker_data["keychains"])} keychains / '
       f'{len(sticker_data["patches"])} patches / '
       f'{len(sticker_data["highlights"])} highlights to {STICKERS_PATH}')
+
+# A skin pictured as its bare weapon is one Steam has lost the icon of (see SKIN_IMAGE_FIXES).
+# Steam's name for an economy image follows the icon's path in the game's files, so pictures from
+# one folder have names that open alike: the bare weapons share an opening no painted skin has.
+bare_images = [entry['image'] for entry in fetch_json(BASE_WEAPONS_SOURCE)
+               if '/economy/image/' in (entry.get('image') or '')]
+bare_prefix = common_prefix(bare_images) if bare_images else ''
+unpainted = {key for key, image in skin_images.items()
+             if bare_prefix and image.startswith(bare_prefix)}
+# A handful is Steam's doing. A large share is the names no longer working this way, and a check
+# that says nothing must not pass for one that found nothing.
+if not bare_prefix or len(unpainted) > len(skin_images) // 10:
+    print('WARNING: could not look for skins pictured as their bare weapon - the bare weapons\' '
+          f'pictures no longer stand apart ({len(bare_images)} of them, {len(unpainted)} skins '
+          'alike). Look at the new skins\' pictures by hand.', file=sys.stderr)
+else:
+    mended = sorted(key for key in SKIN_IMAGE_FIXES if key in skin_images and key not in unpainted)
+    if mended:
+        print('NOTE: the source no longer pictures these as their bare weapon. Check its picture '
+              'and drop the fix:\n  '
+              + '\n  '.join(f'{key} {skin_names.get(key)}: {skin_images[key]}' for key in mended),
+              file=sys.stderr)
+    unfixed = sorted(unpainted - SKIN_IMAGE_FIXES.keys())
+    if unfixed:
+        print('WARNING: pictured as the bare weapon, with no finish. Give each a picture in '
+              'SKIN_IMAGE_FIXES:\n  '
+              + '\n  '.join(f'{key} {skin_names.get(key)}' for key in unfixed), file=sys.stderr)
+# Applied whatever the check made of them: a fix is taken out by hand, not by a check going quiet.
+for key, (icon, sha1) in SKIN_IMAGE_FIXES.items():
+    skin_images[key] = f'{OLD_ICONS}{icon}_light_large.{sha1}.png'
+print(f'Replaced {len(SKIN_IMAGE_FIXES)} skin images Steam shows without their finish')
 
 with open(SKIN_IMAGES_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(skin_images, ensure_ascii=False, separators=(',', ':')) + '\n')

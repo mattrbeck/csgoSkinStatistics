@@ -38,6 +38,12 @@ internal sealed class CatalogDirectory : IDisposable
         return this;
     }
 
+    public CatalogDirectory WithSkinImages(Dictionary<string, string> skinImages)
+    {
+        Write("skin-images.json", skinImages);
+        return this;
+    }
+
     // Copies a catalog that ships with the app (resolved from the test working directory, where the
     // build drops it) so a test can assert against real data rather than a stub.
     public CatalogDirectory WithShippedCatalog(string fileName)

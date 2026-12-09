@@ -108,6 +108,21 @@ namespace CSGOSkinAPI.Services
         public string ResolveSkinImage(uint defindex, uint paintindex)
             => _skinImages.TryGetValue($"{defindex}_{paintindex}", out var image) ? image : "";
 
+        // The catalog's picture of a skin that Steam's own icon shows as the bare weapon, to draw
+        // in place of that icon; null for every other item. Steam's icon is the better picture
+        // wherever it is right - it is of the copy's own wear, the catalog's of the skin at its
+        // best - so only the skins const.json lists (unpainted_icons, written from
+        // SKIN_IMAGE_FIXES in scripts/update_skin_data.py, which says why there are any) give it up.
+        public string? ResolveUnpaintedIconFix(uint defindex, uint paintindex)
+        {
+            if (_constData.UnpaintedIcons is not { Count: > 0 } unpainted)
+            {
+                return null;
+            }
+            var key = $"{defindex}_{paintindex}";
+            return unpainted.Contains(key) && _skinImages.TryGetValue(key, out var image) ? image : null;
+        }
+
         public ItemInformation GetItemInformation(CEconItemPreviewDataBlock item)
         {
             // Paint-less items (passes, some medals, ...) reuse this lookup for their

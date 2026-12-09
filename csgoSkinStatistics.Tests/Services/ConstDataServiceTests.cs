@@ -1,4 +1,7 @@
+using System.Text.Json;
 using CSGOSkinAPI.Models;
+using CSGOSkinAPI.Services;
+using csgoSkinStatistics.Tests.Controllers;
 using SteamKit2.GC.CSGO.Internal;
 using Xunit;
 
@@ -25,6 +28,54 @@ public class ConstDataServiceTests
 
         Assert.Equal("AK-47", itemInfo.Type);
         Assert.Equal("Redline", itemInfo.Name);
+    }
+
+    [Fact]
+    public void ResolveUnpaintedIconFix_GivesTheCatalogsPicture_OnlyForTheSkinsListed()
+    {
+        using var catalogs = CatalogDirectory.Create(new ConstData { UnpaintedIcons = ["61_313", "2_307"] })
+            .WithSkinImages(new()
+            {
+                ["61_313"] = "https://cdn.steamstatic.com/orion.png",
+                ["38_312"] = "https://community.steamstatic.com/economy/image/CYREX",
+            });
+        var service = catalogs.Build();
+
+        Assert.Equal("https://cdn.steamstatic.com/orion.png", service.ResolveUnpaintedIconFix(61, 313));
+        // Not listed: Steam's icon of it is right, and stays.
+        Assert.Null(service.ResolveUnpaintedIconFix(38, 312));
+        // Listed, but the catalog has no picture of it: nothing to draw in the icon's place.
+        Assert.Null(service.ResolveUnpaintedIconFix(2, 307));
+    }
+
+    [Fact]
+    public void ResolveUnpaintedIconFix_IsNull_ForACatalogThatListsNone()
+    {
+        using var catalogs = CatalogDirectory.Create(AkRedline())
+            .WithSkinImages(new() { ["7_179"] = "https://community.steamstatic.com/economy/image/REDLINE" });
+
+        Assert.Null(catalogs.Build().ResolveUnpaintedIconFix(7, 179));
+    }
+
+    // The shipped catalogs, read as the app reads them. The list is written into const.json by
+    // scripts/update_skin_data.py and the pictures into skin-images.json; this is the two agreeing,
+    // on the name the server reads the list by and on a host the page's img-src lets it draw.
+    [Fact]
+    public void ShippedCatalog_HasAPictureOnSteamsCdn_ForEverySkinItListsAsPicturedBare()
+    {
+        var root = FixtureModeFactory.RepositoryRoot;
+        using var constJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "const.json")));
+        var listed = constJson.RootElement.GetProperty("unpainted_icons").EnumerateArray()
+            .Select(key => key.GetString()!).ToArray();
+        var service = new ConstDataService(root);
+
+        foreach (var key in listed)
+        {
+            var ids = key.Split('_').Select(uint.Parse).ToArray();
+            var picture = service.ResolveUnpaintedIconFix(ids[0], ids[1]);
+            Assert.True(picture != null, $"{key} is listed in const.json but the server has no picture to give for it");
+            Assert.Matches(@"^https://[^/]+\.steamstatic\.com/", picture);
+        }
     }
 
     [Fact]

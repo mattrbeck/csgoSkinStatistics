@@ -87,6 +87,9 @@ namespace CSGOSkinAPI.Services
             // Steam's market_hash_name is one name for every phase of a Doppler; only the decoded
             // item says which phase this copy is. Null when there is nothing decoded to ask.
             string? priceVersion = null;
+            // Steam pictures a few skins as the bare weapon; only the decoded item says this copy
+            // is one of them. Null for everything else, which keeps Steam's icon.
+            string? pictureForSteamIcon = null;
             if (parsed.HasValue)
             {
                 var (s, a, d, m, directItem) = parsed.Value;
@@ -95,6 +98,7 @@ namespace CSGOSkinAPI.Services
                 {
                     var itemInfo = constDataService.GetItemInformation(decoded);
                     priceVersion = itemInfo.PriceVersion;
+                    pictureForSteamIcon = constDataService.ResolveUnpaintedIconFix(decoded.defindex, decoded.paintindex);
                     // Without its own price: it would be the same nine fields as `price` below,
                     // priced from the same phase, and the page reads only the outer one.
                     existingItemData = ItemResponse.CreateResponse(
@@ -122,7 +126,13 @@ namespace CSGOSkinAPI.Services
                 // setSteamImage in decals.js), and either hash resizes. The large render is the
                 // better source when Steam offers it. Steam's classid/instanceid/name_color are
                 // not sent at all - nothing reads them.
-                icon_url = string.IsNullOrEmpty(description.icon_url_large) ? description.icon_url : description.icon_url_large,
+                //
+                // A hash, then, for all but the skins Steam's icon shows with no finish on them:
+                // those carry the catalog's picture here, a whole address, which the page draws
+                // as it comes. In this field and not one of its own, which every other item of a
+                // 2,000-item inventory would carry empty.
+                icon_url = pictureForSteamIcon
+                    ?? (string.IsNullOrEmpty(description.icon_url_large) ? description.icon_url : description.icon_url_large),
                 assetid = asset.assetid,
                 existing_data = existingItemData
             };

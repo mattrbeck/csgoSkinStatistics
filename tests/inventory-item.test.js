@@ -540,6 +540,16 @@ describe('links and image', () => {
     expect(image.getAttribute('srcset')).not.toContain('SMALL');
   });
 
+  test('a whole address where the hash would be is drawn as it comes', () => {
+    // What the server sends for a skin Steam's own icon shows with no finish on it: the
+    // catalog's picture, a plain file that takes no size suffix.
+    const PICTURE = 'https://cdn.steamstatic.com/apps/730/icons/econ/default_generated/weapon_usp_silencer_cu_usp_spitfire_light_large.883b.png';
+    const image = field(makeCard({ name: 'USP-S | Orion', icon_url: PICTURE }), 'image');
+
+    expect(image.src).toBe(PICTURE);
+    expect(image.hasAttribute('srcset')).toBe(false);
+  });
+
   test('an item with no image at all gets the placeholder, and no leftover srcset', () => {
     const image = field(makeCard({ name: 'X' }), 'image');
     expect(image.src).toMatch(/^data:image\/svg\+xml,/);

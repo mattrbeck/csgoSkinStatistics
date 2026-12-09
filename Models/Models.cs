@@ -44,6 +44,10 @@ namespace CSGOSkinAPI.Models
         public Dictionary<string, string>? Origins { get; set; }
         // The definitions that are agents, which name their rarity tiers differently.
         public HashSet<uint>? Agents { get; set; }
+        // The skins ("<defindex>_<paintindex>") Steam's own icon shows as the bare weapon, with no
+        // finish on it. See ConstDataService.ResolveUnpaintedIconFix.
+        [JsonPropertyName("unpainted_icons")]
+        public HashSet<string>? UnpaintedIcons { get; set; }
 
         public static readonly string[] FireIceNames = ["", "1st Max", "2nd Max", "3rd Max", "4th Max", "5th Max", "6th Max", "7th Max", "8th Max", "9th Max", "10th Max", "FFI"];
     }

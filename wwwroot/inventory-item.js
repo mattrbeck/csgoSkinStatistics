@@ -910,10 +910,12 @@ class InventoryItem extends HTMLElement {
       // The stage shows the art at 96x72, so ask for that rather than the full-size render
       // (setSteamImage, which also says which of Steam's hosts it is asked of).
       // `icon_url_large` is only in inventories cached before the server stopped sending both.
+      // A whole address in its place is the catalog's picture, which the server sends for the
+      // few skins Steam's own icon shows with no finish on them. It is used as it comes.
       const icon = this.itemData.icon_url_large || this.itemData.icon_url;
       if (icon) {
         setSteamImage(imageElement,
-          `${STEAM_IMAGE_HOST}/economy/image/${icon}`, 96, 72);
+          /^https:\/\//.test(icon) ? icon : `${STEAM_IMAGE_HOST}/economy/image/${icon}`, 96, 72);
       } else {
         // Nothing to show: an empty frame's outline, so the stage is not just a dark box.
         imageElement.removeAttribute('srcset');
