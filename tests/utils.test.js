@@ -50,9 +50,9 @@ describe('Hash and URL Management', () => {
     const steamId = '76561198123456789';
     window.location.hash = steamId;
 
-    expect(window.location.hash).toBe(steamId);
-    // In mock environment, hash doesn't have # prefix, so no need to substring
-    expect(decodeURIComponent(window.location.hash)).toBe(steamId);
+    // The browser adds the # prefix, so readers strip it as post.js does
+    expect(window.location.hash).toBe('#' + steamId);
+    expect(decodeURIComponent(window.location.hash.substring(1))).toBe(steamId);
   });
 
   test('should handle URL encoded hash values', () => {
