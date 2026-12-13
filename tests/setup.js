@@ -9,23 +9,6 @@ global.console = {
   error: jest.fn(),
 };
 
-// Mock window.location for tests that manipulate the URL
-delete window.location;
-window.location = {
-  hash: '',
-  href: 'http://localhost/',
-  origin: 'http://localhost',
-  protocol: 'http:',
-  host: 'localhost',
-  hostname: 'localhost',
-  port: '',
-  pathname: '/',
-  search: '',
-  assign: jest.fn(),
-  replace: jest.fn(),
-  reload: jest.fn(),
-};
-
 // Mock fetch for API calls. The default returns a resolvable (but empty) response so that
 // modules which kick off a fetch at load time (e.g. inventory.js fetching float-ranges.json)
 // can be required without throwing; individual tests override it with mockResolvedValueOnce etc.
