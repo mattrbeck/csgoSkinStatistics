@@ -1,4 +1,7 @@
 module.exports = [
+  // The 3D item view's two files are build output: ES modules put together from
+  // docs/prototypes/render/site by tools/build_client.mjs, and edited there.
+  { ignores: ["wwwroot/skin3d.js", "wwwroot/skin3d-worker.js"] },
   {
     files: ["**/*.mjs"],
     languageOptions: {

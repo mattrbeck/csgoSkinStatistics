@@ -1,0 +1,7614 @@
+{
+ "weapon_deagle": {
+  "entry": "1",
+  "defindex": 1,
+  "camera": {
+   "angle": [
+    -1.7,
+    -131.0,
+    -3.79
+   ],
+   "fovV": 16.8,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 26.1,
+   "target": [
+    1.14,
+    -44.01,
+    0.25
+   ],
+   "nudge": [
+    0.0,
+    0.56,
+    -0.13
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -28.0,
+     138.600006,
+     0.0
+    ],
+    "brightness": 1.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -12.2,
+     6.0,
+     0.0
+    ],
+    "brightness": 4.14,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_elite": {
+  "entry": "2",
+  "defindex": 2,
+  "camera": {
+   "angle": [
+    0.0,
+    -90.0,
+    -1.98
+   ],
+   "fovV": 20.0,
+   "fovH": 18.0,
+   "znear": 4.0,
+   "distance": 37.5,
+   "target": [
+    -0.53,
+    -44.24,
+    1.08
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    -0.16
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -32.799999,
+     153.199997,
+     0.0
+    ],
+    "brightness": 3.34,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     8.8,
+     7.4,
+     0.0
+    ],
+    "brightness": 2.39,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_fiveseven": {
+  "entry": "3",
+  "defindex": 3,
+  "camera": {
+   "angle": [
+    1.67,
+    -125.38,
+    -2.28
+   ],
+   "fovV": 48.0,
+   "fovH": 69.53,
+   "znear": 4.0,
+   "distance": 7.3,
+   "target": [
+    0.51,
+    -44.01,
+    0.38
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.05
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -0.2,
+     119.800003,
+     0.0
+    ],
+    "brightness": 2.76,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     28.0,
+     13.8,
+     0.0
+    ],
+    "brightness": 3.56,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_glock": {
+  "entry": "4",
+  "defindex": 4,
+  "camera": {
+   "angle": [
+    1.67,
+    -125.38,
+    -2.28
+   ],
+   "fovV": 15.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 19.9,
+   "target": [
+    0.54,
+    -44.01,
+    0.28
+   ],
+   "nudge": [
+    0.0,
+    0.56,
+    -0.03
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -5.0,
+     109.0,
+     0.0
+    ],
+    "brightness": 3.58,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -16.0,
+     13.8,
+     0.0
+    ],
+    "brightness": 3.75,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     37.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_ak47": {
+  "entry": "7",
+  "defindex": 7,
+  "camera": {
+   "angle": [
+    -2.0,
+    -135.0,
+    -3.56
+   ],
+   "fovV": 13.7,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 53.799999,
+   "target": [
+    5.96,
+    -44.01,
+    0.51
+   ],
+   "nudge": [
+    -0.09,
+    2.24,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     56.0,
+     126.400002,
+     0.0
+    ],
+    "brightness": 2.36,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     20.200001,
+     -7.4,
+     0.0
+    ],
+    "brightness": 1.04,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_aug": {
+  "entry": "8",
+  "defindex": 8,
+  "camera": {
+   "angle": [
+    -4.0,
+    -139.0,
+    -4.57
+   ],
+   "fovV": 19.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 45.799999,
+   "target": [
+    3.68,
+    -44.04,
+    0.96
+   ],
+   "nudge": [
+    0.14,
+    0.4,
+    -0.68
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -8.6,
+     141.199997,
+     0.0
+    ],
+    "brightness": 2.92,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     137.399994,
+     180.0,
+     0.0
+    ],
+    "brightness": 1.67,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_awp": {
+  "entry": "9",
+  "defindex": 9,
+  "camera": {
+   "angle": [
+    -5.0,
+    -149.100006,
+    0.41
+   ],
+   "fovV": 12.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 62.099998,
+   "target": [
+    1.98,
+    -43.97,
+    0.15
+   ],
+   "nudge": [
+    2.48,
+    -2.85,
+    -0.83
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -34.0,
+     118.599998,
+     0.0
+    ],
+    "brightness": 3.34,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     32.400002,
+     -15.2,
+     0.0
+    ],
+    "brightness": 1.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_famas": {
+  "entry": "10",
+  "defindex": 10,
+  "camera": {
+   "angle": [
+    -9.1,
+    -130.0,
+    -2.34
+   ],
+   "fovV": 17.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 54.299999,
+   "target": [
+    5.78,
+    -44.02,
+    0.67
+   ],
+   "nudge": [
+    -0.5,
+    3.88,
+    -1.21
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -25.200001,
+     121.800003,
+     0.0
+    ],
+    "brightness": 2.41,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     62.0,
+     -3.6,
+     0.0
+    ],
+    "brightness": 2.04,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_g3sg1": {
+  "entry": "11",
+  "defindex": 11,
+  "camera": {
+   "angle": [
+    -7.8,
+    -147.0,
+    -0.23
+   ],
+   "fovV": 14.5,
+   "fovH": 26.8,
+   "znear": 4.0,
+   "distance": 45.299999,
+   "target": [
+    7.36,
+    -43.94,
+    0.39
+   ],
+   "nudge": [
+    0.0,
+    0.11,
+    -0.64
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -55.799999,
+     119.599998,
+     0.0
+    ],
+    "brightness": 2.73,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     25.0,
+     -4.0,
+     0.0
+    ],
+    "brightness": 1.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_galilar": {
+  "entry": "13",
+  "defindex": 13,
+  "camera": {
+   "angle": [
+    -7.5,
+    -133.199997,
+    -2.19
+   ],
+   "fovV": 16.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 48.599998,
+   "target": [
+    4.38,
+    -44.04,
+    1.18
+   ],
+   "nudge": [
+    0.87,
+    1.98,
+    -1.53
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -14.2,
+     132.600006,
+     0.0
+    ],
+    "brightness": 3.54,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     71.800003,
+     -0.2,
+     0.0
+    ],
+    "brightness": 4.34,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_m249": {
+  "entry": "14",
+  "defindex": 14,
+  "camera": {
+   "angle": [
+    -22.5,
+    -143.199997,
+    -2.19
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 59.099998,
+   "target": [
+    7.31,
+    -44.06,
+    1.64
+   ],
+   "nudge": [
+    -0.9,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -57.799999,
+     42.799999,
+     0.0
+    ],
+    "brightness": 2.82,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     70.199997,
+     13.2,
+     0.0
+    ],
+    "brightness": 4.82,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_m4a1": {
+  "entry": "16",
+  "defindex": 16,
+  "camera": {
+   "angle": [
+    -4.8,
+    -137.300003,
+    -2.3
+   ],
+   "fovV": 15.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 48.700001,
+   "target": [
+    5.74,
+    -43.99,
+    -0.33
+   ],
+   "nudge": [
+    0.0,
+    1.68,
+    0.41
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -111.0,
+     -137.399994,
+     0.0
+    ],
+    "brightness": 3.83,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -7.8,
+     4.0,
+     0.0
+    ],
+    "brightness": 3.98,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_mac10": {
+  "entry": "17",
+  "defindex": 17,
+  "camera": {
+   "angle": [
+    -13.1,
+    -130.899994,
+    -2.02
+   ],
+   "fovV": 20.0,
+   "fovH": 16.0,
+   "znear": 4.0,
+   "distance": 39.200001,
+   "target": [
+    0.8,
+    -44.04,
+    0.51
+   ],
+   "nudge": [
+    -0.46,
+    0.0,
+    -0.2
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -6.2,
+     122.0,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     51.200001,
+     2.6,
+     0.0
+    ],
+    "brightness": 3.42,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_p90": {
+  "entry": "19",
+  "defindex": 19,
+  "camera": {
+   "angle": [
+    -9.1,
+    -129.0,
+    -2.29
+   ],
+   "fovV": 15.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 37.799999,
+   "target": [
+    2.52,
+    -43.9,
+    0.68
+   ],
+   "nudge": [
+    -1.38,
+    0.0,
+    0.57
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     3.6,
+     117.599998,
+     0.0
+    ],
+    "brightness": 2.5,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     9.0,
+     -1.4,
+     0.0
+    ],
+    "brightness": 3.51,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_mp5sd": {
+  "entry": "23",
+  "defindex": 23,
+  "camera": {
+   "angle": [
+    -4.6,
+    -132.699997,
+    -2.02
+   ],
+   "fovV": 14.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 53.700001,
+   "target": [
+    3.72,
+    -44.07,
+    0.92
+   ],
+   "nudge": [
+    -0.52,
+    0.0,
+    -0.22
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     2.4,
+     105.599998,
+     0.0
+    ],
+    "brightness": 5.16,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     9.0,
+     0.0,
+     0.0
+    ],
+    "brightness": 3.19,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     44.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_ump45": {
+  "entry": "24",
+  "defindex": 24,
+  "camera": {
+   "angle": [
+    -4.7,
+    -130.399994,
+    -2.0
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 51.099998,
+   "target": [
+    3.68,
+    -44.04,
+    0.61
+   ],
+   "nudge": [
+    -1.97,
+    0.0,
+    -0.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     3.6,
+     124.0,
+     0.0
+    ],
+    "brightness": 4.06,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     0.8,
+     0.4,
+     0.0
+    ],
+    "brightness": 4.33,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_xm1014": {
+  "entry": "25",
+  "defindex": 25,
+  "camera": {
+   "angle": [
+    -4.8,
+    -138.800003,
+    -4.34
+   ],
+   "fovV": 11.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 53.5,
+   "target": [
+    4.54,
+    -44.02,
+    0.48
+   ],
+   "nudge": [
+    -0.15,
+    0.0,
+    0.11
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -19.0,
+     149.600006,
+     0.0
+    ],
+    "brightness": 4.28,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     15.6,
+     4.2,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_bizon": {
+  "entry": "26",
+  "defindex": 26,
+  "camera": {
+   "angle": [
+    -6.1,
+    -132.0,
+    -2.01
+   ],
+   "fovV": 12.2,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 51.5,
+   "target": [
+    4.16,
+    -44.02,
+    0.31
+   ],
+   "nudge": [
+    -0.71,
+    0.58,
+    0.36
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -2.2,
+     106.199997,
+     0.0
+    ],
+    "brightness": 3.34,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -26.0,
+     0.6,
+     0.0
+    ],
+    "brightness": 3.58,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_mag7": {
+  "entry": "27",
+  "defindex": 27,
+  "camera": {
+   "angle": [
+    -8.6,
+    -135.399994,
+    -2.83
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 40.599998,
+   "target": [
+    2.19,
+    -44.05,
+    0.85
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    -0.17
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -36.0,
+     115.599998,
+     0.0
+    ],
+    "brightness": 3.23,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     28.6,
+     4.8,
+     0.0
+    ],
+    "brightness": 3.86,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_negev": {
+  "entry": "28",
+  "defindex": 28,
+  "camera": {
+   "angle": [
+    -10.6,
+    -145.800003,
+    -2.18
+   ],
+   "fovV": 17.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 51.0,
+   "target": [
+    5.53,
+    -44.02,
+    0.51
+   ],
+   "nudge": [
+    0.63,
+    0.0,
+    -0.8
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -155.399994,
+     -88.400002,
+     0.0
+    ],
+    "brightness": 2.48,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     45.400002,
+     7.0,
+     0.0
+    ],
+    "brightness": 1.06,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     40.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_sawedoff": {
+  "entry": "29",
+  "defindex": 29,
+  "camera": {
+   "angle": [
+    -6.0,
+    -132.800003,
+    -1.8
+   ],
+   "fovV": 10.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 43.900002,
+   "target": [
+    3.14,
+    -43.98,
+    0.6
+   ],
+   "nudge": [
+    -1.24,
+    0.0,
+    -0.2
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -45.400002,
+     65.199997,
+     0.0
+    ],
+    "brightness": 1.45,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     24.4,
+     4.4,
+     0.0
+    ],
+    "brightness": 2.76,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_tec9": {
+  "entry": "30",
+  "defindex": 30,
+  "camera": {
+   "angle": [
+    0.0,
+    -125.0,
+    -2.28
+   ],
+   "fovV": 45.5,
+   "fovH": 63.74,
+   "znear": 4.0,
+   "distance": 14.2,
+   "target": [
+    0.92,
+    -44.02,
+    0.49
+   ],
+   "nudge": [
+    0.0,
+    0.02,
+    -0.01
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -9.8,
+     122.400002,
+     0.0
+    ],
+    "brightness": 2.74,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     27.799999,
+     9.2,
+     0.0
+    ],
+    "brightness": 3.89,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_taser": {
+  "entry": "31",
+  "defindex": 31,
+  "camera": {
+   "angle": [
+    -5.8,
+    -129.699997,
+    0.0
+   ],
+   "fovV": 18.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 26.0,
+   "target": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "nudge": [
+    -0.29,
+    -0.5,
+    0.24
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -13.4,
+     119.800003,
+     0.0
+    ],
+    "brightness": 3.74,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     5.4,
+     3.2,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_hkp2000": {
+  "entry": "32",
+  "defindex": 32,
+  "camera": {
+   "angle": [
+    1.67,
+    -125.38,
+    -2.28
+   ],
+   "fovV": 17.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 20.6,
+   "target": [
+    0.62,
+    -44.01,
+    0.35
+   ],
+   "nudge": [
+    0.0,
+    0.69,
+    -0.1
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -5.8,
+     110.199997,
+     0.0
+    ],
+    "brightness": 3.28,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     6.4,
+     9.2,
+     0.0
+    ],
+    "brightness": 2.1,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     36.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_mp7": {
+  "entry": "33",
+  "defindex": 33,
+  "camera": {
+   "angle": [
+    -5.6,
+    -135.199997,
+    -2.01
+   ],
+   "fovV": 20.0,
+   "fovH": 19.0,
+   "znear": 4.0,
+   "distance": 37.099998,
+   "target": [
+    1.46,
+    -44.04,
+    0.57
+   ],
+   "nudge": [
+    -0.94,
+    0.0,
+    -0.51
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     25.799999,
+     135.399994,
+     0.0
+    ],
+    "brightness": 3.13,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -10.6,
+     25.6,
+     0.0
+    ],
+    "brightness": 3.83,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_mp9": {
+  "entry": "34",
+  "defindex": 34,
+  "camera": {
+   "angle": [
+    -6.0,
+    -125.599998,
+    -2.43
+   ],
+   "fovV": 28.0,
+   "fovH": 39.32,
+   "znear": 4.0,
+   "distance": 26.200001,
+   "target": [
+    0.5,
+    -43.99,
+    -0.2
+   ],
+   "nudge": [
+    -1.52,
+    0.0,
+    0.1
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     1.4,
+     114.400002,
+     0.0
+    ],
+    "brightness": 2.84,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -0.2,
+     19.200001,
+     0.0
+    ],
+    "brightness": 2.87,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     39.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_nova": {
+  "entry": "35",
+  "defindex": 35,
+  "camera": {
+   "angle": [
+    -7.3,
+    -138.199997,
+    -4.35
+   ],
+   "fovV": 20.0,
+   "fovH": 39.32,
+   "znear": 4.0,
+   "distance": 35.099998,
+   "target": [
+    5.39,
+    -44.04,
+    1.03
+   ],
+   "nudge": [
+    1.48,
+    0.0,
+    0.2
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -15.6,
+     106.0,
+     0.0
+    ],
+    "brightness": 4.97,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     33.799999,
+     6.0,
+     0.0
+    ],
+    "brightness": 1.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_p250": {
+  "entry": "36",
+  "defindex": 36,
+  "camera": {
+   "angle": [
+    -5.6,
+    -132.399994,
+    -2.28
+   ],
+   "fovV": 17.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 21.700001,
+   "target": [
+    0.42,
+    -44.01,
+    0.27
+   ],
+   "nudge": [
+    0.0,
+    0.22,
+    -0.13
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -3.2,
+     125.800003,
+     0.0
+    ],
+    "brightness": 3.29,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     14.6,
+     9.4,
+     0.0
+    ],
+    "brightness": 2.37,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     33.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_scar20": {
+  "entry": "38",
+  "defindex": 38,
+  "camera": {
+   "angle": [
+    -9.3,
+    -144.600006,
+    -0.22
+   ],
+   "fovV": 12.5,
+   "fovH": 26.47,
+   "znear": 4.0,
+   "distance": 51.5,
+   "target": [
+    6.8,
+    -43.94,
+    0.37
+   ],
+   "nudge": [
+    0.33,
+    0.31,
+    -1.02
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     16.4,
+     130.0,
+     0.0
+    ],
+    "brightness": 2.14,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     22.799999,
+     -0.2,
+     0.0
+    ],
+    "brightness": 1.83,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_sg556": {
+  "entry": "39",
+  "defindex": 39,
+  "camera": {
+   "angle": [
+    -12.0,
+    -130.0,
+    -3.74
+   ],
+   "fovV": 12.5,
+   "fovH": 26.47,
+   "znear": 4.0,
+   "distance": 57.700001,
+   "target": [
+    4.74,
+    -44.02,
+    0.57
+   ],
+   "nudge": [
+    -0.73,
+    1.42,
+    -0.57
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     22.200001,
+     118.800003,
+     0.0
+    ],
+    "brightness": 3.58,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     29.0,
+     15.0,
+     0.0
+    ],
+    "brightness": 2.16,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_ssg08": {
+  "entry": "40",
+  "defindex": 40,
+  "camera": {
+   "angle": [
+    -5.4,
+    -144.100006,
+    -2.34
+   ],
+   "fovV": 12.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 60.900002,
+   "target": [
+    3.99,
+    -44.0,
+    0.11
+   ],
+   "nudge": [
+    -0.43,
+    0.38,
+    -0.77
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -2.2,
+     140.199997,
+     0.0
+    ],
+    "brightness": 2.48,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     75.0,
+     18.4,
+     0.0
+    ],
+    "brightness": 4.65,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     38.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knifegg": {
+  "entry": "41",
+  "defindex": 41,
+  "camera": {
+   "angle": [
+    6.5,
+    115.7,
+    0.0
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 32.2,
+   "target": [
+    -0.12,
+    -43.83,
+    0.91
+   ],
+   "nudge": [
+    0.43,
+    0.33,
+    -1.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -51.2,
+    37.8,
+    -9.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     5.2,
+     108.400002,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     85.0,
+     -107.400002,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife": {
+  "entry": "42",
+  "defindex": 42,
+  "camera": {
+   "angle": [
+    6.5,
+    115.7,
+    0.0
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 32.2,
+   "target": [
+    -0.12,
+    -43.83,
+    0.91
+   ],
+   "nudge": [
+    0.43,
+    0.33,
+    -1.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -51.2,
+    37.8,
+    -9.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     5.2,
+     108.400002,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     85.0,
+     -107.400002,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_flashbang": {
+  "entry": "43",
+  "defindex": 43,
+  "camera": {
+   "angle": [
+    13.37,
+    -46.77,
+    -0.86
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 11.01,
+   "target": [
+    0.01,
+    -44.13,
+    0.41
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_hegrenade": {
+  "entry": "44",
+  "defindex": 44,
+  "camera": {
+   "angle": [
+    13.37,
+    -46.77,
+    -0.86
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 10.16,
+   "target": [
+    0.0,
+    -44.11,
+    0.35
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_smokegrenade": {
+  "entry": "45",
+  "defindex": 45,
+  "camera": {
+   "angle": [
+    13.37,
+    -46.77,
+    -0.2
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 8.64,
+   "target": [
+    -0.13,
+    -43.99,
+    -0.05
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_molotov": {
+  "entry": "46",
+  "defindex": 46,
+  "camera": {
+   "angle": [
+    4.57,
+    -74.67,
+    -0.15
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 22.58,
+   "target": [
+    0.89,
+    -44.16,
+    1.93
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_decoy": {
+  "entry": "47",
+  "defindex": 47,
+  "camera": {
+   "angle": [
+    13.37,
+    -46.77,
+    -0.86
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 11.01,
+   "target": [
+    0.01,
+    -44.13,
+    0.41
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_incgrenade": {
+  "entry": "48",
+  "defindex": 48,
+  "camera": {
+   "angle": [
+    13.37,
+    -46.77,
+    -0.2
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 8.64,
+   "target": [
+    -0.13,
+    -43.99,
+    -0.05
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_c4": {
+  "entry": "49",
+  "defindex": 49,
+  "camera": {
+   "angle": [
+    20.9,
+    104.0,
+    -11.09
+   ],
+   "fovV": 30.0,
+   "fovH": 22.5,
+   "znear": 4.0,
+   "distance": 24.1,
+   "target": [
+    -0.67,
+    -43.99,
+    0.07
+   ],
+   "nudge": [
+    0.48,
+    0.7,
+    -0.04
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    9.6,
+    -143.0,
+    36.599998
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     93.199997,
+     109.400002,
+     0.0
+    ],
+    "brightness": 1.63,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -22.6,
+     -36.400002,
+     0.0
+    ],
+    "brightness": 1.96,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_healthshot": {
+  "entry": "57",
+  "defindex": 57,
+  "camera": {
+   "angle": [
+    4.18,
+    145.66,
+    31.86
+   ],
+   "fovV": 45.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 15.07,
+   "target": [
+    -0.37,
+    -44.03,
+    -0.21
+   ],
+   "nudge": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     0.0,
+     121.8,
+     0.0
+    ],
+    "brightness": 3.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     19.4,
+     16.4,
+     0.0
+    ],
+    "brightness": 4.35,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_t": {
+  "entry": "59",
+  "defindex": 59,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 27.4,
+   "target": [
+    -0.09,
+    -43.96,
+    0.21
+   ],
+   "nudge": [
+    0.2,
+    -0.33,
+    -0.74
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    16.6,
+    22.0,
+    -4.2
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     2.0,
+     108.400002,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -26.799999,
+     -163.600006,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_m4a1_silencer": {
+  "entry": "60",
+  "defindex": 60,
+  "camera": {
+   "angle": [
+    -5.7,
+    -135.0,
+    -2.3
+   ],
+   "fovV": 10.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 70.300003,
+   "target": [
+    8.15,
+    -44.0,
+    -0.08
+   ],
+   "nudge": [
+    0.07,
+    2.94,
+    -0.31
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -53.799999,
+     98.599998,
+     0.0
+    ],
+    "brightness": 2.47,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     118.199997,
+     -180.0,
+     0.0
+    ],
+    "brightness": 1.65,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_usp_silencer": {
+  "entry": "61",
+  "defindex": 61,
+  "camera": {
+   "angle": [
+    -1.0,
+    -125.0,
+    -2.03
+   ],
+   "fovV": 13.5,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 31.299999,
+   "target": [
+    1.62,
+    -44.04,
+    0.91
+   ],
+   "nudge": [
+    0.69,
+    2.03,
+    -0.22
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -10.4,
+     109.199997,
+     0.0
+    ],
+    "brightness": 3.32,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -3.2,
+     4.0,
+     0.0
+    ],
+    "brightness": 2.23,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_cz75a": {
+  "entry": "63",
+  "defindex": 63,
+  "camera": {
+   "angle": [
+    -1.2,
+    -130.0,
+    -2.04
+   ],
+   "fovV": 20.0,
+   "fovH": 19.0,
+   "znear": 4.0,
+   "distance": 24.700001,
+   "target": [
+    0.71,
+    -44.0,
+    0.02
+   ],
+   "nudge": [
+    0.0,
+    0.22,
+    0.19
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     23.200001,
+     128.399994,
+     0.0
+    ],
+    "brightness": 1.42,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     17.200001,
+     9.6,
+     0.0
+    ],
+    "brightness": 4.16,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_revolver": {
+  "entry": "64",
+  "defindex": 64,
+  "camera": {
+   "angle": [
+    -3.8,
+    -130.100006,
+    -3.79
+   ],
+   "fovV": 20.0,
+   "fovH": 22.0,
+   "znear": 4.0,
+   "distance": 25.5,
+   "target": [
+    1.33,
+    -44.02,
+    0.48
+   ],
+   "nudge": [
+    0.0,
+    0.73,
+    -0.41
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.69,
+     0.72,
+     0.72
+    ],
+    "angle": [
+     -23.200001,
+     120.0,
+     0.0
+    ],
+    "brightness": 2.64,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     10.8,
+     9.6,
+     0.0
+    ],
+    "brightness": 2.52,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     31.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_bayonet": {
+  "entry": "500",
+  "defindex": 500,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    66.24
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 29.299999,
+   "target": [
+    -0.58,
+    -43.64,
+    1.99
+   ],
+   "nudge": [
+    0.46,
+    0.31,
+    -1.88
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    14.4,
+    37.799999,
+    -9.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     0.2,
+     111.199997,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     12.0,
+     -141.0,
+     0.0
+    ],
+    "brightness": 3.88,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_css": {
+  "entry": "503",
+  "defindex": 503,
+  "camera": {
+   "angle": [
+    19.0,
+    111.220001,
+    67.93
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 31.200001,
+   "target": [
+    -0.69,
+    -43.75,
+    1.36
+   ],
+   "nudge": [
+    0.57,
+    0.05,
+    -1.88
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    16.4,
+    31.799999,
+    -9.4
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     20.0,
+     106.400002,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -43.0,
+     -155.0,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_flip": {
+  "entry": "505",
+  "defindex": 505,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    71.73
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 28.1,
+   "target": [
+    -0.32,
+    -43.73,
+    1.5
+   ],
+   "nudge": [
+    0.58,
+    -0.04,
+    -1.94
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    18.4,
+    28.799999,
+    -12.2
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     64.800003,
+     114.800003,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -15.8,
+     -149.199997,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_gut": {
+  "entry": "506",
+  "defindex": 506,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 30.200001,
+   "target": [
+    -0.85,
+    -43.76,
+    1.34
+   ],
+   "nudge": [
+    0.06,
+    0.28,
+    -1.58
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    18.799999,
+    17.200001,
+    -9.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     37.599998,
+     66.599998,
+     0.0
+    ],
+    "brightness": 3.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -37.400002,
+     -147.0,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_karambit": {
+  "entry": "507",
+  "defindex": 507,
+  "camera": {
+   "angle": [
+    10.23,
+    95.32,
+    20.71
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 25.200001,
+   "target": [
+    -2.08,
+    -43.72,
+    1.53
+   ],
+   "nudge": [
+    -0.25,
+    0.33,
+    -1.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -2.6,
+    14.2,
+    -5.6
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     -13.0,
+     94.599998,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     2.2,
+     -126.0,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_m9_bayonet": {
+  "entry": "508",
+  "defindex": 508,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 30.5,
+   "target": [
+    -0.14,
+    -43.79,
+    1.18
+   ],
+   "nudge": [
+    0.43,
+    0.33,
+    -1.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    15.8,
+    19.799999,
+    3.8
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     9.4,
+     53.599998,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -32.400002,
+     -140.399994,
+     0.0
+    ],
+    "brightness": 3.48,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_tactical": {
+  "entry": "509",
+  "defindex": 509,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 30.299999,
+   "target": [
+    -0.83,
+    -43.7,
+    1.63
+   ],
+   "nudge": [
+    0.12,
+    -0.25,
+    -1.49
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    15.4,
+    25.6,
+    -2.8
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     15.8,
+     118.0,
+     0.0
+    ],
+    "brightness": 2.37,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -53.400002,
+     -153.0,
+     0.0
+    ],
+    "brightness": 5.46,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_falchion": {
+  "entry": "512",
+  "defindex": 512,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    68.82
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 28.200001,
+   "target": [
+    -1.53,
+    -43.71,
+    1.6
+   ],
+   "nudge": [
+    -0.17,
+    -0.1,
+    -1.7
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    19.4,
+    40.599998,
+    -6.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     26.200001,
+     118.0,
+     0.0
+    ],
+    "brightness": 2.32,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -21.0,
+     -31.6,
+     0.0
+    ],
+    "brightness": 5.4,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_survival_bowie": {
+  "entry": "514",
+  "defindex": 514,
+  "camera": {
+   "angle": [
+    9.58,
+    111.2,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 36.599998,
+   "target": [
+    -0.8,
+    -43.73,
+    1.47
+   ],
+   "nudge": [
+    0.4,
+    0.19,
+    -1.81
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    16.6,
+    26.4,
+    -5.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     31.799999,
+     107.599998,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -25.4,
+     -157.399994,
+     0.0
+    ],
+    "brightness": 4.01,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_butterfly": {
+  "entry": "515",
+  "defindex": 515,
+  "camera": {
+   "angle": [
+    -1.9,
+    81.42,
+    68.28
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 26.5,
+   "target": [
+    -0.88,
+    -44.0,
+    -0.03
+   ],
+   "nudge": [
+    0.08,
+    0.48,
+    -0.33
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    13.6,
+    19.4,
+    1.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     24.799999,
+     97.599998,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     31.0,
+     -71.199997,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_push": {
+  "entry": "516",
+  "defindex": 516,
+  "camera": {
+   "angle": [
+    18.700001,
+    112.900002,
+    144.789993
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 20.4,
+   "target": [
+    2.1,
+    -43.91,
+    -3.1
+   ],
+   "nudge": [
+    -2.66,
+    0.81,
+    2.79
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -108.599998,
+    41.799999,
+    -13.8
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     -20.200001,
+     121.0,
+     0.0
+    ],
+    "brightness": 2.24,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     7.6,
+     -90.0,
+     0.0
+    ],
+    "brightness": 2.34,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_cord": {
+  "entry": "517",
+  "defindex": 517,
+  "camera": {
+   "angle": [
+    9.6,
+    111.22,
+    69.67
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 27.799999,
+   "target": [
+    -0.57,
+    -43.77,
+    1.29
+   ],
+   "nudge": [
+    0.43,
+    0.33,
+    -1.73
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    18.200001,
+    38.799999,
+    -5.6
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     6.8,
+     109.800003,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -55.599998,
+     -144.600006,
+     0.0
+    ],
+    "brightness": 4.52,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_canis": {
+  "entry": "518",
+  "defindex": 518,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.33
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 27.6,
+   "target": [
+    -0.3,
+    -43.78,
+    1.2
+   ],
+   "nudge": [
+    0.41,
+    -0.07,
+    -1.78
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    15.8,
+    40.200001,
+    -5.4
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     25.6,
+     126.400002,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -100.800003,
+     -56.200001,
+     0.0
+    ],
+    "brightness": 4.94,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_ursus": {
+  "entry": "519",
+  "defindex": 519,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 31.0,
+   "target": [
+    -0.37,
+    -43.75,
+    1.38
+   ],
+   "nudge": [
+    0.43,
+    0.33,
+    -1.73
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    15.6,
+    32.200001,
+    -2.8
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     24.6,
+     112.800003,
+     0.0
+    ],
+    "brightness": 2.25,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -63.200001,
+     -128.600006,
+     0.0
+    ],
+    "brightness": 4.56,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_gypsy_jackknife": {
+  "entry": "520",
+  "defindex": 520,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 23.799999,
+   "target": [
+    -0.7,
+    -43.73,
+    1.49
+   ],
+   "nudge": [
+    0.4,
+    -1.89,
+    -1.52
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    17.4,
+    35.799999,
+    -7.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     26.799999,
+     115.599998,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     17.4,
+     -144.0,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_outdoor": {
+  "entry": "521",
+  "defindex": 521,
+  "camera": {
+   "angle": [
+    9.59,
+    -68.78,
+    70.16
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 27.6,
+   "target": [
+    0.09,
+    -44.27,
+    1.47
+   ],
+   "nudge": [
+    0.29,
+    -0.39,
+    -1.77
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -13.2,
+    50.200001,
+    -4.2
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     -179.399994,
+     129.600006,
+     0.0
+    ],
+    "brightness": 3.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -7.2,
+     26.200001,
+     0.0
+    ],
+    "brightness": 3.59,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_stiletto": {
+  "entry": "522",
+  "defindex": 522,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 27.5,
+   "target": [
+    -0.56,
+    -43.74,
+    1.42
+   ],
+   "nudge": [
+    0.19,
+    -0.03,
+    -1.56
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    14.4,
+    50.200001,
+    2.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     8.2,
+     119.0,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -27.0,
+     -103.800003,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_widowmaker": {
+  "entry": "523",
+  "defindex": 523,
+  "camera": {
+   "angle": [
+    15.17,
+    102.46,
+    32.11
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 25.299999,
+   "target": [
+    -2.46,
+    -43.55,
+    1.63
+   ],
+   "nudge": [
+    0.02,
+    0.35,
+    -1.15
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    8.6,
+    25.0,
+    -4.8
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     -26.6,
+     116.800003,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -166.800003,
+     125.400002,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_skeleton": {
+  "entry": "525",
+  "defindex": 525,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    70.34
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 26.4,
+   "target": [
+    -0.22,
+    -43.75,
+    1.41
+   ],
+   "nudge": [
+    -0.13,
+    0.33,
+    -1.82
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    20.200001,
+    38.799999,
+    -0.2
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     9.2,
+     148.0,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -31.0,
+     -7.8,
+     0.0
+    ],
+    "brightness": 4.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "weapon_knife_kukri": {
+  "entry": "526",
+  "defindex": 526,
+  "camera": {
+   "angle": [
+    9.59,
+    111.22,
+    53.06
+   ],
+   "fovV": 20.0,
+   "fovH": 26.46,
+   "znear": 4.0,
+   "distance": 33.200001,
+   "target": [
+    -3.06,
+    -43.8,
+    1.08
+   ],
+   "nudge": [
+    0.45,
+    -0.48,
+    -0.77
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    17.200001,
+    37.799999,
+    -3.4
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.720919,
+     0.752896,
+     0.750612
+    ],
+    "angle": [
+     11.8,
+     107.0,
+     0.0
+    ],
+    "brightness": 2.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.52,
+     0.52,
+     0.52
+    ],
+    "angle": [
+     -3.6,
+     -137.600006,
+     0.0
+    ],
+    "brightness": 5.41,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.9
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 0.8
+   }
+  ]
+ },
+ "studded_bloodhound_gloves": {
+  "entry": "5027",
+  "defindex": 5027,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "t_gloves": {
+  "entry": "5028",
+  "defindex": 5028,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "ct_gloves": {
+  "entry": "5029",
+  "defindex": 5029,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "sporty_gloves": {
+  "entry": "5030",
+  "defindex": 5030,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 1.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.871,
+     0.816,
+     0.741
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     0.961,
+     0.957,
+     0.945
+    ],
+    "angle": [
+     52.0,
+     245.0,
+     0.0
+    ],
+    "brightness": 1.55
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ],
+  "baseLights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "slick_gloves": {
+  "entry": "5031",
+  "defindex": 5031,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.89,
+     0.871,
+     0.851
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     0.961,
+     0.953,
+     0.941
+    ],
+    "angle": [
+     58.0,
+     245.0,
+     0.0
+    ],
+    "brightness": 1.5
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ],
+  "baseLights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "leather_handwraps": {
+  "entry": "5032",
+  "defindex": 5032,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "motorcycle_gloves": {
+  "entry": "5033",
+  "defindex": 5033,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.875,
+     0.843,
+     0.804
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     0.953,
+     0.945,
+     0.922
+    ],
+    "angle": [
+     54.0,
+     245.0,
+     0.0
+    ],
+    "brightness": 1.5
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ],
+  "baseLights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "specialist_gloves": {
+  "entry": "5034",
+  "defindex": 5034,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.882,
+     0.859,
+     0.831
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 2.0,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     0.945,
+     0.941,
+     0.933
+    ],
+    "angle": [
+     53.0,
+     245.0,
+     0.0
+    ],
+    "brightness": 1.5
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ],
+  "baseLights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "studded_hydra_gloves": {
+  "entry": "5035",
+  "defindex": 5035,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ },
+ "studded_brokenfang_gloves": {
+  "entry": "4725",
+  "defindex": 4725,
+  "camera": {
+   "angle": [
+    20.0,
+    -90.0,
+    0.0
+   ],
+   "fovV": 40.0,
+   "fovH": null,
+   "znear": 4.0,
+   "distance": 6.9,
+   "target": [
+    0.0,
+    -46.0,
+    5.6
+   ],
+   "nudge": [
+    -0.16,
+    1.17,
+    -0.65
+   ]
+  },
+  "item": {
+   "position": [
+    0.0,
+    -44.0,
+    0.0
+   ],
+   "angle": [
+    -6.6,
+    -0.6,
+    0.0
+   ]
+  },
+  "lights": [
+   {
+    "name": "light0",
+    "color": [
+     0.59695,
+     0.725869,
+     0.709754
+    ],
+    "angle": [
+     -139.6,
+     10.6,
+     0.0
+    ],
+    "brightness": 2.8,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "light1",
+    "color": [
+     0.876448,
+     0.738672,
+     0.554971
+    ],
+    "angle": [
+     28.0,
+     56.2,
+     0.0
+    ],
+    "brightness": 3.3,
+    "orbit_distance": 100.0
+   },
+   {
+    "name": "lightsun",
+    "color": [
+     1.0,
+     0.98,
+     0.91
+    ],
+    "angle": [
+     50.0,
+     208.46,
+     0.0
+    ],
+    "brightness": 1.7
+   },
+   {
+    "name": "lightfill",
+    "color": [
+     0.75,
+     0.91,
+     1.0
+    ],
+    "angle": [
+     38.79,
+     29.39,
+     0.0
+    ],
+    "brightness": 1.0
+   }
+  ]
+ }
+}

@@ -136,6 +136,14 @@
          while these are still downloading on a slow connection. -->
     <!-- Order matters: inventory.js exposes window.SkinInventory before post.js (the search
          dispatcher) loads and routes an initial #hash to it. -->
+    <!-- The item view in 3D. Nothing loads these: post.js asks for the first as an item is put on
+         the stage, or someone is in an inventory's grid, and that for the second. They are named here
+         so the server stamps their versions. The last is of the files they draw from, which are built
+         apart from the site: the server stamps it only where those are, and without them nothing here
+         is asked for. -->
+    <link rel="lazy" id="skin3d" href="skin3d.js">
+    <link rel="lazy" id="skin3d-worker" href="skin3d-worker.js">
+    <link rel="lazy" id="skin3d-scene" href="r/1/scene.bin">
     <script src="decals.js" type="text/javascript" defer></script>
     <script src="special-chip.js" type="text/javascript" defer></script>
     <script src="inventory-item.js" type="text/javascript" defer></script>

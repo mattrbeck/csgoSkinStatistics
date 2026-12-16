@@ -1,0 +1,52 @@
+{
+ "note": "Icons drawn before the game's current staging: what they differ by (fitted against them; tools/oldpose.py for a pose) and which finishes' icons are current.",
+ "weapon_elite": {
+  "old": {
+   "pose": true
+  },
+  "current": [
+   "1373",
+   "1459"
+  ]
+ },
+ "weapon_knife_push": {
+  "old": {
+   "shift": [
+    0.3,
+    0.006
+   ],
+   "zoom": 0.998,
+   "dRoll": -0.031
+  },
+  "current": [
+   "1478",
+   "1479",
+   "1480",
+   "1481",
+   "1482",
+   "1483"
+  ]
+ },
+ "weapon_mac10.legacy": {
+  "old": {
+   "shift": [
+    0.15,
+    0.119
+   ],
+   "zoom": 1.025,
+   "dRoll": 0.031
+  },
+  "current": []
+ },
+ "weapon_g3sg1": {
+  "old": {
+   "shift": [
+    -0.1,
+    -0.006
+   ],
+   "zoom": 0.991,
+   "dRoll": -0.047
+  },
+  "current": []
+ }
+}

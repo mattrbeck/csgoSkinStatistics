@@ -72,4 +72,11 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot/market/**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <!-- The 3D view's files (gitignored): some 33,000 of them, 685 MB, built apart from the site and
+       put where they are served from on their own. Without this every build would list them, and a
+       publish from a working tree would copy them. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot/r/**</DefaultItemExcludes>
+  </PropertyGroup>
+
 </Project>

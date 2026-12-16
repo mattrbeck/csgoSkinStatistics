@@ -5,6 +5,9 @@ module.exports = {
   collectCoverageFrom: [
     'wwwroot/*.js',
     '!wwwroot/*.min.js',
+    // Built from docs/prototypes/render (tools/build_client.mjs), and all of it WebGL: jsdom has
+    // none. What it draws is checked against renders. Its page half, skin3d.js, is tested here.
+    '!wwwroot/skin3d-worker.js',
     '!**/node_modules/**'
   ],
   coverageDirectory: 'coverage',

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Render Bench</title>
+<meta name="claude:search" content="A test bench for a WebGL renderer that draws Counter-Strike 2 weapon skins from their pattern seed and wear. Each test item shows Valve's own inventory icon beside the renderer's output at the same camera, with scores for silhouette overlap, colour difference and tone. Pick an item, change its seed and float, drag to orbit, and adjust the lighting. A further section scores every sticker, drawn flat, against the game's own picture of it. Dark graphite page with a grid of comparison cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* One visual world, by choice: this page exists to compare colours, so both images sit on
+   the same neutral graphite whatever the viewer's theme. Layout: a status strip, one large
+   three-up comparison with its controls beside it, then every test item as a card. */
+:root{
+  color-scheme: dark;
+  --bg:#18191c; --panel:#212327; --stage:#2a2b30; --line:#373a41;
+  --ink:#e9e7e1; --muted:#9b9da5; --accent:#e3a63c;
+  --good:#74c08d; --warn:#e3a63c; --bad:#e46a60;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);padding:20px 16px 48px}
+main{max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font:600 26px/1.1 var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font:600 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+p{margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+header p{color:var(--muted);max-width:70ch}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.strip div{background:var(--panel);padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.strip b{font:500 22px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.strip span{color:var(--muted);font-size:12px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:1000px){.bench{grid-template-columns:minmax(0,1fr)}}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.views{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+figcaption{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+.frame{background:var(--stage);border:1px solid var(--line);border-radius:6px;aspect-ratio:4/3;overflow:hidden;position:relative}
+.frame img,.frame canvas{display:block;width:100%;height:100%}
+#gl{cursor:grab;touch-action:none}
+#gl:active{cursor:grabbing}
+.title{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.title strong{font:600 18px/1.2 var(--display)}
+.scores{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:500 12px/1 var(--mono);padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.pill.good{border-color:color-mix(in srgb,var(--good) 55%,var(--line));color:var(--good)}
+.pill.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));color:var(--warn)}
+.pill.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line));color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.field{display:grid;grid-template-columns:92px minmax(0,1fr) 52px;gap:8px;align-items:center}
+.field label{color:var(--muted);font-size:12px}
+.field output{font:12px var(--mono);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=number],select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 7px;font:13px var(--mono)}
+button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:500 12px var(--body);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:#17120a;border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.card[aria-current=true]{border-color:var(--accent)}
+.card .pair{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.card .pair>*{background:var(--stage);border-radius:4px;aspect-ratio:4/3;width:100%;display:block}
+.card .name{font-weight:500;overflow-wrap:anywhere}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+.notes ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)}
+.notes li::marker{color:var(--muted)}
+.muted{color:var(--muted)}
+#status{color:var(--muted);font:12px var(--mono);min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar select{width:auto;max-width:100%}
+.audit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:8px}
+@media (max-width:600px){.audit{grid-template-columns:minmax(0,1fr)}}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.row .tiles{aspect-ratio:768/144;background-color:var(--stage);background-repeat:no-repeat;background-size:100% auto}
+.row .cap{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 8px}
+.row .cap b{font-weight:500;margin-right:auto;overflow-wrap:anywhere}
+.key{display:grid;grid-template-columns:repeat(4,1fr);color:var(--muted);font-size:12px;max-width:768px}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+@media (min-width:1200px){.find{grid-template-columns:1fr 1.5fr 1fr}.find.two{grid-template-columns:1fr 1.6fr}}
+.find.two img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
+.find>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.find h3{font:500 13px/1.3 var(--body);margin:0}
+.find ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.find li::marker{color:var(--muted)}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{color:var(--muted);font-weight:500;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:4px 6px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tbl th:first-child,.tbl td:first-child{text-align:left;font-family:var(--body)}
+.tbl .was,.catch .was{color:var(--muted)}
+.tbl .up{color:var(--good)}
+.tbl td.g{color:var(--good)}.tbl td.w{color:var(--warn)}.tbl td.b{color:var(--bad)}.tbl td small{color:var(--muted)}
+.tbl a{color:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:2px}
+.tall{max-height:560px;overflow:auto}.tall thead th{position:sticky;top:0;background:var(--bg)}
+.sheet{width:100%;height:auto;display:block;border-radius:8px;cursor:zoom-in}.sheet.full{width:auto;max-width:none;cursor:zoom-out}
+.catch{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;gap:3px 8px;align-items:center;font-size:12px}
+.catch i{display:block;height:8px;position:relative;background:var(--line);border-radius:2px}
+.catch i::after{content:"";position:absolute;top:0;bottom:0;left:0;width:var(--w);background:var(--accent);border-radius:2px}
+.catch i::before{content:"";position:absolute;top:-2px;bottom:-2px;left:var(--m);width:2px;background:var(--muted);z-index:1}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Skin Render Bench</h1>
+    <p id="build">Our renderer, at the game's own icon camera, beside the icon Steam serves for the same item.</p>
+  </header>
+
+  <section class="strip" aria-label="Summary">
+    <div><b id="s-items">–</b><span>test items</span></div>
+    <div><b id="s-overlap">–</b><span>median silhouette overlap</span></div>
+    <div><b id="s-colour">–</b><span>median colour difference (0 is identical)</span></div>
+    <div><b id="s-tone">–</b><span>median tone, ours ÷ Valve's</span></div>
+    <div><b id="s-fit">–</b><span>test items whose icon predates the game's current staging</span></div>
+  </section>
+
+  <section class="bench">
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <div class="title">
+        <strong id="t-name">Loading…</strong>
+        <div class="scores" id="t-scores"></div>
+      </div>
+      <div class="views">
+        <figure><div class="frame"><img id="ref" alt="Valve's icon for this item"></div><figcaption><span>Steam CDN icon</span><span class="muted">512 × 384</span></figcaption></figure>
+        <figure><div class="frame"><canvas id="gl" width="1024" height="768" aria-label="Our render; drag to orbit"></canvas></div><figcaption><span id="t-ours">Our render</span><span class="muted" id="t-view">icon camera · drag to orbit</span></figcaption></figure>
+        <figure><div class="frame"><canvas id="cmp" width="512" height="384" aria-label="Comparison"></canvas></div><figcaption><span id="t-cmp">Silhouettes</span><span class="muted" id="t-cmpkey">yellow both · red theirs · green ours</span></figcaption></figure>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+
+    <aside class="panel">
+      <h2>Item</h2>
+      <div class="field"><label for="seed">Pattern seed</label><input id="seed" type="number" min="0" max="1000" step="1" value="0"><button id="seed-kit" title="The seed Valve's icon is drawn with">icon</button></div>
+      <div class="field"><label for="wear">Float</label><input id="wear" type="range" min="0" max="1" step="0.001" value="0"><output id="wear-o" for="wear">0.000</output></div>
+      <div class="seg" role="group" aria-label="Which of the game's three icons to compare with" title="The game draws three icons of every finish, at wear 0, 0.25 and 0.65. Steam shows the first one the finish can really have.">
+        <button data-lev="light" aria-pressed="true">Light</button>
+        <button data-lev="medium" aria-pressed="false">Medium</button>
+        <button data-lev="heavy" aria-pressed="false">Heavy</button>
+      </div>
+      <h2>Compare</h2>
+      <div class="seg" role="group" aria-label="Comparison view">
+        <button data-cmp="sil" aria-pressed="true">Silhouettes</button>
+        <button data-cmp="diff" aria-pressed="false">Difference</button>
+        <button data-cmp="blink" aria-pressed="false">Blink</button>
+      </div>
+      <h2>Show</h2>
+      <div class="seg" role="group" aria-label="Render pass">
+        <button data-mode="0" aria-pressed="true">Lit</button>
+        <button data-mode="1" aria-pressed="false">Albedo</button>
+        <button data-mode="2" aria-pressed="false">Normals</button>
+        <button data-mode="4" aria-pressed="false">Paint mask</button>
+        <button data-mode="5" aria-pressed="false">Rough / metal</button>
+      </div>
+      <h2>Lighting</h2>
+      <div class="seg" role="group" aria-label="Lighting">
+        <button data-light="match" aria-pressed="true" title="Lit to match the icon Steam serves">Match the icon</button>
+        <button data-light="show" aria-pressed="false" title="Our own lighting: three camera-fixed lights, and the paint's exposure solved for this finish">Showcase</button>
+      </div>
+      <div class="seg" role="group" aria-label="Which drawing">
+        <button data-era="icon" aria-pressed="true" title="As the icon Steam serves was drawn. An older icon keeps its earlier pose, and worn patina and gunsmith metal keeps its shine: the game's paint shader has changed since">As the icon</button>
+        <button data-era="today" aria-pressed="false" title="As the game's files draw the item now">As the game today</button>
+      </div>
+      <div id="look"></div>
+      <div class="seg"><button id="reset-view">Back to icon camera</button><button id="reset-look">Reset lighting</button></div>
+    </aside>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>Every test item · Valve's icon · our match · our showcase</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="audit-sec">
+    <h2>Audit · every weapon and finish these meshes can carry</h2>
+    <div class="strip" id="a-strip"></div>
+    <div class="find">
+      <div><h3>What it found</h3><ul id="n-audit"></ul></div>
+      <div><h3>Painted brightness against Valve's icon, by kind of paint · build 17 → build 18</h3><div class="scroll"><table class="tbl" id="a-table"></table></div></div>
+      <div><h3>Each knife · median colour difference · mark is build 17, bar is build 18</h3><div class="scroll" style="max-height:460px;overflow-y:auto"><div class="catch" id="a-catch"></div></div></div>
+    </div>
+    <div class="find two">
+      <div><h3>Two Valve drawings of one knife · six finishes, colour difference</h3><div class="scroll"><table class="tbl" id="a-twin"></table></div></div>
+      <div><h3>Same knife, finish and seed: Valve's earlier icon, its later one, ours</h3><img src="audit/knife_drawings.jpg" width="1152" height="1178" loading="lazy" alt="Gut Knife Stained and Blue Steel, Navaja Knife Case Hardened and Kukri Knife Case Hardened, each as Valve's earlier icon, Valve's later icon and our render. Ours matches the later icon in every row."></div>
+    </div>
+    <div class="bar">
+      <select id="a-weapon" aria-label="Weapon"></select>
+      <select id="a-style" aria-label="Paint style"></select>
+      <select id="a-flag" aria-label="Finding"></select>
+      <select id="a-sort" aria-label="Order">
+        <option value="hide">Icon hides the most colour</option>
+        <option value="colour">Our match is furthest from the icon</option>
+        <option value="gain">Showcase lifts the paint most</option>
+        <option value="dark">Our match is darkest against the icon</option>
+        <option value="name">By weapon and finish</option>
+      </select>
+      <span class="muted num" id="a-count"></span>
+    </div>
+    <div class="key"><span>Valve's icon</span><span>Our match of it</span><span>Our showcase</span><span>Showcase, close on the paint</span></div>
+    <div class="audit" id="a-list"></div>
+    <div class="bar"><button id="a-more">Show more</button></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="glove-sec">
+    <h2>Gloves · every finish at the game's light, medium and heavy icon</h2>
+    <div class="strip" id="g-strip"></div>
+    <div class="find" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
+      <div><h3>What changed</h3><ul id="n-gloves"></ul></div>
+      <div><h3>Each glove · median colour difference at the three wears</h3><div class="scroll"><table class="tbl" id="g-table"></table></div></div>
+    </div>
+    <div class="bar"><select id="g-weapon" aria-label="Glove"></select><span class="muted num" id="g-count"></span></div>
+    <div class="key" style="grid-template-columns:repeat(6,1fr);max-width:1152px"><span>Light · the icon</span><span>ours</span><span>Medium · the icon</span><span>ours</span><span>Heavy · the icon</span><span>ours</span></div>
+    <img id="g-sheet" alt="" loading="lazy" style="width:100%;max-width:1152px;height:auto;border-radius:8px">
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="sticker-sec">
+    <h2>Stickers · each drawn flat and in the slab charm, against the game's own pictures of it</h2>
+    <div class="strip" id="k-strip"></div>
+    <div class="find two">
+      <div><h3>What it found</h3><ul id="n-stickers"></ul></div>
+      <div><h3>Median colour difference by set and kind, with our brightness over Valve's · pictures CS2 drew</h3><div class="scroll"><table class="tbl" id="k-table"></table></div>
+        <p class="muted" style="margin:0;font-size:12px">The game draws a sticker's inventory picture with the code that draws it on a weapon: the sticker on a flat square in the icon scene. Sets marked * have lighting entries of their own per kind; which sticker uses which is not in the files.</p>
+        <div id="k-slab-box" hidden><h3>The same, against the game's picture of the sticker in the slab charm · each batch of pictures at its own light level</h3><div class="scroll"><table class="tbl" id="k-slab"></table></div>
+        <p class="muted" style="margin:0;font-size:12px">A second picture from the game, drawn in late 2025 or after by today's shader: the sticker sealed in the Sticker Slab charm, under the charm's own two lights. The pictures were drawn in batches whose light differs, so each batch has a level of its own, fitted on its paper stickers alone: paper's brightness here is by that fit, the other kinds' is not. Only where our sticker is solid is scored.</p></div></div>
+    </div>
+    <div class="bar"><select id="k-sheet-sel" aria-label="Comparison sheet"></select><span class="muted">Valve's on the left of each pair, ours on the right (in the slab sheet, ours laid over the game's charm) · click the sheet for full size</span></div>
+    <div class="scroll"><img id="k-sheet" class="sheet" alt="" loading="lazy"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="place-sec">
+    <h2>Stickers on a gun · where each sits and how it is turned, against captures of the same item from the game</h2>
+    <div class="strip" id="p-strip"></div>
+    <div class="find two">
+      <div><h3>What it found</h3><ul id="n-place"></ul></div>
+      <div><h3>Each craft · the worst of its stickers · the name opens its listing, with the game's capture</h3><div class="scroll tall"><table class="tbl" id="p-table"></table></div>
+        <p class="muted" style="margin:0;font-size:12px">Found: stickers the match placed, of those on the item. Moved and turned: how many the owner took off the slot's home or rotated, with the furthest (in the game's own offset, where 1 is about the gun's length) and the most (degrees). Outline: how far our fitted outline is from the capture's, in its pixels. Off and turn: the worst found sticker's distance and angle from the game's, measured against the paint round it. The captures are another site's pictures and are not copied here.</p></div>
+    </div>
+    <div class="bar"><span class="muted">Our drawing of each craft at the capture's camera · click the sheet for full size</span></div>
+    <div class="scroll"><img id="p-sheet" class="sheet" alt="" loading="lazy"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="pat-sec">
+    <h2>Patterns by seed · which of eight seeds does the game's capture of an item match?</h2>
+    <div class="strip" id="q-strip"></div>
+    <div class="find two">
+      <div><h3>What it found</h3><ul id="n-pat"></ul></div>
+      <div><h3>Each craft · how well its capture matches our paint · the name opens its listing</h3><div class="scroll tall"><table class="tbl" id="q-table"></table></div>
+        <p class="muted" style="margin:0;font-size:12px">A match of 1 is the same picture, 0 is none. Own: our paint at the item's seed. Best and average: at seven other seeds. 3° out: at its own seed with the pattern turned three degrees. Only the part of the paint that moves from seed to seed is compared. Dial: where a seed only turns or slides the paint a little way, its setting and the one read off the capture. Faint rows: the seed changes too little to judge.</p></div>
+    </div>
+    <div class="bar"><span class="muted">Our paint without light, at the item's seed and at another · click the sheet for full size</span></div>
+    <div class="scroll"><img id="q-sheet" class="sheet" alt="" loading="lazy"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px" id="charm-sec">
+    <h2>Charms · each against the game's own picture of it, and at its pattern number</h2>
+    <div class="strip" id="c-strip"></div>
+    <div class="find two">
+      <div><h3>What it found</h3><ul id="n-charm"></ul></div>
+      <div><h3>Each charm · how far from the game's picture of it, worst first</h3><div class="scroll tall"><table class="tbl" id="c-table"></table></div>
+        <p class="muted" style="margin:0;font-size:12px">Colour: the mean difference over the charm, 0 to 100. Outline: how much of it the two pictures share. The last column is what its pattern number changes.</p></div>
+    </div>
+    <div class="bar"><span class="muted">Seven charms from pattern 0 to 100,000, slabs with a sticker in them, then every charm beside the game's picture · click the sheet for full size</span></div>
+    <div class="scroll"><img id="c-sheet" class="sheet" alt="" loading="lazy"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>Every weapon's pose · theirs left, ours right · worst overlap first</h2>
+    <img src="poses.jpg" width="1560" height="3888" loading="lazy" style="width:100%;height:auto;border-radius:8px" alt="Each of the 54 guns and knives: Steam's icon beside our render at the icon camera, labelled with silhouette overlap.">
+  </section>
+
+  <section class="notes">
+    <div><h2>Matched so far</h2><ul id="n-done"></ul></div>
+    <div><h2>Not matched yet</h2><ul id="n-todo"></ul></div>
+    <div><h2>How to read the scores</h2><ul>
+      <li><b>Overlap</b> is silhouette intersection over union: pose and geometry only.</li>
+      <li><b>Colour</b> is the mean sRGB difference over 8 px blocks both images cover, 0 to 100: lighting, material and pattern placement together.</li>
+      <li><b>Tone</b> is our median brightness over Valve's on the shared silhouette: exposure alone.</li>
+    </ul></div>
+  </section>
+</main>
+
+<script type="module">
+import { SkinRenderer, matchLook, ICON_SEED, iconWear, iconLevel, ICON_WEAR, showLook } from './skinrender.js';
+import { compare } from './score.js';
+
+const NOTES = await (await fetch('notes.json')).json();
+const $ = id => document.getElementById(id);
+const status = t => { $('status').textContent = t; };
+for (const [id, list] of [['n-done', NOTES.done], ['n-todo', NOTES.todo], ['n-audit', NOTES.audit || []], ['n-gloves', NOTES.gloves || []]]) $(id).append(...list.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+$('build').textContent = NOTES.build;
+
+const canvas = $('gl');
+let R, items, perWeapon;
+try {
+  R = await SkinRenderer.create(canvas, 'data/', { camsUrl: 'iconcams.json', fitsUrl: 'iconfit.json', phongUrl: 'kitphong.json', sprayUrl: 'sprayfit.json', paintUrl: 'cs2paint.json', rigUrl: 'iconrig.json', eraUrl: 'iconera.json', sceneUrl: 'iconscene.json' });
+  ({ items, perWeapon } = await (await fetch('data/items.json')).json());
+} catch (e) { status('Could not start: ' + e.message); throw e; }
+
+const state = { index: 0, seed: 0, wear: 0, mode: 0, cmp: 'sil', view: { mode: 'icon' }, look: {}, light: 'match', ref: null, blink: false };
+const refCache = new Map();
+/* An item's reference. data/ref/<id>.png is the icon Steam serves; data/refw/<id>.png holds the
+   game's icons at the other two wears, the lighter above the heavier (tools/wear_refs.py), and
+   `half` (0 or 1) picks one of them. */
+async function loadRef(id, half = -1) {
+  const key = id + ':' + half; if (refCache.has(key)) return refCache.get(key);
+  const img = new Image(); img.src = 'data/' + (half < 0 ? 'ref' : 'refw') + '/' + id + '.png'; await img.decode();
+  const c = new OffscreenCanvas(512, 384), x = c.getContext('2d', { willReadFrequently: true });
+  if (half < 0) x.drawImage(img, 0, 0, 512, 384); else x.drawImage(img, 0, half * 384, 512, 384, 0, 0, 512, 384);
+  const out = { img, half, data: x.getImageData(0, 0, 512, 384) }; refCache.set(key, out); return out;
+}
+function showRef() { const e = $('ref'); e.src = state.ref.img.src; e.style.objectFit = 'cover'; e.style.objectPosition = state.ref.half > 0 ? '0 100%' : '0 0'; }
+/* draw at the reference's own size and read it back, for scoring */
+function capture(opts) {
+  const w = canvas.width, h = canvas.height; canvas.width = 512; canvas.height = 384;
+  R.draw(opts); const px = R.read(); canvas.width = w; canvas.height = h; return px;
+}
+const median = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const grade = (v, good, warn, lowIsGood) => (lowIsGood ? v <= good : v >= good) ? 'good' : (lowIsGood ? v <= warn : v >= warn) ? 'warn' : 'bad';
+function pills(s) {
+  const tone = Math.abs(Math.log(s.tone || 1e-3));
+  return [['overlap ' + (s.overlap * 100).toFixed(1) + '%', grade(s.overlap, 0.93, 0.85)], ['colour ' + s.colour.toFixed(1), grade(s.colour, 6, 12, true)], ['tone ×' + s.tone.toFixed(2), grade(tone, 0.1, 0.25, true)]]
+    .map(([t, g]) => `<span class="pill ${g}">${t}</span>`).join('');
+}
+const iconOpts = (it, extra) => Object.assign({ seed: ICON_SEED, wear: iconWear(R.catalog.kits[it.kit]), look: state.look }, extra);
+/* the showcase look of the loaded item; solved once per finish, at the scoring size */
+function showcase() {
+  /* solved once per weapon and finish, at the icon's size whatever the big canvas is. Resizing a
+     canvas clears it, so a look already solved must come back without touching it. */
+  const hit = R.item && R._show.get(R.item.weaponKey + '|' + R.item.kitId); if (hit) return hit;
+  const w = canvas.width, h = canvas.height; canvas.width = 512; canvas.height = 384;
+  const L = R.showcaseLook({ seed: ICON_SEED, wear: iconWear(R.item.k) }); canvas.width = w; canvas.height = h; return L;
+}
+const lookNow = () => state.light === 'show' ? Object.assign({}, showcase(), state.look) : state.look;
+
+function paintCompare(mine) {
+  const ctx = $('cmp').getContext('2d'), ref = state.ref.data, out = ctx.createImageData(512, 384);
+  const a = ref.data, b = mine.data, o = out.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const p = a[i + 3] > 127, q = b[i + 3] > 127;
+    if (state.cmp === 'sil') { o[i] = p ? 236 : 0; o[i + 1] = q ? 200 : 0; o[i + 2] = 40 * (p && q ? 1 : 0); o[i + 3] = p || q ? 255 : 0; if (p && !q) { o[i] = 228; o[i + 1] = 106; o[i + 2] = 96; } if (q && !p) { o[i] = 116; o[i + 1] = 192; o[i + 2] = 141; } }
+    else if (p && q) { o[i] = Math.abs(a[i] - b[i]) * 2; o[i + 1] = Math.abs(a[i + 1] - b[i + 1]) * 2; o[i + 2] = Math.abs(a[i + 2] - b[i + 2]) * 2; o[i + 3] = 255; }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+function render() {
+  const it = items[state.index]; if (!R.item || !state.ref) return;
+  const opts = { seed: state.seed, wear: state.wear, view: state.view, look: lookNow(), mode: state.mode };
+  if (state.view.mode === 'icon' && state.mode === 0) {
+    const mine = capture(opts), s = compare(state.ref.data, mine);
+    $('t-scores').innerHTML = pills(s);
+    if (state.cmp === 'blink') { const ctx = $('cmp').getContext('2d'); ctx.clearRect(0, 0, 512, 384); if (state.blink) ctx.putImageData(state.ref.data, 0, 0); else ctx.putImageData(new ImageData(mine.data, 512, 384), 0, 0); }
+    else paintCompare(mine);
+  }
+  R.draw(opts);
+  $('t-view').textContent = state.view.mode === 'icon' ? 'icon camera · drag to orbit' : 'free orbit';
+  $('t-ours').textContent = state.light === 'show' ? 'Our showcase · paint exposure ×' + lookNow().paintGain.toFixed(2) : 'Our render';
+  $('t-name').textContent = it.label + ' · ' + it.styleName + (it.legacy ? '' : ' · remodelled body');
+}
+async function select(i) {
+  state.index = i; const it = items[i], k = R.catalog.kits[it.kit];
+  status('Loading ' + it.label + '…');
+  [state.ref] = await Promise.all([loadRef(it.ref), R.setItem(it.weapon, it.kit)]);
+  showRef();
+  state.seed = ICON_SEED; state.wear = iconWear(k); state.view = { mode: 'icon' };
+  /* the slider runs 0-1 because the icons do; the finish's own floats are in its title */
+  $('seed').value = state.seed; $('wear').value = state.wear; $('wear-o').textContent = state.wear.toFixed(3);
+  $('wear').title = 'This finish exists from ' + k.wearRemap[0].toFixed(2) + ' to ' + k.wearRemap[1].toFixed(2);
+  setLev(iconLevel(k));
+  document.querySelectorAll('.card').forEach((c, n) => c.setAttribute('aria-current', n === i));
+  buildLook();
+  status(R.item.era ? "This icon was drawn before the game's current staging; ours is posed the way it was." : "Posed and framed from the game's own files.");
+  render();
+}
+
+/* controls */
+$('seed').addEventListener('input', e => { state.seed = Math.max(0, Math.min(1000, +e.target.value | 0)); render(); });
+/* light, medium, heavy: the game's own icon at that wear as the reference, and ours drawn at it.
+   Steam's picture is one of the three (the higher-resolution copy of it is kept for that one). */
+const setLev = lev => document.querySelectorAll('[data-lev]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lev === lev));
+document.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', async () => {
+  const it = items[state.index], k = R.catalog.kits[it.kit], lev = b.dataset.lev;
+  state.ref = lev === iconLevel(k) ? await loadRef(it.ref) : await loadRef(it.ref, ['light', 'medium', 'heavy'].filter(l => l !== iconLevel(k)).indexOf(lev));
+  showRef(); state.wear = ICON_WEAR[lev]; state.seed = ICON_SEED; state.view = { mode: 'icon' };
+  $('seed').value = state.seed; $('wear').value = state.wear; $('wear-o').textContent = state.wear.toFixed(3); setLev(lev); render();
+}));
+$('seed-kit').addEventListener('click', () => { state.seed = ICON_SEED; $('seed').value = state.seed; render(); });
+$('wear').addEventListener('input', e => { state.wear = +e.target.value; $('wear-o').textContent = state.wear.toFixed(3); render(); });
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { state.mode = +b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
+document.querySelectorAll('[data-cmp]').forEach(b => b.addEventListener('click', () => {
+  state.cmp = b.dataset.cmp; document.querySelectorAll('[data-cmp]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('t-cmp').textContent = b.textContent; $('t-cmpkey').textContent = state.cmp === 'sil' ? 'yellow both · red theirs · green ours' : state.cmp === 'diff' ? 'brighter is further apart' : 'alternating theirs and ours';
+  render();
+}));
+setInterval(() => { if (state.cmp === 'blink' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { state.blink = !state.blink; render(); } }, 700);
+const LOOK = [['exposure', 'Exposure', 0.2, 3], ['lightGain', 'Light rig', 0, 3], ['diffGain', 'Diffuse', 0, 3], ['ambGain', 'Ambient', 0, 6], ['specGain', 'Specular', 0, 2], ['envGain', 'Reflection', 0, 3], ['metalEnv', 'Metal reflection', 0, 3], ['contrast', 'Contrast', 0.4, 1.6], ['sat', 'Saturation', 0, 2]];
+/* the value a slider starts from: this weapon class's fitted look */
+const lookOf = k => state.look[k] ?? (state.light === 'show' && R.item ? showcase()[k] : undefined) ?? matchLook(R.catalog.weapons[items[state.index].weapon].cls, R.catalog.kits[items[state.index].kit].style)[k];
+function buildLook() {
+  $('look').innerHTML = LOOK.map(([k, label, lo, hi]) => `<div class="field"><label for="k-${k}">${label}</label><input id="k-${k}" type="range" min="${lo}" max="${hi}" step="0.01" value="${lookOf(k)}"><output id="o-${k}" for="k-${k}">${lookOf(k).toFixed(2)}</output></div>`).join('');
+  for (const [k] of LOOK) $('k-' + k).addEventListener('input', e => { state.look[k] = +e.target.value; $('o-' + k).textContent = (+e.target.value).toFixed(2); render(); });
+}
+buildLook();
+$('reset-look').addEventListener('click', () => { state.look = {}; buildLook(); render(); });
+document.querySelectorAll('[data-era]').forEach(b => b.addEventListener('click', async () => {
+  R.today = b.dataset.era === 'today'; document.querySelectorAll('[data-era]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const it = items[state.index]; await R.setItem(it.weapon, it.kit); render();
+}));
+document.querySelectorAll('[data-light]').forEach(b => b.addEventListener('click', () => {
+  state.light = b.dataset.light; state.look = {}; document.querySelectorAll('[data-light]').forEach(x => x.setAttribute('aria-pressed', x === b)); buildLook(); render();
+}));
+$('reset-view').addEventListener('click', () => { state.view = { mode: 'icon' }; render(); });
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  if (state.view.mode === 'icon') { const a = R.rig(items[state.index].weapon).angles; state.view = { mode: 'orbit', yaw: a[1], pitch: a[0], zoom: 1 }; }
+  drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => { if (!drag) return; state.view.yaw -= (e.clientX - drag[0]) * 0.5; state.view.pitch = Math.max(-89, Math.min(89, state.view.pitch + (e.clientY - drag[1]) * 0.5)); drag = [e.clientX, e.clientY]; render(); });
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('wheel', e => { if (state.view.mode !== 'orbit') return; e.preventDefault(); state.view.zoom = Math.max(0.4, Math.min(3, state.view.zoom * Math.exp(e.deltaY * 0.001))); render(); }, { passive: false });
+
+/* ---- the audit: drawn ahead of time with the whole asset pack, which this page does not carry.
+   audit/audit.json has one record per weapon and finish; audit/<weapon>.jpg is that weapon's
+   sheet, one row of four tiles per finish in record order. ---- */
+const STYLE = { 1: 'Solid', 2: 'Hydrographic', 3: 'Spray', 4: 'Anodized', 5: 'Anodized multicolour', 6: 'Anodized airbrushed', 7: 'Custom paint', 8: 'Patina', 9: 'Gunsmith', 10: 'Gunsmith' };
+const OURS = ['darker than Valve', 'lighter than Valve', 'duller than Valve', 'more vivid than Valve'];
+fetch('audit/audit.json').then(r => r.json()).then(rows => {
+  rows = rows.filter(r => r.paint && r.valve && r.match);
+  const count = {}; for (const r of rows) count[r.weapon] = Math.max(count[r.weapon] || 0, r.i + 1);
+  const hide = r => r.paint.sat > 0.2 ? r.valve.sat / r.paint.sat : 9, dark = r => r.match.lum / (r.valve.lum || 1e-3);
+  const SORT = { hide: (a, b) => hide(a) - hide(b), colour: (a, b) => b.colour - a.colour, gain: (a, b) => b.gain - a.gain, dark: (a, b) => dark(a) - dark(b), name: (a, b) => a.wlabel.localeCompare(b.wlabel) || a.i - b.i };
+  const has = f => rows.filter(r => r.flags.includes(f)).length;
+  $('a-strip').innerHTML = [[rows.length, 'weapon and finish pairs drawn'], [median(rows.filter(r => !r.flags.includes('icon shows the plain weapon')).map(r => r.colour)).toFixed(1), 'median colour difference, match against icon'],
+    [has('icon washes it out'), "icons that lose over 45% of the paint's saturation"], [has('icon blown'), 'icons with over 15% of the paint at white'],
+    [has('darker than Valve'), 'matches darker than the icon'], [has('lighter than Valve'), 'matches lighter than the icon']].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
+  const opt = (v, t) => `<option value="${v}">${t}</option>`;
+  $('a-weapon').innerHTML = opt('', 'All weapons') + [...new Map(rows.map(r => [r.weapon, r.wlabel]))].sort((a, b) => a[1].localeCompare(b[1])).map(([v, t]) => opt(v, t)).join('');
+  $('a-style').innerHTML = opt('', 'All paint styles') + [...new Set(rows.map(r => r.style))].sort((a, b) => a - b).map(v => opt(v, STYLE[v] || v)).join('');
+  $('a-flag').innerHTML = opt('', 'Any finding or none') + [...new Set(rows.flatMap(r => r.flags))].sort().map(v => opt(v, v[0].toUpperCase() + v.slice(1))).join('') + opt('-', 'No finding');
+  let shown = 24;
+  const draw = () => {
+    const w = $('a-weapon').value, st = $('a-style').value, f = $('a-flag').value;
+    const list = rows.filter(r => (!w || r.weapon === w) && (!st || r.style === +st) && (!f || (f === '-' ? !r.flags.length : r.flags.includes(f)))).sort(SORT[$('a-sort').value]);
+    $('a-count').textContent = Math.min(shown, list.length) + ' of ' + list.length;
+    $('a-more').hidden = shown >= list.length;
+    $('a-list').replaceChildren(...list.slice(0, shown).map(r => {
+      const el = document.createElement('div'); el.className = 'row'; const n = count[r.weapon];
+      el.innerHTML = `<div class="tiles" role="img"></div><div class="cap"><b></b><span class="pill">${STYLE[r.style] || r.style}</span><span class="pill num ${grade(r.colour, 6, 12, true)}" title="Colour difference, our match against the icon">${r.colour.toFixed(1)}</span><span class="pill num" title="How far the showcase moved this paint's exposure">×${r.gain.toFixed(2)}</span>${r.flags.map(x => `<span class="pill ${OURS.includes(x) ? 'bad' : 'warn'}">${x}</span>`).join('')}</div>`;
+      const t = el.firstChild; t.style.backgroundImage = `url(audit/${r.weapon}.jpg)`; t.style.backgroundPosition = `0 ${n > 1 ? r.i / (n - 1) * 100 : 0}%`;
+      t.setAttribute('aria-label', `${r.wlabel} | ${r.label}: Valve's icon, our match, our showcase, close-up`);
+      el.querySelector('b').textContent = r.wlabel + ' | ' + r.label; return el;
+    }));
+  };
+  for (const id of ['a-weapon', 'a-style', 'a-flag', 'a-sort']) $(id).addEventListener('change', () => { shown = 24; draw(); });
+  $('a-more').addEventListener('click', () => { shown += 48; draw(); });
+  draw();
+}).catch(e => { $('a-list').textContent = 'No audit data: ' + e.message; });
+/* six knife finishes exist as two paint kits, each with its own icon (tools/add_twins.py): ours against each, and the two against each other */
+fetch('audit/knife_icons.json').then(r => r.json()).then(rows => {
+  rows.sort((a, b) => (b.older - b.newer) - (a.older - a.newer));
+  $('a-twin').innerHTML = '<thead><tr><th>Knife</th><th title="Our render against the icons under the finish\'s first paint kit">Ours / earlier</th><th title="Our render against the icons under its second, knife-only kit">Ours / later</th><th title="Valve\'s two icons against each other">Earlier / later</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td>${r.label}</td><td>${r.older.toFixed(1)}</td><td>${r.newer.toFixed(1)}</td><td>${r.apart == null ? '<span class="was" title="The frame moved between the two drawings">moved</span>' : r.apart.toFixed(1)}</td></tr>`).join('') + '</tbody>';
+}).catch(() => {});
+fetch('audit/summary.json').then(r => r.json()).then(sum => {
+  const ch = (was, now, d = 2) => was === now ? `<span class="was">${now.toFixed(d)}</span>` : `<span class="was">${was.toFixed(d)} →</span> <span class="up">${now.toFixed(d)}</span>`;
+  $('a-table').innerHTML = '<thead><tr><th>Paint</th><th>Finishes</th><th title="Valve\'s painted brightness over the colour CS2 authors for the paint">Icon / authored</th><th title="Our painted brightness over Valve\'s; 1 is level">Ours / Valve\'s</th><th title="Mean colour difference, 0 to 100">Colour</th><th title="Matches flagged darker than the icon">Darker</th></tr></thead><tbody>' +
+    sum.styles.map(r => `<tr><td>${r.cls === 'gun' ? 'Guns' : 'Knives'} · ${STYLE[r.style] || r.style}</td><td>${r.n}</td><td>×${r.lift.toFixed(1)}</td><td>${ch(r.was.ratio, r.ratio)}</td><td>${ch(r.was.colour, r.colour, 1)}</td><td>${ch(r.was.darker, r.darker, 0)}</td></tr>`).join('') + '</tbody>';
+  const span = Math.max(...sum.knives.map(k => Math.max(k[1], k[2])));
+  $('a-catch').innerHTML = sum.knives.map(([name, was, now]) =>
+    `<span>${name}</span><i style="--w:${(now / span * 100).toFixed(1)}%;--m:calc(${(was / span * 100).toFixed(1)}% - 2px)"></i><span class="num"><span class="was">${was.toFixed(1)} →</span> ${now.toFixed(1)}</span>`).join('');
+}).catch(() => {});
+
+/* ---- gloves: audit/gloves.json has one record per finish with its scores at the three icon
+   wears; audit/gloves_<glove>.jpg is that glove's sheet, one row of six tiles per finish. ---- */
+fetch('audit/gloves.json').then(r => r.json()).then(rows => {
+  const LEV = ['light', 'medium', 'heavy'], med = (v, f) => median(v.map(f)), by = {};
+  for (const r of rows) (by[r.weapon] = by[r.weapon] || []).push(r);
+  const allC = rows.flatMap(r => LEV.map(l => r[l].colour));
+  $('g-strip').innerHTML = [[rows.length, 'glove finishes, each at three wears'], ...LEV.map(l => [med(rows, r => r[l].colour).toFixed(1), 'median colour difference, ' + l + ' icon']),
+    [(med(rows, r => r.light.overlap) * 100).toFixed(1) + '%', 'median outline overlap'], [allC.filter(c => c < 8).length + ' / ' + allC.length, 'pictures under 8']]
+    .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('g-table').innerHTML = '<thead><tr><th>Glove</th><th>Finishes</th><th>Light</th><th>Medium</th><th>Heavy</th></tr></thead><tbody>' +
+    Object.values(by).map(v => `<tr><td>${v[0].wlabel}</td><td>${v.length}</td>${LEV.map(l => `<td>${med(v, r => r[l].colour).toFixed(1)}</td>`).join('')}</tr>`).join('') +
+    /* the two generations of glove finish: each is composited by a different program of the game's */
+    [['The newest finishes', rows.filter(r => r.newer)], ['Earlier finishes', rows.filter(r => !r.newer)]].filter(([, v]) => v.length)
+      .map(([t, v]) => `<tr><td><em>${t}</em></td><td>${v.length}</td>${LEV.map(l => `<td>${med(v, r => r[l].colour).toFixed(1)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const sel = $('g-weapon'); sel.innerHTML = Object.entries(by).map(([w, v]) => `<option value="${w}">${v[0].wlabel} · ${v.length} finishes</option>`).join('');
+  const show = () => { const v = by[sel.value]; $('g-sheet').src = 'audit/gloves_' + sel.value + '.jpg'; $('g-sheet').alt = v[0].wlabel + ': each finish, the game\'s icon beside our render at light, medium and heavy wear.';
+    $('g-count').textContent = v.map(r => r.label).join(' · '); };
+  sel.addEventListener('change', show); show();
+}).catch(() => { $('glove-sec').hidden = true; });
+
+/* ---- stickers: audit/stickers.json is tools/sticker_flat.py's summary of every sticker drawn flat and scored against the
+   game's own picture of it; audit/stickers_<sheet>.jpg are its comparison sheets. ---- */
+fetch('audit/stickers.json').then(r => r.json()).then(d => {
+  const NAME = { paper: 'Paper', holo: 'Holographic', glitter: 'Glitter', gold: 'Gold', foil: 'Foil' };
+  $('k-strip').innerHTML = d.strip.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('n-stickers').innerHTML = d.notes.map(n => `<li>${n}</li>`).join('');
+  const table = sets => '<thead><tr><th>Set</th>' + d.kinds.map(k => `<th>${NAME[k]}</th>`).join('') + '<th>Stickers</th></tr></thead><tbody>' +
+    sets.map(s => `<tr><td>${s.name}${s.own ? ' *' : ''}</td>` + d.kinds.map(k => { const c = s.cells[k];
+      return c ? `<td class="${c[0] < 3.5 ? 'g' : c[0] < 8 ? 'w' : 'b'}" title="${c[2]} stickers">${c[0].toFixed(1)} <small>×${c[1].toFixed(2)}</small></td>` : '<td></td>'; }).join('') + `<td>${s.n}</td></tr>`).join('') + '</tbody>';
+  $('k-table').innerHTML = table(d.sets);
+  if (d.slab) { $('k-slab').innerHTML = table(d.slab); $('k-slab-box').hidden = false; }
+  const sel = $('k-sheet-sel'), img = $('k-sheet'); sel.innerHTML = d.sheets.map((s, i) => `<option value="${i}">${s.label}</option>`).join('');
+  const show = () => { const s = d.sheets[sel.value]; img.classList.remove('full'); img.width = s.w; img.height = s.h; img.src = s.file; img.alt = s.label + ': the game\'s picture of each sticker beside our drawing of it.'; };
+  sel.addEventListener('change', show); img.addEventListener('click', () => img.classList.toggle('full')); show();
+}).catch(() => { $('sticker-sec').hidden = true; });
+
+/* ---- stickers on a gun: audit/placement.json is tools/sticker_place.py's summary of each craft's stickers measured
+   against a capture of the same item from the game; audit/placement.jpg is our drawing of every craft. ---- */
+fetch('audit/placement.json').then(r => r.json()).then(d => {
+  $('p-strip').innerHTML = d.strip.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('n-place').innerHTML = d.notes.map(n => `<li>${n}</li>`).join('');
+  const cls = (v, a, b) => v < 0 ? '' : v < a ? 'g' : v < b ? 'w' : 'b', num = (v, n) => v < 0 ? '' : v.toFixed(n);
+  $('p-table').innerHTML = '<thead><tr><th>Craft</th><th>Found</th><th>Moved</th><th>Turned</th><th>Outline</th><th>Off, px</th><th>Turn, °</th></tr></thead><tbody>' +
+    d.rows.map(r => `<tr><td><a href="${d.link}${r.id}" target="_blank" rel="noopener noreferrer">${r.name}</a></td><td class="${r.found < r.n ? 'w' : ''}">${r.found}/${r.n}</td>` +
+      `<td>${r.moved ? `${r.moved} <small>${r.far.toFixed(2)}</small>` : ''}</td><td>${r.turned ? `${r.turned} <small>${r.spin}°</small>` : ''}</td>` +
+      `<td class="${cls(r.outline, 2, 4)}">${r.outline.toFixed(1)}</td><td class="${cls(r.px, 2, 5)}">${num(r.px, 1)}</td><td class="${cls(r.rot, 2, 5)}">${num(r.rot, 1)}</td></tr>`).join('') + '</tbody>';
+  const img = $('p-sheet'); img.width = d.sheet.w; img.height = d.sheet.h; img.src = d.sheet.file; img.alt = 'Our drawing of each craft checked, with its stickers, at the camera fitted to the game\'s capture of it.';
+  img.addEventListener('click', () => img.classList.toggle('full'));
+}).catch(() => { $('place-sec').hidden = true; });
+
+/* ---- patterns by seed: audit/patterns.json is tools/sticker_place.py's (patterns-page) summary of how a capture matches
+   our paint at the item's own seed and at others; audit/patterns.jpg is that paint. ---- */
+fetch('audit/patterns.json').then(r => r.json()).then(d => {
+  $('q-strip').innerHTML = d.strip.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('n-pat').innerHTML = d.notes.map(n => `<li>${n}</li>`).join('');
+  const f = v => v == null ? '' : v.toFixed(2);
+  $('q-table').innerHTML = '<thead><tr><th>Craft</th><th>Paint</th><th>Seed</th><th>Own</th><th>Best</th><th>Average</th><th>3° out</th><th>Dial: seed · read</th></tr></thead><tbody>' +
+    d.rows.map(r => `<tr${r.told ? '' : ' style="opacity:.55"'}><td><a href="${d.link}${r.id}" target="_blank" rel="noopener noreferrer">${r.name}</a></td><td>${r.style}</td><td>${r.seed}</td>` +
+      `<td class="${!r.told ? '' : !r.first ? 'b' : !r.dials.length && r.own - r.best < 0.05 ? 'w' : 'g'}">${f(r.own)}</td><td>${f(r.best)}</td><td>${f(r.mean)}</td><td>${f(r.turned)}</td><td>${r.dials.map(([k, a, b]) => k === 'r' ? `turn ${a.toFixed(1)}° · ${b.toFixed(1)}°` : `${k === 'tx' ? 'along' : 'across'} ${a.toFixed(2)} · ${b.toFixed(2)}`).join('<br>')}</td></tr>`).join('') + '</tbody>';
+  const img = $('q-sheet'); img.width = d.sheet.w; img.height = d.sheet.h; img.src = d.sheet.file; img.alt = 'Our unlit paint of each craft checked, at the item\'s own seed and at another seed beside it.';
+  img.addEventListener('click', () => img.classList.toggle('full'));
+}).catch(() => { $('pat-sec').hidden = true; });
+
+/* ---- charms: audit/charms.json is tools/charm_page.py's summary of every charm against the game's picture of it, and of
+   crafts that carry one against captures from the game; audit/charms.jpg is the pictures side by side. ---- */
+fetch('audit/charms.json').then(r => r.json()).then(d => {
+  $('c-strip').innerHTML = d.strip.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('n-charm').innerHTML = d.notes.map(n => `<li>${n}</li>`).join('');
+  $('c-table').innerHTML = '<thead><tr><th>Charm</th><th>Colour</th><th>Outline, %</th><th style="text-align:left;padding-left:24px">Its number changes</th></tr></thead><tbody>' +
+    d.rows.map(r => `<tr><td>${r.name}</td><td class="${r.colour < 2 ? 'g' : r.colour < 5 ? 'w' : 'b'}">${r.colour.toFixed(2)}</td><td>${r.overlap.toFixed(1)}</td><td style="text-align:left;padding-left:24px">${r.does.join(', ')}</td></tr>`).join('') + '</tbody>';
+  const img = $('c-sheet'); img.width = d.sheet.w; img.height = d.sheet.h; img.src = d.sheet.file; img.alt = 'Seven charms at nine pattern numbers, slabs with stickers in them, and every charm beside the game\'s own picture of it.';
+  img.addEventListener('click', () => img.classList.toggle('full'));
+}).catch(() => { $('charm-sec').hidden = true; });
+
+/* the grid: render each item once at the icon camera, score it, keep the picture */
+const grid = $('grid'), all = [];
+/* one item at a time owns the renderer: a pick made while the grid is still being scored waits for it */
+let sweeping = true, want = 0, queue = Promise.resolve();
+function pick(i) {
+  want = i; document.querySelectorAll('.card').forEach((c, n) => c.setAttribute('aria-current', n === i));
+  if (!sweeping) queue = queue.then(() => want === i ? select(i) : null);
+}
+for (const [i, it] of items.entries()) {
+  const card = document.createElement('button'); card.className = 'card'; card.type = 'button';
+  card.innerHTML = `<div class="pair"><img alt="" loading="lazy" src="data/ref/${it.ref}.png"><canvas width="512" height="384"></canvas><canvas width="512" height="384"></canvas></div><div class="name"></div><div class="meta"></div>`;
+  card.querySelector('.name').textContent = it.label;
+  card.addEventListener('click', () => { pick(i); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  grid.append(card);
+}
+async function sweep() {
+  for (const [i, it] of items.entries()) {
+    try {
+      const [ref] = await Promise.all([loadRef(it.ref), R.setItem(it.weapon, it.kit)]);
+      const mine = capture(iconOpts(it)), s = compare(ref.data, mine); all[i] = s;
+      const card = grid.children[i];
+      const [cm, cs] = card.querySelectorAll('canvas');
+      cm.getContext('2d').putImageData(new ImageData(mine.data, 512, 384), 0, 0);
+      cs.getContext('2d').putImageData(new ImageData(capture(iconOpts(it, { look: showcase() })).data, 512, 384), 0, 0);
+      card.querySelector('.meta').innerHTML = pills(s) + `<span class="pill">${it.styleName}</span>` + (it.legacy ? '' : '<span class="pill" title="CS2 draws this finish on the gun\'s remodelled body, and so do we.">remodelled body</span>');
+    } catch (e) { grid.children[i].querySelector('.meta').textContent = e.message; }
+    status(`Scoring ${i + 1} of ${items.length}…`);
+  }
+  const ok = all.filter(Boolean);
+  $('s-items').textContent = items.length;
+  $('s-overlap').textContent = (median(ok.map(s => s.overlap)) * 100).toFixed(1) + '%';
+  $('s-colour').textContent = median(ok.map(s => s.colour)).toFixed(1);
+  $('s-tone').textContent = '×' + median(ok.map(s => s.tone)).toFixed(2);
+  $('s-fit').textContent = items.filter(i => R.eraFor(i.weapon, R.bodyFor(R.catalog.weapons[i.weapon], R.catalog.kits[i.kit]), i.kit)).length;
+  window.benchScores = all;
+}
+await sweep();
+sweeping = false; pick(want);
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+{
+ "weapon_ak47": {
+  "floor": 1.0,
+  "other": 0.8705,
+  "split": true
+ },
+ "weapon_aug": {
+  "floor": 1.0,
+  "other": 0.8383,
+  "split": true
+ },
+ "weapon_awp": {
+  "floor": 1.0,
+  "other": 0.747,
+  "split": true
+ },
+ "weapon_bayonet": {
+  "floor": 0.9937,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_bizon": {
+  "floor": 1.0,
+  "other": 0.7697,
+  "split": true
+ },
+ "weapon_cz75a": {
+  "floor": 1.0,
+  "other": 0.8193,
+  "split": true
+ },
+ "weapon_deagle": {
+  "floor": 1.0,
+  "other": 0.8364,
+  "split": true
+ },
+ "weapon_elite": {
+  "floor": 1.0,
+  "other": 0.9531,
+  "split": true
+ },
+ "weapon_famas": {
+  "floor": 1.0,
+  "other": 0.7821,
+  "split": true
+ },
+ "weapon_fiveseven": {
+  "floor": 1.0,
+  "other": 0.9197,
+  "split": true
+ },
+ "weapon_g3sg1": {
+  "floor": 1.0,
+  "other": 0.7981,
+  "split": true
+ },
+ "weapon_galilar": {
+  "floor": 1.0,
+  "other": 0.8354,
+  "split": true
+ },
+ "weapon_glock": {
+  "floor": 1.0,
+  "other": 0.8989,
+  "split": true
+ },
+ "weapon_hkp2000": {
+  "floor": 1.0,
+  "other": 0.939,
+  "split": true
+ },
+ "weapon_knife_butterfly": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_canis": {
+  "floor": 0.9948,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_cord": {
+  "floor": 0.9912,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_css": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_falchion": {
+  "floor": 0.9951,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_flip": {
+  "floor": 0.9946,
+  "other": 0.9946,
+  "split": false
+ },
+ "weapon_knife_gut": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_gypsy_jackknife": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_karambit": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_kukri": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_m9_bayonet": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_outdoor": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_push": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_skeleton": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_stiletto": {
+  "floor": 0.9911,
+  "other": 0.9911,
+  "split": false
+ },
+ "weapon_knife_survival_bowie": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_tactical": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_ursus": {
+  "floor": 1.0,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_knife_widowmaker": {
+  "floor": 0.9951,
+  "other": 1.0,
+  "split": false
+ },
+ "weapon_m249": {
+  "floor": 1.0,
+  "other": 0.8383,
+  "split": true
+ },
+ "weapon_m4a1": {
+  "floor": 1.0,
+  "other": 0.8666,
+  "split": true
+ },
+ "weapon_m4a1_silencer": {
+  "floor": 1.0,
+  "other": 0.8137,
+  "split": true
+ },
+ "weapon_mac10": {
+  "floor": 1.0,
+  "other": 0.7219,
+  "split": true
+ },
+ "weapon_mag7": {
+  "floor": 1.0,
+  "other": 0.9176,
+  "split": true
+ },
+ "weapon_mp5sd": {
+  "floor": 1.0,
+  "other": 0.8003,
+  "split": true
+ },
+ "weapon_mp7": {
+  "floor": 1.0,
+  "other": 0.8931,
+  "split": true
+ },
+ "weapon_mp9": {
+  "floor": 1.0,
+  "other": 0.9518,
+  "split": true
+ },
+ "weapon_negev": {
+  "floor": 1.0,
+  "other": 0.7842,
+  "split": true
+ },
+ "weapon_nova": {
+  "floor": 1.0,
+  "other": 0.9206,
+  "split": true
+ },
+ "weapon_p250": {
+  "floor": 1.0,
+  "other": 0.9612,
+  "split": true
+ },
+ "weapon_p90": {
+  "floor": 1.0,
+  "other": 0.8993,
+  "split": true
+ },
+ "weapon_revolver": {
+  "floor": 1.0,
+  "other": 0.9039,
+  "split": true
+ },
+ "weapon_sawedoff": {
+  "floor": 1.0,
+  "other": 0.8402,
+  "split": true
+ },
+ "weapon_scar20": {
+  "floor": 1.0,
+  "other": 0.8565,
+  "split": true
+ },
+ "weapon_sg556": {
+  "floor": 1.0,
+  "other": 0.8529,
+  "split": true
+ },
+ "weapon_ssg08": {
+  "floor": 1.0,
+  "other": 0.7298,
+  "split": true
+ },
+ "weapon_tec9": {
+  "floor": 1.0,
+  "other": 0.9088,
+  "split": true
+ },
+ "weapon_ump45": {
+  "floor": 1.0,
+  "other": 0.833,
+  "split": true
+ },
+ "weapon_usp_silencer": {
+  "floor": 1.0,
+  "other": 0.8081,
+  "split": true
+ },
+ "weapon_xm1014": {
+  "floor": 1.0,
+  "other": 0.798,
+  "split": true
+ }
+}

@@ -1,0 +1,166 @@
+{
+ "_": "Where Valve lays an object-space (spray, airbrushed) pattern on each weapon, measured from its Fade icon: on the flat painted faces the Fade gradient coordinate at the icon seed is u = m[0]*Py + m[1]*Pz + d, P being object position over the weapon length. tools: dev.html sprayFit().",
+ "kit": "38",
+ "weapons": {
+  "weapon_bayonet": {
+   "m": [
+    2.0214,
+    -1.6469
+   ],
+   "d": -0.8584,
+   "err": 0.165
+  },
+  "weapon_knife_butterfly": {
+   "m": [
+    1.003,
+    -0.6588
+   ],
+   "d": -0.4,
+   "err": 0.198
+  },
+  "weapon_knife_canis": {
+   "m": [
+    1.7868,
+    -0.9046
+   ],
+   "d": -0.7154,
+   "err": 0.1967
+  },
+  "weapon_knife_cord": {
+   "m": [
+    1.6974,
+    -1.2848
+   ],
+   "d": -0.6313,
+   "err": 0.1234
+  },
+  "weapon_knife_css": {
+   "m": [
+    1.5791,
+    -1.1006
+   ],
+   "d": -0.5041,
+   "err": 0.1346
+  },
+  "weapon_knife_falchion": {
+   "m": [
+    2.0204,
+    -1.4739
+   ],
+   "d": -0.8632,
+   "err": 0.1298
+  },
+  "weapon_knife_flip": {
+   "m": [
+    1.8724,
+    -1.1917
+   ],
+   "d": -0.8025,
+   "err": 0.0899
+  },
+  "weapon_knife_gut": {
+   "m": [
+    2.0389,
+    -1.2396
+   ],
+   "d": -0.8865,
+   "err": 0.1946
+  },
+  "weapon_knife_gypsy_jackknife": {
+   "m": [
+    2.0389,
+    -1.5084
+   ],
+   "d": -0.8961,
+   "err": 0.1571
+  },
+  "weapon_knife_karambit": {
+   "m": [
+    0.9459,
+    -0.3128
+   ],
+   "d": 0.0425,
+   "err": 0.1266
+  },
+  "weapon_knife_kukri": {
+   "m": [
+    1.9358,
+    -1.1155
+   ],
+   "d": -0.77,
+   "err": 0.1233
+  },
+  "weapon_knife_m9_bayonet": {
+   "m": [
+    1.9403,
+    -1.5878
+   ],
+   "d": -0.7315,
+   "err": 0.1307
+  },
+  "weapon_knife_outdoor": {
+   "m": [
+    2.0305,
+    -1.3853
+   ],
+   "d": -0.889,
+   "err": 0.175
+  },
+  "weapon_knife_push": {
+   "m": [
+    -1.2828,
+    -0.7446
+   ],
+   "d": 1.2798,
+   "err": 0.3764
+  },
+  "weapon_knife_skeleton": {
+   "m": [
+    1.8042,
+    -1.3651
+   ],
+   "d": -0.6908,
+   "err": 0.2291
+  },
+  "weapon_knife_stiletto": {
+   "m": [
+    2.0292,
+    -0.8857
+   ],
+   "d": -0.9779,
+   "err": 0.1532
+  },
+  "weapon_knife_survival_bowie": {
+   "m": [
+    1.9937,
+    -1.0578
+   ],
+   "d": -0.8809,
+   "err": 0.1839
+  },
+  "weapon_knife_tactical": {
+   "m": [
+    0.1945,
+    -0.9907
+   ],
+   "d": 0.0324,
+   "err": 0.2613
+  },
+  "weapon_knife_ursus": {
+   "m": [
+    2.0094,
+    -1.2927
+   ],
+   "d": -0.9045,
+   "err": 0.2227
+  },
+  "weapon_knife_widowmaker": {
+   "m": [
+    1.2886,
+    -0.7191
+   ],
+   "d": -0.1193,
+   "err": 0.1805
+  }
+ }
+}

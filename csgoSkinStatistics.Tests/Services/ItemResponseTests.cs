@@ -141,6 +141,7 @@ public class ItemResponseTests(ConstDataFixture fixture) : IClassFixture<ConstDa
             rotation = 42f,
             offset_x = 1.5f,
             offset_y = -2.5f,
+            offset_z = 3.25f,
             pattern = 88,
         };
 
@@ -155,6 +156,7 @@ public class ItemResponseTests(ConstDataFixture fixture) : IClassFixture<ConstDa
         Assert.Equal(42f, json.GetProperty("rotation").GetSingle());
         Assert.Equal(1.5f, json.GetProperty("offset_x").GetSingle());
         Assert.Equal(-2.5f, json.GetProperty("offset_y").GetSingle());
+        Assert.Equal(3.25f, json.GetProperty("offset_z").GetSingle());
         Assert.Equal(88u, json.GetProperty("pattern").GetUInt32());
     }
 

@@ -1,0 +1,25 @@
+{
+ "note": "How hard each KNIFE's metallic paint catches the light in Valve's icon pose: a gain on the specular and reflected light its painted metal returns, solved per knife over up to ten of its anodized and patina finishes so that our painted brightness is level with the icon's (dev.html solveCatch, under build 6's shading: the game's own paint and lighting maths). It stands in for the knife icon scene, which the game's staging file does not describe as it was shot - every knife shares one entry there. Guns take no such number: theirs are lit per weapon by the file.",
+ "weapons": {
+  "weapon_bayonet": 1.026,
+  "weapon_knife_butterfly": 0.976,
+  "weapon_knife_canis": 2.823,
+  "weapon_knife_cord": 1.549,
+  "weapon_knife_css": 1.316,
+  "weapon_knife_falchion": 1.222,
+  "weapon_knife_flip": 0.355,
+  "weapon_knife_gut": 0.731,
+  "weapon_knife_gypsy_jackknife": 0.829,
+  "weapon_knife_karambit": 1.384,
+  "weapon_knife_kukri": 0.988,
+  "weapon_knife_m9_bayonet": 0.592,
+  "weapon_knife_outdoor": 3.238,
+  "weapon_knife_push": 6.05,
+  "weapon_knife_skeleton": 1.119,
+  "weapon_knife_stiletto": 1.385,
+  "weapon_knife_survival_bowie": 1.078,
+  "weapon_knife_tactical": 1.568,
+  "weapon_knife_ursus": 2.171,
+  "weapon_knife_widowmaker": 1.3
+ }
+}

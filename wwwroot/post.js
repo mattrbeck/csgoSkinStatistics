@@ -27,8 +27,11 @@ function showOnlyCard(card) {
 function resurface(card) {
   showOnlyCard(card);
   card.classList.remove("resurfaced");
-  void card.offsetWidth; // restart the flash animation if it's already played
+  // restart the flash animation if it's already played
+  void card.offsetWidth;
   card.classList.add("resurfaced");
+  // the item shown in between has had the 3D view since
+  card.see3d?.();
 }
 
 // ---------------------------------------------------------------------------
@@ -37,8 +40,10 @@ function resurface(card) {
 // separate inventory page).
 // ---------------------------------------------------------------------------
 const RECENTS_KEY = "skinstats:recents:v1";
-const RECENTS_MAX = 12;        // how many are kept in storage
-const RECENTS_COLLAPSED = 5;   // how many show before "Show more" is clicked
+// how many are kept in storage
+const RECENTS_MAX = 12;
+// how many show before "Show more" is clicked
+const RECENTS_COLLAPSED = 5;
 let recentsExpanded = false;
 
 // Float -> wear zone (exclusive upper bounds), so a recent row draws without the item response.
@@ -104,8 +109,10 @@ function addRecentProfile(profile) {
   if (!profile || !profile.hash) return;
   upsertRecent({
     type: "profile",
-    steamId: profile.steamid || null,  // stable identity for dedupe (persona + vanity can change)
-    value: profile.hash,               // vanity or SteamId64 — re-runs the lookup on click
+    // stable identity for dedupe (persona + vanity can change)
+    steamId: profile.steamid || null,
+    // vanity or SteamId64 — re-runs the lookup on click
+    value: profile.hash,
     name: profile.persona_name || profile.hash,
     avatar: profile.avatar || "",
     sinceYear: profile.since_year || null,
@@ -128,7 +135,8 @@ function recentRow(entry) {
   row.className = isProfile ? "recent-row recent-profile" : "recent-row";
   row.title = entry.name;
   row.addEventListener("click", (e) => {
-    if (shouldLetBrowserOpen(e)) return; // new-tab/window click — let the browser follow the href
+    // new-tab/window click — let the browser follow the href
+    if (shouldLetBrowserOpen(e)) return;
     e.preventDefault();
     controls.textbox.value = entry.value;
     submitSearch(entry.value);
@@ -144,7 +152,8 @@ function recentRow(entry) {
     img.alt = ""; img.loading = "lazy";
     thumb.appendChild(img);
   } else if (isProfile) {
-    thumb.textContent = entry.name.trim().slice(0, 1).toUpperCase(); // no picture: an initial
+    // no picture: an initial
+    thumb.textContent = entry.name.trim().slice(0, 1).toUpperCase();
   }
   row.appendChild(thumb);
 
@@ -277,6 +286,7 @@ function populateCard(card, iteminfo, url) {
     img.removeAttribute("srcset");
     img.src = steamImageAt(iteminfo.image, 512, 384);
     img.alt = itemTitle(iteminfo);
+    see3d(card, iteminfo, img);
   } else {
     img.removeAttribute("src");
     img.removeAttribute("srcset");
@@ -290,7 +300,8 @@ function populateCard(card, iteminfo, url) {
 
   const inspect = q(".card-inspect");
   inspect.href = url;
-  enableLongPressCopy(inspect); // long-press to copy the steam:// link (iOS Safari)
+  // long-press to copy the steam:// link (iOS Safari)
+  enableLongPressCopy(inspect);
   renderLinks(card, iteminfo, url, openedFromFor(url));
   wireCopyLink(q(".card-copy"));
 }
@@ -321,7 +332,8 @@ function renderFloat(card, iteminfo) {
   q(".card-float").replaceChildren(text.slice(0, cut), rest);
 
   const pill = buildWearPill(paintwear);
-  const zone = pill.className.split(" ").pop(); // fn / mw / ft / ww / bs
+  // fn / mw / ft / ww / bs
+  const zone = pill.className.split(" ").pop();
   if (iteminfo.wear_name) pill.textContent = iteminfo.wear_name;
   q(".card-wear-pill").replaceChildren(pill);
   const zones = q(".card-zones");
@@ -341,6 +353,17 @@ function renderFloat(card, iteminfo) {
     };
     says.append("This skin can be anywhere from ", bound(range[0]), " to ", bound(range[1]), ".");
   }
+}
+
+// This very item - its own pattern and wear - drawn in 3D over its picture, by skin3d.js, which
+// keeps out of the picture's way: until that is in, it asks for nothing but a list of files.
+// Where it cannot be had, the picture does without.
+const in3d = (use) => {
+  const [at, scene] = ["skin3d", "skin3d-scene"].map((id) => document.getElementById(id)?.href);
+  if (at && scene?.includes("?v=")) import(at).then(use, () => {});
+};
+function see3d(card, info, img) {
+  if (info.paintindex > 0) (card.see3d = () => in3d((m) => m.see(card, info, img)))();
 }
 
 // The stage's light follows the pointer, and goes back to rest when the pointer leaves
@@ -404,7 +427,7 @@ function renderLinks(card, iteminfo, url, from) {
     // may then have been reached another way.
     ownerLink._go = from
       // The address first, then the view it describes: the sort and filters ride in it.
-      ? () => { history.pushState({ q: from.q }, "", from.href); submitSearch(from.q, true); }
+      ? () => { history.pushState({ q: from.q }, "", from.href); submitSearch(from.q, true); scrollTo(0, from.y); }
       : owner ? () => submitSearch(owner[1]) : null;
     // Listened to from the first time it leads somewhere: until then it is a place kept for a
     // link, with no address and nothing to do, and should not look to a crawler like one that
@@ -521,7 +544,8 @@ function keepFocus() {
 // (inventory.js separately replaceState's the canonical vanity into the current entry.)
 function setQuery(q) {
   const current = new URLSearchParams(location.search).get("q");
-  if (current === q) return; // same query — no duplicate entry
+  // same query — no duplicate entry
+  if (current === q) return;
   history.pushState({ q }, "", location.pathname + "?q=" + encodeURIComponent(q));
 }
 
@@ -559,7 +583,8 @@ const openedFromFor = (url) => (openedFrom && url.endsWith(openedFrom.cert) ? op
 function submitSearch(rawInput, fromHistory, fromCard) {
   if (!fromHistory) hasNavigated = true;
   controls.button.blur();
-  controls.textbox.setCustomValidity(""); // a fresh attempt; any earlier rejection no longer applies
+  // a fresh attempt; any earlier rejection no longer applies
+  controls.textbox.setCustomValidity("");
   const input = (rawInput || "").trim();
   // Strip either the legacy (rungame/<steamid>) or new (run/730//) inspect-link prefix.
   const reduced = input
@@ -577,24 +602,32 @@ function submitSearch(rawInput, fromHistory, fromCard) {
         q: new URLSearchParams(location.search).get("q"),
         href: location.pathname + location.search,
         persona: document.getElementById("summary-persona")?.textContent || "",
+        y: scrollY,
       };
     }
     if (!fromHistory) setQuery(cert);
     // Show the item view (hide any prior inventory) and glide out of the centered landing.
     document.body.classList.remove("pre-search", "enter", "mode-inventory");
     document.body.classList.add("mode-item");
+    // From its top, however far down the inventory was; Back puts that where it was left.
+    if (!fromHistory) scrollTo(0, 0);
     post(inspectPrefix + cert, cert);
-    controls.textbox.value = ""; // clear on search
+    // clear on search
+    controls.textbox.value = "";
     syncTitle();
     keepFocus();
   } else if (kind === "profile") {
-    if (!fromHistory) setQuery(input); // inventory.js later replaceState's the canonical vanity
+    // inventory.js later replaceState's the canonical vanity
+    if (!fromHistory) setQuery(input);
     // Inventory analysis renders INLINE on this same page (no navigation).
     document.body.classList.remove("pre-search", "enter", "mode-item");
     document.body.classList.add("mode-inventory");
-    controls.textbox.value = ""; // clear immediately, matching the item flow
+    if (!fromHistory) scrollTo(0, 0);
+    // clear immediately, matching the item flow
+    controls.textbox.value = "";
     if (window.SkinInventory) window.SkinInventory.run(input, fromHistory);
-    else window.__pendingSearch = input; // inventory.js not up yet — its init replays this
+    // inventory.js not up yet — its init replays this
+    else window.__pendingSearch = input;
     syncTitle();
     keepFocus();
   } else {
@@ -610,7 +643,8 @@ function submitSearch(rawInput, fromHistory, fromCard) {
 function initSearch() {
   const textbox = document.getElementById("textbox");
   const button = document.getElementById("button");
-  if (!textbox || !button) return; // not the search page (or a test importing this module)
+  // not the search page (or a test importing this module)
+  if (!textbox || !button) return;
   controls = {
     cardOuter: document.getElementById("item-card-outer"),
     template: document.getElementById("item-card-template"),
@@ -655,6 +689,12 @@ function initSearch() {
     kindChip.hidden = !sure;
   });
 
+  // Someone in an inventory's grid may open one of its items: have the 3D view ready for that.
+  const grid = document.getElementById("inventory-grid");
+  for (const type of ["pointerover", "focusin"]) {
+    grid?.addEventListener(type, () => in3d((m) => m.browse(grid)), { once: true, passive: true });
+  }
+
   // "/" from anywhere on the page puts the cursor in the search box (the box shows the key).
   document.addEventListener("keydown", (e) => {
     const typing = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
@@ -686,7 +726,8 @@ function initSearch() {
     }, 3200);
   }
 
-  renderRecents(); // draw any stored history into the landing
+  // draw any stored history into the landing
+  renderRecents();
 
   // Back/forward: re-render whatever ?q the URL now holds (or the empty landing).
   window.addEventListener("popstate", () => {
@@ -712,7 +753,8 @@ function initSearch() {
     }
   }
   if (initialQuery) {
-    submitSearch(initialQuery, true); // URL already carries the query — render without pushing again
+    // URL already carries the query — render without pushing again
+    submitSearch(initialQuery, true);
   } else if (window.__pendingSearch) {
     // A paste+search that arrived while this script was still downloading — replay it now.
     const queued = window.__pendingSearch;
@@ -745,12 +787,14 @@ function post(url, key) {
   if (seen) {
     if (seen._iteminfo) renderLinks(seen, seen._iteminfo, url, openedFromFor(url));
     resurface(seen);
-    recordRecentFromCard(seen, key); // a re-view moves the item up in Recent lookups
+    // a re-view moves the item up in Recent lookups
+    recordRecentFromCard(seen, key);
     return;
   }
 
   const card = controls.template.content.firstElementChild.cloneNode(true);
-  card.classList.add("pending"); // invisible until revealed below
+  // invisible until revealed below
+  card.classList.add("pending");
   // s/a/d/m links can need a Game Coordinator lookup (seconds), while hex cert links decode
   // locally (instant). Set expectations when a slow lookup is possible.
   if (/^[SM]\d+A\d+D\d+$/.test(key)) {
@@ -761,7 +805,8 @@ function post(url, key) {
 
   let settled = false;
   const loadingTimer = setTimeout(() => {
-    if (!settled) card.classList.remove("pending"); // slow lookup: show the shimmer
+    // slow lookup: show the shimmer
+    if (!settled) card.classList.remove("pending");
   }, LOADING_DELAY_MS);
   const reveal = () => {
     settled = true;
@@ -801,7 +846,8 @@ function post(url, key) {
       try {
         populateCard(card, iteminfo, url);
         if (assetId) cardsByAssetId.set(assetId, card);
-        card._iteminfo = iteminfo; // stash so a later re-view (from cache) can re-record it
+        // stash so a later re-view (from cache) can re-record it
+        card._iteminfo = iteminfo;
         addRecentItem(iteminfo, key);
       } catch (e) {
         renderErrorCard(card, "An error occurred while displaying the item data");

@@ -1,0 +1,58 @@
+{
+ "ak47": {
+  "yaw": 3.141592653589793,
+  "roll": 0.0,
+  "blue": 0.204,
+  "iou": 0.939,
+  "source": "face from blue-gem seed 661, pose from pattern.wiki silhouette"
+ },
+ "pist_fiveseven": {
+  "yaw": 3.141592653589793,
+  "roll": 0.0,
+  "blue": 0.25,
+  "iou": 0.968,
+  "source": "face from blue-gem seed 690, pose from pattern.wiki silhouette"
+ },
+ "smg_mac10": {
+  "yaw": 3.141592653589793,
+  "roll": 0.0,
+  "blue": 0.058,
+  "iou": 0.939,
+  "source": "face from blue-gem seed 96, pose from pattern.wiki silhouette"
+ },
+ "knife_bayonet": {
+  "yaw": 3.141592653589793,
+  "roll": 3.141592653589793,
+  "blue": 0.555,
+  "iou": 0.916,
+  "source": "face from blue-gem seed 555, pose from pattern.wiki silhouette"
+ },
+ "knife_butterfly": {
+  "yaw": 3.141592653589793,
+  "roll": 3.141592653589793,
+  "blue": 0.196,
+  "iou": 0.465,
+  "source": "face from blue-gem seed 387, pose from pattern.wiki silhouette"
+ },
+ "knife_flip": {
+  "yaw": 3.141592653589793,
+  "roll": 3.141592653589793,
+  "blue": 0.5,
+  "iou": 0.933,
+  "source": "face from blue-gem seed 670, pose from pattern.wiki silhouette"
+ },
+ "knife_karam": {
+  "yaw": 0.0,
+  "roll": 3.141592653589793,
+  "blue": 0.4,
+  "iou": 0.434,
+  "source": "face from blue-gem seed 387, pose from pattern.wiki silhouette"
+ },
+ "m9": {
+  "yaw": 0.0,
+  "roll": 0.0,
+  "blue": 0.531,
+  "iou": 0.855,
+  "source": "face from blue-gem seed 601, pose from pattern.wiki silhouette"
+ }
+}

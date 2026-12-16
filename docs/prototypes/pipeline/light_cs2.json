@@ -1,0 +1,46 @@
+{
+ "gun_cs2": {
+  "amb": 0.2,
+  "kd": 1.4,
+  "kfill": 0.5,
+  "ks": 0.3,
+  "kenv": 0.2,
+  "bare_boost": 1.0,
+  "bare_env": 0.0,
+  "gain": 0.7499999999999999
+ },
+ "knife_cs2": {
+  "amb": 0.25000000000000006,
+  "kd": 1.2,
+  "kfill": 0.5,
+  "ks": 0.3,
+  "kenv": 0.2,
+  "bare_boost": 1.0,
+  "bare_env": 0.0,
+  "gain": 1.0499999999999998
+ },
+ "gain_scale": {
+  "knife_karam_cs2": 0.73,
+  "knife_bayonet_cs2": 1.23,
+  "m9_cs2": 0.5,
+  "knife_flip_cs2": 1.8,
+  "knife_butterfly_cs2": 1.8
+ },
+ "light_override": {
+  "knife_karam_cs2": {
+   "gain": 0.798
+  },
+  "knife_bayonet_cs2": {
+   "gain": 0.935
+  },
+  "m9_cs2": {
+   "gain": 1.575
+  },
+  "knife_flip_cs2": {
+   "gain": 1.491
+  },
+  "knife_butterfly_cs2": {
+   "gain": 1.764
+  }
+ }
+}

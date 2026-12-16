@@ -1,0 +1,5220 @@
+{
+ "ct_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5029,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_hardknuckle/glove_hardknuckle.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "leather_handwraps": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5032,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_handwrap/glove_handwrap.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "motorcycle_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5033,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_motorcycle/glove_motorcycle.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "slick_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5031,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_slick/glove_slick.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "specialist_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5034,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_specialist/glove_specialist.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "sporty_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5030,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_sporty/glove_sporty.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "studded_bloodhound_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5027,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_bloodhound/glove_bloodhound.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "studded_brokenfang_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 4725,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_brokenfang/glove_brokenfang.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "studded_hydra_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5035,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_hydra/glove_hydra.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "t_gloves": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 5028,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.1,
+     2.1,
+     2.1
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     4.0,
+     4.0,
+     4.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "agents/models/shared/arms/glove_fingerless/glove_fingerless.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_ak47": {
+  "angles": [
+   -2.0,
+   -135.0,
+   0.0
+  ],
+  "defindex": 7,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/ak47/weapon_rif_ak47.vmdl",
+  "offset": [
+   18.0,
+   3.7,
+   -2.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_aug": {
+  "angles": [
+   -4.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 8,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -80.0,
+     -30.0
+    ]
+   },
+   {
+    "color": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     -10.0,
+     30.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/aug/weapon_rif_aug.vmdl",
+  "offset": [
+   19.0,
+   3.4,
+   -3.2
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_awp": {
+  "angles": [
+   -5.0,
+   -140.0,
+   0.0
+  ],
+  "defindex": 9,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -90.0,
+     80.0,
+     220.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -130.0,
+     -80.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     3.0,
+     3.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     0.0,
+     20.0,
+     25.0
+    ]
+   }
+  ],
+  "model": "weapons/models/awp/weapon_snip_awp.vmdl",
+  "offset": [
+   25.0,
+   0.6,
+   -3.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_bayonet": {
+  "angles": [
+   30.0,
+   -90.0,
+   25.0
+  ],
+  "defindex": 500,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_bayonet/weapon_knife_bayonet.vmdl",
+  "offset": [
+   7.0,
+   2.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_bizon": {
+  "angles": [
+   -4.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 26,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.7,
+     0.7,
+     0.7
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     0.0,
+     20.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/bizon/weapon_smg_bizon.vmdl",
+  "offset": [
+   16.0,
+   3.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_c4": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 49,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/c4/weapon_c4.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_cz75a": {
+  "angles": [
+   -1.2,
+   -130.0,
+   0.0
+  ],
+  "defindex": 63,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     3.5,
+     3.6,
+     3.8
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -180.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/cz75a/weapon_pist_cz75a.vmdl",
+  "offset": [
+   1.4,
+   1.0,
+   -1.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_deagle": {
+  "angles": [
+   -2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 1,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.3,
+     0.3,
+     0.3
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     -8.0,
+     50.0,
+     -8.0
+    ]
+   }
+  ],
+  "model": "weapons/models/deagle/weapon_pist_deagle.vmdl",
+  "offset": [
+   4.0,
+   1.0,
+   -1.3
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_decoy": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 47,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/decoy/weapon_decoy.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_elite": {
+  "angles": [
+   0.0,
+   -90.0,
+   0.0
+  ],
+  "defindex": 2,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     0.0,
+     20.0,
+     20.0
+    ]
+   }
+  ],
+  "model": "weapons/models/elite/weapon_pist_elite.vmdl",
+  "offset": [
+   2.0,
+   0.5,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_famas": {
+  "angles": [
+   -3.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 10,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/famas/weapon_rif_famas.vmdl",
+  "offset": [
+   20.0,
+   3.7,
+   -3.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_fiveseven": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 3,
+  "fov": 55.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/fiveseven/weapon_pist_fiveseven.vmdl",
+  "offset": [
+   1.0,
+   1.0,
+   -1.3
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_flashbang": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 43,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/flashbang/weapon_flashbang.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_g3sg1": {
+  "angles": [
+   -5.0,
+   -140.0,
+   0.0
+  ],
+  "defindex": 11,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/g3sg1/weapon_snip_g3sg1.vmdl",
+  "offset": [
+   28.0,
+   2.7,
+   -2.3
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_galilar": {
+  "angles": [
+   -3.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 13,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/galilar/weapon_rif_galilar.vmdl",
+  "offset": [
+   18.0,
+   3.8,
+   -2.4
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_glock": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 4,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.3,
+     0.3,
+     0.3
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     -15.0,
+     20.0,
+     -15.0
+    ]
+   }
+  ],
+  "model": "weapons/models/glock18/weapon_pist_glock18.vmdl",
+  "offset": [
+   2.0,
+   0.7,
+   -1.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_healthshot": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 57,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/healthshot/weapon_healthshot.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_hegrenade": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 44,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/hegrenade/weapon_hegrenade.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_hkp2000": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 32,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     -30.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -100.0,
+     120.0,
+     90.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -80.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.3,
+     0.3,
+     0.3
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     -15.0,
+     20.0,
+     -15.0
+    ]
+   }
+  ],
+  "model": "weapons/models/hkp2000/weapon_pist_hkp2000.vmdl",
+  "offset": [
+   1.4,
+   1.0,
+   -1.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_incgrenade": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 48,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/incendiary/weapon_incendiarygrenade.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife": {
+  "angles": [
+   0.0,
+   -70.0,
+   25.0
+  ],
+  "defindex": 42,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_default_ct/weapon_knife_default_ct.vmdl",
+  "offset": [
+   5.0,
+   0.0,
+   -2.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_butterfly": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 515,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.98,
+     2.98,
+     3.0
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -10.0,
+     30.0,
+     0.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_butterfly/weapon_knife_butterfly.vmdl",
+  "offset": [
+   9.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_canis": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 518,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_canis/weapon_knife_canis.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_cord": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 517,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_cord/weapon_knife_cord.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_css": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 503,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     0.55,
+     0.55,
+     0.56
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -45.0,
+     50.0,
+     35.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_css/weapon_knife_css.vmdl",
+  "offset": [
+   7.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_falchion": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 512,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_falchion/weapon_knife_falchion.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_flip": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 505,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_flip/weapon_knife_flip.vmdl",
+  "offset": [
+   9.0,
+   1.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_gut": {
+  "angles": [
+   30.0,
+   -95.0,
+   23.0
+  ],
+  "defindex": 506,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_gut/weapon_knife_gut.vmdl",
+  "offset": [
+   10.0,
+   1.2,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_gypsy_jackknife": {
+  "angles": [
+   30.0,
+   -90.0,
+   25.0
+  ],
+  "defindex": 520,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     0.55,
+     0.55,
+     0.56
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -45.0,
+     50.0,
+     35.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_navaja/weapon_knife_navaja.vmdl",
+  "offset": [
+   7.0,
+   2.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_karambit": {
+  "angles": [
+   30.0,
+   -95.0,
+   -5.0
+  ],
+  "defindex": 507,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_karambit/weapon_knife_karambit.vmdl",
+  "offset": [
+   10.0,
+   1.5,
+   -3.2
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_kukri": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 526,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_kukri/weapon_knife_kukri.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_m9_bayonet": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 508,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_m9/weapon_knife_m9.vmdl",
+  "offset": [
+   7.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_outdoor": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 521,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_outdoor/weapon_knife_outdoor.vmdl",
+  "offset": [
+   7.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_push": {
+  "angles": [
+   30.0,
+   -90.0,
+   25.0
+  ],
+  "defindex": 516,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     0.95,
+     0.98,
+     1.0
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     0.0,
+     -30.0,
+     40.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     0.0,
+     0.0,
+     -50.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_push/weapon_knife_push.vmdl",
+  "offset": [
+   7.0,
+   2.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_skeleton": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 525,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_skeleton/weapon_knife_skeleton.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_stiletto": {
+  "angles": [
+   30.0,
+   -90.0,
+   25.0
+  ],
+  "defindex": 522,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     0.65,
+     0.65,
+     0.66
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.5,
+    "position": [
+     -10.0,
+     60.0,
+     0.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.65,
+     0.65,
+     0.66
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     -85.0,
+     60.0,
+     65.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_stiletto/weapon_knife_stiletto.vmdl",
+  "offset": [
+   7.0,
+   2.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_survival_bowie": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 514,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_bowie/weapon_knife_bowie.vmdl",
+  "offset": [
+   7.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_t": {
+  "angles": [
+   0.0,
+   -70.0,
+   25.0
+  ],
+  "defindex": 59,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_default_t/weapon_knife_default_t.vmdl",
+  "offset": [
+   7.0,
+   0.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_tactical": {
+  "angles": [
+   30.0,
+   -95.0,
+   29.0
+  ],
+  "defindex": 509,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_tactical/weapon_knife_tactical.vmdl",
+  "offset": [
+   7.0,
+   1.5,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_ursus": {
+  "angles": [
+   30.0,
+   -90.0,
+   25.0
+  ],
+  "defindex": 519,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     0.7,
+     0.7,
+     0.71
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 2.0,
+    "position": [
+     -35.0,
+     55.0,
+     25.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_ursus/weapon_knife_ursus.vmdl",
+  "offset": [
+   7.0,
+   2.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knife_widowmaker": {
+  "angles": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "defindex": 523,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_talon/weapon_knife_talon.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_knifegg": {
+  "angles": [
+   0.0,
+   -70.0,
+   25.0
+  ],
+  "defindex": 41,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -60.0,
+     90.0,
+     60.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -30.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     15.0,
+     7.0,
+     4.0
+    ]
+   }
+  ],
+  "model": "weapons/models/knife/knife_default_t/weapon_knife_default_t.vmdl",
+  "offset": [
+   5.0,
+   0.0,
+   -2.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_m249": {
+  "angles": [
+   -12.0,
+   -142.0,
+   0.0
+  ],
+  "defindex": 14,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/m249/weapon_mach_m249.vmdl",
+  "offset": [
+   15.0,
+   6.6,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_m4a1": {
+  "angles": [
+   -2.0,
+   -135.0,
+   0.0
+  ],
+  "defindex": 16,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     20.0,
+     3.0,
+     7.0
+    ]
+   }
+  ],
+  "model": "weapons/models/m4a4/weapon_rif_m4a4.vmdl",
+  "offset": [
+   22.0,
+   3.9,
+   -3.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_m4a1_silencer": {
+  "angles": [
+   2.0,
+   -135.0,
+   0.0
+  ],
+  "defindex": 60,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/m4a1_silencer/weapon_rif_m4a1_silencer.vmdl",
+  "offset": [
+   13.0,
+   5.1,
+   -4.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_mac10": {
+  "angles": [
+   -3.0,
+   -125.0,
+   -3.0
+  ],
+  "defindex": 17,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     2.5,
+     2.5,
+     2.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     50.0,
+     10.0,
+     20.0
+    ]
+   }
+  ],
+  "model": "weapons/models/mac10/weapon_smg_mac10.vmdl",
+  "offset": [
+   3.0,
+   0.5,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_mag7": {
+  "angles": [
+   -3.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 27,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/mag7/weapon_shot_mag7.vmdl",
+  "offset": [
+   13.0,
+   2.3,
+   -1.7
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_molotov": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 46,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/molotov/weapon_molotov.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_mp5sd": {
+  "angles": [
+   0.0,
+   -135.0,
+   0.0
+  ],
+  "defindex": 23,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/mp5sd/weapon_smg_mp5sd.vmdl",
+  "offset": [
+   7.0,
+   1.0,
+   -1.7
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_mp7": {
+  "angles": [
+   0.0,
+   -135.0,
+   0.0
+  ],
+  "defindex": 33,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/mp7/weapon_smg_mp7.vmdl",
+  "offset": [
+   7.0,
+   1.0,
+   -1.7
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_mp9": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 34,
+  "fov": 45.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     30.0,
+     30.0,
+     20.0
+    ]
+   }
+  ],
+  "model": "weapons/models/mp9/weapon_smg_mp9.vmdl",
+  "offset": [
+   10.0,
+   3.0,
+   -1.7
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_negev": {
+  "angles": [
+   -6.0,
+   -146.0,
+   0.0
+  ],
+  "defindex": 28,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     30.0
+    ]
+   }
+  ],
+  "model": "weapons/models/negev/weapon_mach_negev.vmdl",
+  "offset": [
+   24.0,
+   5.4,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_nova": {
+  "angles": [
+   -5.0,
+   -137.0,
+   0.0
+  ],
+  "defindex": 35,
+  "fov": 45.0,
+  "lights": [
+   {
+    "color": [
+     3.0,
+     3.15,
+     3.45
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -190.0,
+     120.0,
+     80.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -80.0,
+     -110.0
+    ]
+   },
+   {
+    "color": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     90.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "model": "weapons/models/nova/weapon_shot_nova.vmdl",
+  "offset": [
+   15.0,
+   5.7,
+   -2.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_p250": {
+  "angles": [
+   -1.2,
+   -130.0,
+   0.0
+  ],
+  "defindex": 36,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/p250/weapon_pist_p250.vmdl",
+  "offset": [
+   1.4,
+   1.0,
+   -1.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_p90": {
+  "angles": [
+   -3.0,
+   -125.0,
+   0.0
+  ],
+  "defindex": 19,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     -90.0,
+     -120.0,
+     -75.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     120.0,
+     40.0,
+     120.0
+    ]
+   }
+  ],
+  "model": "weapons/models/p90/weapon_smg_p90.vmdl",
+  "offset": [
+   9.0,
+   1.6,
+   -2.7
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_revolver": {
+  "angles": [
+   0.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 64,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/revolver/weapon_pist_revolver.vmdl",
+  "offset": [
+   5.0,
+   1.2,
+   -1.2
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_sawedoff": {
+  "angles": [
+   -3.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 29,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -80.0,
+     -100.0
+    ]
+   },
+   {
+    "color": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     90.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "model": "weapons/models/sawedoff/weapon_shot_sawedoff.vmdl",
+  "offset": [
+   11.0,
+   2.6,
+   -2.3
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_scar20": {
+  "angles": [
+   -5.0,
+   -140.0,
+   0.0
+  ],
+  "defindex": 38,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/scar20/weapon_snip_scar20.vmdl",
+  "offset": [
+   30.0,
+   2.0,
+   -3.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_sg556": {
+  "angles": [
+   -12.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 39,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/sg556/weapon_rif_sg556.vmdl",
+  "offset": [
+   17.0,
+   3.3,
+   -3.4
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_smokegrenade": {
+  "angles": [
+   0.0,
+   -130.0,
+   -10.0
+  ],
+  "defindex": 45,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/grenade/smokegrenade/weapon_smokegrenade.vmdl",
+  "offset": [
+   0.0,
+   0.0,
+   -1.5
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_ssg08": {
+  "angles": [
+   -5.0,
+   -140.0,
+   0.0
+  ],
+  "defindex": 40,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/ssg08/weapon_snip_ssg08.vmdl",
+  "offset": [
+   20.0,
+   4.0,
+   -2.4
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_taser": {
+  "angles": [
+   2.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 31,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/taser/weapon_pist_taser.vmdl",
+  "offset": [
+   0.0,
+   1.0,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_tec9": {
+  "angles": [
+   0.0,
+   -125.0,
+   0.0
+  ],
+  "defindex": 30,
+  "fov": 50.0,
+  "lights": [
+   {
+    "color": [
+     1.5,
+     1.55,
+     1.6
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     120.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     60.0,
+     -80.0,
+     -120.0
+    ]
+   },
+   {
+    "color": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     0.0,
+     2.0,
+     30.0
+    ]
+   }
+  ],
+  "model": "weapons/models/tec9/weapon_pist_tec9.vmdl",
+  "offset": [
+   1.0,
+   1.0,
+   -1.6
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_ump45": {
+  "angles": [
+   -4.0,
+   -130.0,
+   0.0
+  ],
+  "defindex": 24,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   },
+   {
+    "color": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     40.0,
+     30.0,
+     10.0
+    ]
+   }
+  ],
+  "model": "weapons/models/ump45/weapon_smg_ump45.vmdl",
+  "offset": [
+   16.0,
+   2.5,
+   -2.0
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_usp_silencer": {
+  "angles": [
+   -1.0,
+   -125.0,
+   0.0
+  ],
+  "defindex": 61,
+  "fov": 30.0,
+  "lights": [
+   {
+    "color": [
+     2.0,
+     2.1,
+     2.3
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -120.0,
+     120.0,
+     180.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     10.0,
+     -90.0,
+     -60.0
+    ]
+   }
+  ],
+  "model": "weapons/models/usp_silencer/weapon_pist_usp_silencer.vmdl",
+  "offset": [
+   12.0,
+   1.5,
+   -1.8
+  ],
+  "overrideDefaultLight": true
+ },
+ "weapon_xm1014": {
+  "angles": [
+   -4.0,
+   -137.0,
+   0.0
+  ],
+  "defindex": 25,
+  "fov": 35.0,
+  "lights": [
+   {
+    "color": [
+     3.0,
+     3.15,
+     3.45
+    ],
+    "inner": 0.5,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_key",
+    "outer": 1.0,
+    "position": [
+     -190.0,
+     120.0,
+     80.0
+    ]
+   },
+   {
+    "color": [
+     3.0,
+     5.0,
+     5.0
+    ],
+    "inner": 0.04,
+    "kind": "spot",
+    "lookat": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "spot_light_rim",
+    "outer": 0.5,
+    "position": [
+     0.0,
+     -80.0,
+     -110.0
+    ]
+   },
+   {
+    "color": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "kind": "point",
+    "name": "point_light_accent",
+    "position": [
+     90.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "model": "weapons/models/xm1014/weapon_shot_xm1014.vmdl",
+  "offset": [
+   22.0,
+   4.5,
+   -2.5
+  ],
+  "overrideDefaultLight": true
+ }
+}

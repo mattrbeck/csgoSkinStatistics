@@ -233,6 +233,7 @@ namespace CSGOSkinAPI.Services
                 rotation = k.Rotation(),
                 offset_x = k.OffsetX(),
                 offset_y = k.OffsetY(),
+                offset_z = k.OffsetZ(),
                 pattern = k.Pattern(),
                 name = kit?.Name ?? "",
                 image = kit?.Image ?? "",

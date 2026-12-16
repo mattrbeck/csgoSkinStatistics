@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>renderer dev</title>
+<style>body{background:#28282c;color:#ddd;font:13px system-ui;margin:16px}canvas,img{width:512px;height:384px;background:#28282c;outline:1px solid #444}
+.row{display:flex;gap:12px}</style>
+<div class="row"><img id="ref"><canvas id="c" width="512" height="384"></canvas><canvas id="ov" width="512" height="384"></canvas></div>
+<pre id="out"></pre>
+<script type="module">
+import { SkinRenderer, ICON_SEED, DEFAULT_LOOK, OLD_LOOK, CLASS_LOOK, STYLE_LOOK, matchLook, SHOW_LOOK, SHOW_STYLE, showLook, iconWear, ICON_WEAR, iconLevel } from './skinrender.js';
+Object.assign(window, { DEFAULT_LOOK, OLD_LOOK, CLASS_LOOK, STYLE_LOOK, matchLook, SHOW_LOOK, SHOW_STYLE, showLook, iconWear, ICON_SEED }); window.nelderMead = nelderMead;
+import { fitIconCamera, iou, nelderMead } from './fit.js';
+import { compare } from './score.js';
+/* ?cat=catalog.json draws the first pack (one legacy mesh per weapon); the default has both bodies */
+const R = await SkinRenderer.create(document.getElementById('c'), '../pack/', { camsUrl: 'iconcams.json', fitsUrl: 'iconfit.json', phongUrl: 'kitphong.json', sprayUrl: 'sprayfit.json', metalUrl: 'metalfit.json', paintUrl: 'cs2paint.json', rigUrl: 'iconrig.json', eraUrl: 'iconera.json', sceneUrl: 'iconscene.json', catalogName: new URLSearchParams(location.search).get('cat') || 'catalog2.json' });
+window.R = R;
+const refImg = document.getElementById('ref');
+async function loadRef(id){ const img=new Image(); img.src='data/ref/'+id+'.png'; await img.decode(); refImg.src=img.src;
+  const c=new OffscreenCanvas(512,384), x=c.getContext('2d'); x.drawImage(img,0,0,512,384); return x.getImageData(0,0,512,384); }
+window.show = async (weapon, kit, opts={}) => {
+  await R.setItem(weapon, kit);
+  const id = R.catalog.weapons[weapon].defindex + '_' + kit;
+  const ref = await loadRef(id); window.ref = ref;
+  R.draw(Object.assign({ seed: ICON_SEED, wear: iconWear(R.catalog.kits[kit]) }, opts));
+  const mine = R.read();
+  const ov = document.getElementById('ov').getContext('2d'), im = ov.createImageData(512,384);
+  let inter=0, uni=0;
+  for(let i=0;i<512*384;i++){ const a=ref.data[i*4+3]>127, b=mine.data[i*4+3]>127; if(a&&b)inter++; if(a||b)uni++;
+    im.data[i*4]=a?255:0; im.data[i*4+1]=b?255:0; im.data[i*4+2]=0; im.data[i*4+3]=255; }
+  ov.putImageData(im,0,0);
+  const v=R.lastView;
+  const msg = `${weapon} ${kit} IoU=${(inter/uni).toFixed(4)} center=${v.center.map(x=>x.toFixed(2))} r=${v.radius.toFixed(2)}${v.boxR ? ' boxR=' + v.boxR.toFixed(2) : ' staged'}`;
+  document.getElementById('out').textContent = msg; return msg;
+};
+window.fit = async (weapon, kit, opts={}) => {
+  await R.setItem(weapon, kit);
+  const ref = await loadRef(R.catalog.weapons[weapon].defindex + '_' + kit);
+  const t0=performance.now(); const res = fitIconCamera(R, ref, opts); res.ms=Math.round(performance.now()-t0);
+  R.fits[weapon] = res.fit; await show(weapon, kit); return res;
+};
+window.save = (name, body) => fetch('/_save/'+name, {method:'POST', body});
+/* ref | ours | overlay, side by side, as one PNG on disk */
+window.snap = async (name) => {
+  const c=new OffscreenCanvas(1536,384), x=c.getContext('2d');
+  x.fillStyle='#28282c'; x.fillRect(0,0,1536,384);
+  x.drawImage(refImg,0,0,512,384); x.drawImage(document.getElementById('c'),512,0); x.drawImage(document.getElementById('ov'),1024,0);
+  await save(name, await c.convertToBlob({type:'image/png'})); return name;
+};
+/* fit every weapon that has a reference; progress in window.job, result saved to disk */
+window.fitAll = async (only) => {
+  const items = await (await fetch('data/items.json')).json();
+  const job = window.job = { done: 0, total: 0, results: structuredClone(R.fits), log: [], finished: false };
+  const todo = Object.entries(items.perWeapon).filter(([w]) => R.catalog.weapons[w].cls !== 'glove' && (!only || only.includes(w)));
+  job.total = todo.length;
+  const turns = [[0,0,0],[180,0,0],[0,180,0],[0,0,180]];
+  for (const [w, k] of todo) {
+    try {
+      const knife = R.catalog.weapons[w].cls === 'knife';
+      delete R.fits[w];
+      let r = await fit(w, k, { starts: knife || only ? turns : [[0,0,0]] });
+      if (!knife && r.iou < 0.8) { delete R.fits[w]; const r2 = await fit(w, k, { starts: turns }); if (r2.iou > r.iou) r = r2; R.fits[w] = r.fit; }
+      job.results[w] = Object.assign({ iou: r.iou, ref: k }, r.fit);
+      job.log.push(w + ' ' + r.iou);
+    } catch (e) { job.log.push(w + ' ERROR ' + e.message); }
+    job.done++;
+  }
+  await save('iconfit.json', JSON.stringify(job.results, null, 1));
+  job.finished = true;
+};
+/* Fit a placement for each body of each gun against an icon drawn on that body. The remodelled
+   body starts from the legacy body's placement; where that does not reach 0.9 the four
+   half-turns are tried as well. Saved as iconfit.json with `<weapon>.hd` keys beside the old
+   ones. Progress in window.job. */
+window.fitBodies = async (only, { refit = false } = {}) => {
+  const rows = await (await fetch('data/audit_all.json')).json();
+  const job = window.job = { done: 0, total: 0, results: structuredClone(R.fits), log: [], finished: false };
+  const turns = [[0,0,0],[180,0,0],[0,180,0],[0,0,180]], todo = [];
+  for (const [w, W] of Object.entries(R.catalog.weapons)) {
+    if (!W.bodies || (only && !only.includes(w))) continue;
+    for (const body of Object.keys(W.bodies)) {
+      /* a silhouette is the body's alone, so any finish will do; take two and keep the better fit */
+      const refs = rows.filter(r => r.weapon === w && (r.body || 'legacy') === body).slice(0, 2);
+      if (refs.length) todo.push([w, body, refs]);
+    }
+  }
+  job.total = todo.length;
+  const step = async () => {
+    const [w, body, refs] = todo[job.done], key = body === 'hd' ? w + '.hd' : w;
+    try {
+      let best = null;
+      for (const r of refs) {
+        await R.setItem(w, r.kit); const ref = await loadRef(r.ref);
+        const from = R.fits[key] || R.fits[w];
+        R.draw({ mode: 3 }); const before = iou(R.read().data, ref.data);
+        let res = fitIconCamera(R, ref, { starts: [], from: { dc: from.dc, rot: from.rot } });
+        if (res.iou < 0.9 && refit) { const r2 = fitIconCamera(R, ref, { starts: turns }); if (r2.iou > res.iou) res = r2; }
+        if (!best || res.iou > best.iou) best = Object.assign(res, { ref: r.kit, before: +before.toFixed(4) });
+      }
+      R.fits[key] = best.fit; job.results[key] = Object.assign({ iou: best.iou, ref: best.ref }, best.fit);
+      job.log.push(`${key} ${best.before} -> ${best.iou}`);
+    } catch (e) { job.log.push(key + ' ERROR ' + e.message); }
+    job.done++;
+    if (job.done < todo.length) setTimeout(step, 0); else { await save('iconfit.json', JSON.stringify(job.results, null, 1)); job.finished = true; }
+  };
+  setTimeout(step, 0); return todo.length;
+};
+/* Fit the global look against the icons: minimise the mean colour score over the legacy
+   test items. keys/x0/step name the DEFAULT_LOOK entries being fitted. */
+window.fitLook = async (keys, x0, step, filter) => {
+  const items = (await (await fetch('data/items.json')).json()).items.filter(i => i.legacy && (!filter || filter(i)));
+  const loaded = [];
+  for (const it of items) { const item = await R.setItem(it.weapon, it.kit); loaded.push({ it, item, ref: await loadRef(it.ref) }); }
+  const scoreAll = look => { let c = 0, t = 0; const per = [];
+    for (const L of loaded) { R.item = L.item; const k = R.catalog.kits[L.it.kit];
+      R.draw({ seed: ICON_SEED, wear: iconWear(k), look }); const s = compare(L.ref, R.read()); c += s.colour; t += Math.abs(Math.log(s.tone || 1e-3)); per.push([L.it.label, +s.colour.toFixed(1), +s.tone.toFixed(2)]); }
+    return { colour: c / loaded.length, tone: t / loaded.length, per }; };
+  const toLook = x => Object.fromEntries(keys.map((k, i) => [k, Math.max(0, x[i])]));
+  const before = scoreAll(toLook(x0));
+  const best = nelderMead(x => scoreAll(toLook(x)).colour, x0, step, { iters: 420, tol: 1e-4 });
+  const look = toLook(best.x), after = scoreAll(look);
+  window.lastLook = look;
+  return { look: Object.fromEntries(Object.entries(look).map(([k, v]) => [k, +v.toFixed(3)])), before: +before.colour.toFixed(2), after: +after.colour.toFixed(2), tone: +after.tone.toFixed(3), per: after.per };
+};
+window.sheet = async (name, look, only) => {
+  const items = (await (await fetch('data/items.json')).json()).items.filter(i => !only || only(i));
+  const cols = 3, c = new OffscreenCanvas(cols * 520, Math.ceil(items.length / cols) * 196), x = c.getContext('2d');
+  x.fillStyle = '#2a2b30'; x.fillRect(0, 0, c.width, c.height);
+  for (const [i, it] of items.entries()) {
+    await R.setItem(it.weapon, it.kit); const ref = await loadRefImg(it.ref), k = R.catalog.kits[it.kit];
+    R.draw({ seed: ICON_SEED, wear: iconWear(k), look: look || {} });
+    const ox = (i % cols) * 520, oy = Math.floor(i / cols) * 196;
+    x.drawImage(ref, ox, oy, 256, 192); x.drawImage(document.getElementById('c'), ox + 258, oy, 256, 192);
+  }
+  await save(name, await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })); return items.length;
+};
+/* Which seed did Valve draw the icon with? Score every seed by how well its block colours
+   correlate with the icon's (blind to gain and offset, so lighting error does not vote). */
+let CHROMA = false;
+function blockMeans(px, mask) {
+  const W = 512, H = 384, B = 8, out = [];
+  for (let by = 0; by < H; by += B) for (let bx = 0; bx < W; bx += B) {
+    let n = 0, r = 0, g = 0, b = 0;
+    for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) { const i = (y * W + x) * 4; if (mask[y * W + x]) { n++; r += px[i]; g += px[i + 1]; b += px[i + 2]; } }
+    if (n >= B * B / 2) { if (CHROMA) { const l = (r + g + b) / n + 1; out.push((b - r) / n / l, (g - r) / n / l, (b - g) / n / l); } else out.push(r / n, g / n, b / n); } else out.push(NaN, NaN, NaN);
+  }
+  return out;
+}
+function corr(a, b) {
+  let r = 0, n = 0;
+  for (let c = 0; c < 3; c++) {
+    let sa = 0, sb = 0, m = 0; for (let i = c; i < a.length; i += 3) if (a[i] === a[i] && b[i] === b[i]) { sa += a[i]; sb += b[i]; m++; }
+    if (!m) continue; sa /= m; sb /= m; let xy = 0, xx = 0, yy = 0;
+    for (let i = c; i < a.length; i += 3) if (a[i] === a[i] && b[i] === b[i]) { const x = a[i] - sa, y = b[i] - sb; xy += x * y; xx += x * x; yy += y * y; }
+    if (xx > 0 && yy > 0) { r += xy / Math.sqrt(xx * yy); n++; }
+  }
+  return n ? r / n : 0;
+}
+window.seedSweep = async (weapon, kit, { from = 0, to = 1000, wear, mode = 1, chroma = false, look } = {}) => {
+  CHROMA = chroma;
+  await R.setItem(weapon, kit); const k = R.catalog.kits[kit];
+  const ref = await loadRef(R.catalog.weapons[weapon].defindex + '_' + kit);
+  const w = wear ?? (iconWear(k));
+  R.draw({ seed: 0, wear: w, mode, look }); const first = R.read(), mask = new Uint8Array(512 * 384);
+  for (let i = 0; i < mask.length; i++) mask[i] = ref.data[i * 4 + 3] > 127 && first.data[i * 4 + 3] > 127 ? 1 : 0;
+  const A = blockMeans(ref.data, mask), all = [];
+  for (let s = from; s <= to; s++) { R.draw({ seed: s, wear: w, mode, look }); all.push([s, corr(A, blockMeans(R.read().data, mask))]); }
+  const sorted = all.slice().sort((x, y) => y[1] - x[1]);
+  const rs = all.map(x => x[1]).sort((x, y) => x - y);
+  const mean = rs.reduce((x, y) => x + y, 0) / rs.length, sd = Math.sqrt(rs.reduce((x, y) => x + (y - mean) ** 2, 0) / rs.length) || 1;
+  const info = sd0 => { const r = all.find(x => x[0] === sd0)[1]; return { r: +r.toFixed(3), z: +((r - mean) / sd).toFixed(1), rank: sorted.findIndex(x => x[0] === sd0) + 1 }; };
+  return { seed0: info(0), kit: info(Math.min(to, k.kitSeed || 0)), topZ: +((sorted[0][1] - mean) / sd).toFixed(1), kitSeed: k.kitSeed, atKitSeed: +(all.find(x => x[0] === (k.kitSeed || 0)) || [0, 0])[1].toFixed(3), median: +rs[rs.length >> 1].toFixed(3),
+    top: sorted.slice(0, 6).map(([s, r]) => [s, +r.toFixed(3)]) };
+};
+/* One mesh and pose under many finishes: how does Valve's icon relate to our unlit paint
+   colour, finish by finish? Painted pixels only, split into terciles of our albedo luminance. */
+const sLin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+window.kitStudy = async (weapon, look) => {
+  const rows = await (await fetch('data/study_' + weapon + '.json')).json(), out = [];
+  for (const row of rows) {
+    await R.setItem(weapon, row.kit); const ref = (await loadRef(row.ref)).data, w = iconWear(R.catalog.kits[row.kit]);
+    R.draw({ seed: ICON_SEED, wear: w, mode: 1 }); const alb = R.read().data.slice();
+    R.draw({ seed: ICON_SEED, wear: w, mode: 4 }); const pm = R.read().data.slice();
+    R.draw({ seed: ICON_SEED, wear: w, mode: 0, look }); const lit = R.read().data.slice();
+    const P = [];
+    for (let i = 0; i < 512 * 384 * 4; i += 4) if (ref[i + 3] > 200 && alb[i + 3] > 200 && pm[i] > 200) {
+      const L = d => 0.2126 * sLin(d[i]) + 0.7152 * sLin(d[i + 1]) + 0.0722 * sLin(d[i + 2]);
+      P.push([L(alb), L(ref), L(lit)]);
+    }
+    P.sort((x, y) => x[0] - y[0]);
+    const seg = (a, b) => { const s = [0, 0, 0]; for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) s[k] += P[i][k]; return s.map(v => v / Math.max(1, b - a)); };
+    const n = P.length, d = seg(0, n / 3 | 0), m = seg(n / 3 | 0, 2 * n / 3 | 0), br = seg(2 * n / 3 | 0, n), all = seg(0, n);
+    const f = v => +v.toFixed(3);
+    out.push({ kit: row.kit, label: row.label, style: row.style, exp: row.exp, boost: row.boost, alpha: row.alpha, n,
+      alb: [d[0], m[0], br[0]].map(f), ref: [d[1], m[1], br[1]].map(f), ours: [d[2], m[2], br[2]].map(f), ratio: f(all[1] / all[0]), oursRatio: f(all[2] / all[0]) });
+  }
+  return out;
+};
+/* Fit look parameters over a pool: the legacy test items plus any per-weapon study sets.
+   Loss is the mean colour score; `skip` drops kits whose material we know we cannot explain. */
+window.pool = async (sets = ['test'], skip = [], cls = null) => {
+  const list = [];
+  for (const s of sets) {
+    if (s === 'test') list.push(...(await (await fetch('data/items.json')).json()).items.filter(i => i.legacy));
+    else if (s === 'perWeapon') { const pw = (await (await fetch('data/items.json')).json()).perWeapon;
+      for (const [weapon, kit] of Object.entries(pw)) { const w = R.catalog.weapons[weapon]; if (w.cls !== 'glove') list.push({ weapon, kit, ref: w.defindex + '_' + kit, label: w.label + ' | ' + R.catalog.kits[kit].label, style: R.catalog.kits[kit].style }); } }
+    else list.push(...await (await fetch('data/' + s + '.json')).json());
+  }
+  const seen = new Set(), loaded = [];
+  for (const it of list) { const id = it.weapon + '_' + it.kit; if (seen.has(id) || skip.includes(it.kit) || (cls && R.catalog.weapons[it.weapon].cls !== cls)) continue; seen.add(id);
+    const item = await R.setItem(it.weapon, it.kit); loaded.push({ it, item, ref: await loadRef(it.ref) }); }
+  return window.POOL = loaded;
+};
+window.scorePool = (look, loaded = window.POOL) => { let c = 0, t = 0; const per = [];
+  for (const L of loaded) { R.item = L.item; const k = R.catalog.kits[L.it.kit];
+    R.draw({ seed: ICON_SEED, wear: iconWear(k), look }); const s = compare(L.ref, R.read()); c += s.colour; t += Math.abs(Math.log(s.tone || 1e-3)); per.push([L.it.label, L.it.style, +s.colour.toFixed(1), +s.tone.toFixed(2)]); }
+  return { colour: c / loaded.length, tone: t / loaded.length, per }; };
+window.fitPool = (keys, x0, step, { iters = 400, base = {}, lo = {}, hi = {} } = {}) => {
+  const toLook = x => Object.assign({}, base, Object.fromEntries(keys.map((k, i) => [k, Math.min(hi[k] ?? 1e9, Math.max(lo[k] ?? 0, x[i]))])));
+  const before = scorePool(toLook(x0));
+  const best = nelderMead(x => scorePool(toLook(x)).colour, x0, step, { iters, tol: 1e-4 });
+  const look = toLook(best.x), after = scorePool(look); window.lastLook = look;
+  return { look: Object.fromEntries(Object.entries(look).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v])), before: +before.colour.toFixed(2), after: +after.colour.toFixed(2), tone: +after.tone.toFixed(3) };
+};
+/* every weapon at its icon camera beside its reference, labelled with silhouette overlap, worst first */
+window.poseSheet = async (name, look) => {
+  const pw = (await (await fetch('data/items.json')).json()).perWeapon;
+  /* overlap is measured here, outline against outline, at the camera the renderer uses */
+  const list = [];
+  for (const [w, k] of Object.entries(pw)) { if (R.catalog.weapons[w].cls === 'glove') continue;
+    await R.setItem(w, k); const ref = await loadRefImg(R.catalog.weapons[w].defindex + '_' + k);
+    const rc = new OffscreenCanvas(512, 384), rx = rc.getContext('2d', { willReadFrequently: true }); rx.drawImage(ref, 0, 0, 512, 384); const a = rx.getImageData(0, 0, 512, 384).data;
+    R.draw({ seed: ICON_SEED, wear: 0, mode: 4 }); const d = R.read().data; let n = 0, u = 0;
+    for (let i = 3; i < d.length; i += 4) { const p = a[i] > 127, q = d[i] > 127; if (p && q) n++; if (p || q) u++; }
+    list.push([w, k, u ? n / u : 0]); }
+  list.sort((a, b) => a[2] - b[2]);
+  const cols = 3, cw = 520, ch = 216, c = new OffscreenCanvas(cols * cw, Math.ceil(list.length / cols) * ch), x = c.getContext('2d');
+  x.fillStyle = '#18191c'; x.fillRect(0, 0, c.width, c.height); x.font = '500 13px "IBM Plex Sans", system-ui'; x.textBaseline = 'middle';
+  for (const [i, [w, k, iou]] of list.entries()) {
+    await R.setItem(w, k); const W = R.catalog.weapons[w], ref = await loadRefImg(W.defindex + '_' + k);
+    R.draw({ seed: ICON_SEED, wear: iconWear(R.catalog.kits[k]), look: look || {} });
+    const ox = (i % cols) * cw, oy = Math.floor(i / cols) * ch;
+    x.fillStyle = '#2a2b30'; x.fillRect(ox + 3, oy + 3, cw - 6, ch - 6);
+    x.drawImage(ref, ox + 5, oy + 5, 254, 190); x.drawImage(document.getElementById('c'), ox + 261, oy + 5, 254, 190);
+    x.fillStyle = '#e9e7e1'; x.textAlign = 'left'; x.fillText(W.label + ' | ' + R.catalog.kits[k].label, ox + 12, oy + 202);
+    x.fillStyle = iou >= 0.97 ? '#74c08d' : iou >= 0.93 ? '#e3a63c' : '#e46a60'; x.textAlign = 'right'; x.fillText((iou * 100).toFixed(1) + '%', ox + cw - 12, oy + 202);
+  }
+  await save(name, await c.convertToBlob({ type: 'image/jpeg', quality: 0.86 })); return list.length;
+};
+/* ---- audit: how well does a render SHOW the finish? Measured on painted pixels only. ----
+   sat: mean HSV saturation; lum: mean linear luminance; clip: share with a channel at white;
+   detail: spread of luminance, the pattern's visibility. Each for the unlit paint, Valve's
+   icon, our matched render and our showcase render. */
+function showStats(px, keep) {
+  let n = 0, sat = 0, lum = 0, clip = 0, s1 = 0, s2 = 0;
+  for (let i = 0; i < keep.length; i++) if (keep[i]) { const j = i * 4, r = px[j], g = px[j + 1], b = px[j + 2];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); n++; sat += mx ? (mx - mn) / mx : 0; if (mx >= 250) clip++;
+    lum += 0.2126 * sLin(r) + 0.7152 * sLin(g) + 0.0722 * sLin(b); const y = (0.299 * r + 0.587 * g + 0.114 * b) / 255; s1 += y; s2 += y * y; }
+  if (!n) return null; const m = s1 / n;
+  return { sat: +(sat / n).toFixed(3), lum: +(lum / n).toFixed(3), clip: +(clip / n).toFixed(3), detail: +Math.sqrt(Math.max(0, s2 / n - m * m)).toFixed(3) };
+}
+window.auditItem = async (it, look) => {
+  await R.setItem(it.weapon, it.kit); const k = R.catalog.kits[it.kit], wear = iconWear(k), ref = await loadRef(it.ref);
+  const grab = o => { R.draw(Object.assign({ seed: ICON_SEED, wear }, o)); return R.read().data.slice(); };
+  const sl = look || R.showcaseLook({ seed: ICON_SEED, wear });
+  const pm = grab({ mode: 4 }), alb = grab({ mode: 1 }), match = grab({ mode: 0 }), show = grab({ mode: 0, look: sl });
+  const keep = new Uint8Array(512 * 384); for (let i = 0; i < keep.length; i++) keep[i] = pm[i * 4 + 3] > 200 && pm[i * 4] > 200 && ref.data[i * 4 + 3] > 200 ? 1 : 0;
+  const a = showStats(alb, keep), v = showStats(ref.data, keep), m = showStats(match, keep), s = showStats(show, keep);
+  if (!a) return null;
+  /* how our match of the icon differs from it, and what the icon itself does to the paint */
+  const flags = [];
+  if (m.lum < 0.55 * v.lum) flags.push('darker than Valve'); else if (m.lum > 1.8 * v.lum && m.lum > 0.08) flags.push('lighter than Valve');
+  if (v.sat > 0.15 && m.sat < 0.65 * v.sat) flags.push('duller than Valve'); else if (m.sat > 0.25 && m.sat > 1.5 * v.sat) flags.push('more vivid than Valve');
+  if (a.sat > 0.2 && v.sat < 0.55 * a.sat) flags.push('icon washes it out'); if (v.clip > 0.15) flags.push('icon blown');
+  const cmp = compare(ref, { data: match, width: 512, height: 384 });
+  return { weapon: it.weapon, kit: it.kit, ref: it.ref, label: it.label, wlabel: R.catalog.weapons[it.weapon].label, cls: R.catalog.weapons[it.weapon].cls, style: k.style, gain: sl.paintGain, colour: +cmp.colour.toFixed(1), paint: a, valve: v, match: m, show: s, flags };
+};
+/* Valve's icon | our match of it | our showcase, for each item, with the audit's flags */
+window.triSheet = async (name, items, { cols = 2, look = null, tw = 256, th = 192 } = {}) => {
+  const c = new OffscreenCanvas(cols * 3 * tw + (cols - 1) * 14, Math.ceil(items.length / cols) * (th + 22)), x = c.getContext('2d'), rows = [];
+  x.fillStyle = '#18191c'; x.fillRect(0, 0, c.width, c.height); x.font = '500 12px "IBM Plex Sans", system-ui'; x.textBaseline = 'middle';
+  for (const [i, it] of items.entries()) {
+    const a = await auditItem(it, look && look(it)); rows.push(a); const k = R.catalog.kits[it.kit], wear = iconWear(k);
+    const ox = (i % cols) * (3 * tw + 14), oy = Math.floor(i / cols) * (th + 22);
+    x.fillStyle = '#2a2b30'; x.fillRect(ox, oy, 3 * tw, th);
+    x.drawImage(await loadRefImg(it.ref), ox, oy, tw, th);
+    R.draw({ seed: ICON_SEED, wear }); x.drawImage(document.getElementById('c'), ox + tw, oy, tw, th);
+    R.draw({ seed: ICON_SEED, wear, look: (look && look(it)) || R.showcaseLook({ seed: ICON_SEED, wear }) }); x.drawImage(document.getElementById('c'), ox + 2 * tw, oy, tw, th);
+    x.fillStyle = '#e9e7e1'; x.textAlign = 'left'; x.fillText((it.wlabel ? it.wlabel + ' | ' : '') + it.label, ox + 6, oy + th + 11);
+    x.fillStyle = '#e3a63c'; x.textAlign = 'right'; x.fillText(a && a.flags.length ? a.flags.join(' \u00b7 ') : '', ox + 3 * tw - 6, oy + th + 11);
+  }
+  await save(name, await c.convertToBlob({ type: 'image/jpeg', quality: 0.86 })); return rows;
+};
+/* A Nelder-Mead that gives the page back between evaluations, so a long fit can be watched
+   and stopped (set window.fa.stop). Result and progress in window.fa. */
+const tick = () => new Promise(r => setTimeout(r, 0));
+window.fitAsync = (keys, x0, step, { iters = 250, base = {}, lo = {}, hi = {}, loaded = window.POOL, score = null } = {}) => {
+  const job = window.fa = { done: false, it: 0, best: null, stop: false, start: null };
+  const cl = x => x.map((v, i) => Math.min(Math.max(v, lo[keys[i]] ?? -1e9), hi[keys[i]] ?? 1e9));
+  const toLook = x => Object.assign({}, base, Object.fromEntries(keys.map((k, i) => [k, cl(x)[i]])));
+  const f = score ? x => score(toLook(x)) : x => scorePool(toLook(x), loaded).colour;
+  (async () => {
+    const n = x0.length; let S = [x0.slice()]; for (let i = 0; i < n; i++) { const x = x0.slice(); x[i] += step[i]; S.push(x); }
+    let V = []; for (const x of S) { V.push(f(x)); await tick(); } job.start = V[0];
+    for (let it = 0; it < iters && !job.stop; it++) {
+      const ord = V.map((v, i) => i).sort((a, b) => V[a] - V[b]); S = ord.map(i => S[i]); V = ord.map(i => V[i]);
+      job.it = it; job.best = { look: toLook(S[0]), f: V[0] };
+      const c = S[0].map((_, j) => S.slice(0, n).reduce((a, x) => a + x[j], 0) / n), w = S[n];
+      const xr = c.map((v, j) => 2 * v - w[j]), fr = f(xr); await tick();
+      if (fr < V[0]) { const xe = c.map((v, j) => 3 * v - 2 * w[j]), fe = f(xe); await tick(); if (fe < fr) { S[n] = xe; V[n] = fe; } else { S[n] = xr; V[n] = fr; } }
+      else if (fr < V[n - 1]) { S[n] = xr; V[n] = fr; }
+      else { const xc = c.map((v, j) => 0.5 * (v + w[j])), fc = f(xc); await tick();
+        if (fc < V[n]) { S[n] = xc; V[n] = fc; } else for (let i = 1; i <= n; i++) { S[i] = S[i].map((v, j) => 0.5 * (v + S[0][j])); V[i] = f(S[i]); await tick(); } }
+    }
+    const b = V.indexOf(Math.min(...V)); job.best = { look: toLook(S[b]), f: V[b] }; job.done = true;
+  })();
+  return 'started';
+};
+/* ---- fitting paint alone ----
+   The pooled colour score is taken over the whole weapon, and paint is a small part of a gun:
+   it cannot see a finish that is three times too dark. paintPool keeps, for each item, the 8x8
+   blocks that are wholly painted and inside Valve's outline, with Valve's mean colour there;
+   paintScore is the mean sRGB difference over those blocks, 0-100, and `bias` the mean log
+   ratio of our painted luminance to Valve's (0 = level). */
+const lin8 = new Float32Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; lin8[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+window.paintPool = async rows => {
+  const loaded = [];
+  for (const it of rows) { const item = await R.setItem(it.weapon, it.kit), ref = (await loadRef(it.ref)).data, wear = iconWear(item.k);
+    R.draw({ seed: ICON_SEED, wear, mode: 4 }); const pm = R.read().data, blocks = [];
+    for (let by = 0; by < 384; by += 8) for (let bx = 0; bx < 512; bx += 8) { let ok = true; const v = [0, 0, 0];
+      for (let y = by; y < by + 8 && ok; y++) for (let x = bx; x < bx + 8; x++) { const i = (y * 512 + x) * 4; if (pm[i + 3] < 200 || pm[i] < 235 || ref[i + 3] < 250) { ok = false; break; } v[0] += ref[i]; v[1] += ref[i + 1]; v[2] += ref[i + 2]; }
+      if (ok) blocks.push([bx, by, v[0] / 64, v[1] / 64, v[2] / 64]); }
+    if (blocks.length >= 8) loaded.push({ it, item, wear, blocks }); }   /* no R.trim() here: every item in the pool is drawn again and again */
+  return window.PPOOL = loaded;
+};
+window.paintScore = (look, loaded = window.PPOOL) => { let tot = 0, bias = 0; const per = [];
+  for (const e of loaded) { R.item = e.item; R.draw({ seed: ICON_SEED, wear: e.wear, look }); const px = R.read().data; let err = 0, lm = 0, lv = 0;
+    for (const [bx, by, r, g, b] of e.blocks) { let m0 = 0, m1 = 0, m2 = 0;
+      for (let y = by; y < by + 8; y++) for (let x = bx; x < bx + 8; x++) { const i = (y * 512 + x) * 4; m0 += px[i]; m1 += px[i + 1]; m2 += px[i + 2]; }
+      m0 /= 64; m1 /= 64; m2 /= 64; err += (Math.abs(m0 - r) + Math.abs(m1 - g) + Math.abs(m2 - b)) / 3;
+      lm += 0.2126 * lin8[m0 | 0] + 0.7152 * lin8[m1 | 0] + 0.0722 * lin8[m2 | 0]; lv += 0.2126 * lin8[r | 0] + 0.7152 * lin8[g | 0] + 0.0722 * lin8[b | 0]; }
+    const s = err / e.blocks.length / 255 * 100, bi = Math.log((lm + 1e-3) / (lv + 1e-3)); tot += s; bias += bi; per.push([e.it.wlabel + ' ' + e.it.label, +s.toFixed(1), +bi.toFixed(2)]); }
+  return { score: tot / loaded.length, bias: bias / loaded.length, per }; };
+/* How hard each weapon's paint catches the light: per weapon, the gain on metallic paint that
+   levels our painted luminance with Valve's over every metallic finish of that weapon. Our
+   output is not linear in the gain (the grade is a power), so it is walked there. Sets R.catch
+   as it goes; returns it. */
+window.fitCatch = async (loaded = window.PPOOL, { rounds = 5, min = 3, power = 0.7 } = {}) => {
+  const hist = [];
+  for (let r = 0; r < rounds; r++) { const s = paintScore({}, loaded), by = new Map();
+    s.per.forEach((p, i) => { const w = loaded[i].it.weapon; if (!by.has(w)) by.set(w, []); by.get(w).push(p[2]); });
+    for (const [w, v] of by) if (v.length >= min) { v.sort((a, b) => a - b); const med = v[v.length >> 1]; R.catch[w] = Math.min(Math.max((R.catch[w] ?? 1) * Math.exp(-med / power), 0.05), 30); }
+    hist.push([+s.score.toFixed(2), +s.bias.toFixed(3)]); await tick(); }
+  const s = paintScore({}, loaded); hist.push([+s.score.toFixed(2), +s.bias.toFixed(3)]);
+  return { hist, catch: Object.fromEntries(Object.entries(R.catch).map(([k, v]) => [k, +v.toFixed(3)])) };
+};
+/* The same, a weapon at a time, so the whole catalogue can be walked without holding every
+   finish's textures: byWeapon is { weapon: rows }, look the look to solve under. Sets R.catch;
+   progress and the per-weapon result in window.cj. */
+window.solveCatch = (byWeapon, look = {}, { rounds = 6, power = 0.8, lo = 0.05, hi = 30 } = {}) => {
+  const job = window.cj = { done: false, n: 0, total: Object.keys(byWeapon).length, out: {}, errs: [] };
+  (async () => {
+    for (const [w, rows] of Object.entries(byWeapon)) {
+      try { const pool = await paintPool(rows); if (pool.length < 2) { job.out[w] = null; job.n++; continue; }
+        let last = null;
+        for (let r = 0; r < rounds; r++) { const s = paintScore(look, pool), v = s.per.map(p => p[2]).sort((a, b) => a - b), med = v[v.length >> 1]; last = [+s.score.toFixed(1), +med.toFixed(2)];
+          if (r < rounds - 1) R.catch[w] = Math.min(Math.max((R.catch[w] ?? 1) * Math.exp(-med / power), lo), hi); await tick(); }
+        job.out[w] = { catch: +R.catch[w].toFixed(3), n: pool.length, score: last[0], bias: last[1] };
+      } catch (e) { job.errs.push(w + ' ' + e.message); }
+      job.n++; window.PPOOL = null; await R.trim();
+    }
+    job.done = true;
+  })();
+  return job.total;
+};
+/* Run paint fits one after another, writing each result into STYLE_LOOK as it lands so the next
+   one (and fitCatch) sees it. plan: [{ cls, style, pool, keys, x0, step, lo, hi, iters, base }] or
+   { catch: [pools] }. Progress and results in window.cq. */
+window.calibrate = plan => {
+  const job = window.cq = { done: false, at: 0, log: [] }, nap = ms => new Promise(r => setTimeout(r, ms));
+  (async () => {
+    for (const p of plan) {
+      if (p.catch) { const r = await fitCatch(p.catch.flatMap(n => POOLS[n]), p); job.log.push({ catch: r.hist }); job.at++; continue; }
+      window.PPOOL = p.every ? POOLS[p.pool].filter((_, i) => i % p.every === 0) : POOLS[p.pool];
+      fitPaint(p.keys, p.x0, p.step, { iters: p.iters || 80, base: p.base || {}, lo: p.lo || Object.fromEntries(p.keys.map(k => [k, 0])), hi: p.hi || {} });
+      while (!window.fa.done) await nap(250);
+      const look = Object.fromEntries(Object.entries(fa.best.look).map(([k, v]) => [k, +v.toFixed(3)]));
+      for (const st of [].concat(p.style)) STYLE_LOOK[p.cls][st] = Object.assign({}, STYLE_LOOK[p.cls][st], look);
+      const s = paintScore({}, POOLS[p.pool]); job.log.push({ pool: p.pool, look, score: +s.score.toFixed(2), bias: +s.bias.toFixed(3) }); job.at++;
+    }
+    job.done = true;
+  })();
+  return plan.length;
+};
+/* Solve only the LEVEL of each style's sheen (its shape comes from a regression over the
+   per-block samples metalSamples() writes), and the knives' catch, by walking each pool's
+   bias to zero.
+   list: [[cls, style, key, pool]]. */
+window.solveLevels = async (list, { rounds = 4, power = 0.7, catchPools = null } = {}) => {
+  const log = [];
+  for (let r = 0; r < rounds; r++) {
+    const row = {};
+    for (const [cls, style, key, pool] of list) { const s = paintScore({}, POOLS[pool]), L = STYLE_LOOK[cls][style];
+      row[pool] = [+s.score.toFixed(2), +s.bias.toFixed(3)]; L[key] = Math.min(Math.max(L[key] * Math.exp(-s.bias / power), 0.01), 20000); await tick(); }
+    if (catchPools) { await fitCatch(catchPools.flatMap(n => POOLS[n]), { rounds: 1 });
+      const ks = Object.keys(R.catch), gm = Math.exp(ks.reduce((a, k) => a + Math.log(R.catch[k]), 0) / ks.length); for (const k of ks) R.catch[k] /= gm; }
+    log.push(row);
+  }
+  const fin = {}; for (const [, , , pool] of list) { const s = paintScore({}, POOLS[pool]); fin[pool] = [+s.score.toFixed(2), +s.bias.toFixed(3)]; } log.push(fin);
+  return log;
+};
+/* a fit on that score; the 0.6*|bias| term keeps the level honest where the pattern is misplaced */
+window.fitPaint = (keys, x0, step, opt = {}) => fitAsync(keys, x0, step, Object.assign({ score: look => { const s = paintScore(look); return s.score + 6 * Math.abs(s.bias); } }, opt));
+/* load an explicit list of rows as the pool */
+window.poolRows = async rows => { const loaded = []; for (const it of rows) { const item = await R.setItem(it.weapon, it.kit); loaded.push({ it, item, ref: await loadRef(it.ref) }); } return window.POOL = loaded; };
+
+/* ---- the full audit ----
+   Every row gets four tiles in its weapon's sheet - Valve's icon, our match of it, our showcase,
+   and the showcase again at twice the size centred on the paint - and one record of numbers.
+   Sheets are saved as sheet_<weapon>.jpg, records as audit.json. Progress in window.aj. */
+const TW = 192, TH = 144;
+window.auditRun = async (rows, { only = null } = {}) => {
+  const job = window.aj = { done: false, n: 0, total: rows.length, rows: [], at: '', errs: [] };
+  const groups = new Map(); for (const r of rows) { if (only && !only.includes(r.weapon)) continue; if (!groups.has(r.weapon)) groups.set(r.weapon, []); groups.get(r.weapon).push(r); }
+  for (const g of groups.values()) g.sort((a, b) => a.style - b.style || a.label.localeCompare(b.label));
+  const list = [...groups.entries()]; job.total = list.reduce((n, [, g]) => n + g.length, 0);
+  const cv = document.getElementById('c');
+  let gi = 0, ii = 0, sheet = null, sx = null, focus = null;
+  const step = async () => {
+    try {
+      const t0 = performance.now();
+      while (gi < list.length && performance.now() - t0 < 250) {
+        const [weapon, g] = list[gi];
+        if (ii === 0) { sheet = new OffscreenCanvas(4 * TW, g.length * TH); sx = sheet.getContext('2d'); sx.fillStyle = '#2a2b30'; sx.fillRect(0, 0, sheet.width, sheet.height); }
+        if (ii === 0) { focus = null; const W0 = R.catalog.weapons[weapon];
+          /* a knife's close-up stays on the blade whatever the finish covers: Fade paints the blade alone */
+          if (W0.cls === 'knife' && W0.skins.includes('38')) { await R.setItem(weapon, '38'); R.draw({ seed: ICON_SEED, wear: 0, mode: 4 }); const d = R.read().data; let fx = 0, fy = 0, fn = 0;
+            for (let i = 0; i < 512 * 384; i++) if (d[i * 4 + 3] > 200 && d[i * 4] > 200) { fx += i % 512; fy += (i / 512) | 0; fn++; } if (fn > 500) focus = [fx / fn, fy / fn]; } }
+        const it = g[ii]; job.at = weapon + ' ' + it.label;
+        await R.setItem(weapon, it.kit); const k = R.catalog.kits[it.kit], wear = iconWear(k), W = R.catalog.weapons[weapon];
+        const img = await loadRefImg(it.ref), rc = new OffscreenCanvas(512, 384), rx = rc.getContext('2d'); rx.drawImage(img, 0, 0, 512, 384); const ref = rx.getImageData(0, 0, 512, 384);
+        const grab = o => { R.draw(Object.assign({ seed: ICON_SEED, wear }, o)); return R.read().data.slice(); }, y = ii * TH;
+        const pm = grab({ mode: 4 }), alb = grab({ mode: 1 }), match = grab({});
+        sx.drawImage(img, 0, y, TW, TH); sx.drawImage(cv, TW, y, TW, TH);
+        const sl = R.showcaseLook({ seed: ICON_SEED, wear }), show = grab({ look: sl }); sx.drawImage(cv, 2 * TW, y, TW, TH);
+        const keep = new Uint8Array(512 * 384); let cx = 0, cy = 0, cn = 0;
+        for (let i = 0; i < keep.length; i++) if (pm[i * 4 + 3] > 200 && pm[i * 4] > 200) { cx += i % 512; cy += (i / 512) | 0; cn++; if (ref.data[i * 4 + 3] > 200) keep[i] = 1; }
+        if (focus) { cx = focus[0]; cy = focus[1]; } else if (cn) { cx /= cn; cy /= cn; } else { cx = 256; cy = 192; }
+        cv.width = 1024; cv.height = 768; R.draw({ seed: ICON_SEED, wear, look: sl });
+        sx.drawImage(cv, Math.min(Math.max(cx * 2 - 256, 0), 512), Math.min(Math.max(cy * 2 - 192, 0), 384), 512, 384, 3 * TW, y, TW, TH); cv.width = 512; cv.height = 384;
+        const a = showStats(alb, keep), v = showStats(ref.data, keep), m = showStats(match, keep), sh = showStats(show, keep), flags = [];
+        if (a) {
+          if (m.lum < 0.55 * v.lum) flags.push('darker than Valve'); else if (m.lum > 1.8 * v.lum && m.lum > 0.08) flags.push('lighter than Valve');
+          if (v.sat > 0.15 && m.sat < 0.65 * v.sat) flags.push('duller than Valve'); else if (m.sat > 0.25 && m.sat > 1.5 * v.sat) flags.push('more vivid than Valve');
+          if (a.sat > 0.2 && v.sat < 0.55 * a.sat) flags.push('icon washes it out'); if (v.clip > 0.15) flags.push('icon blown');
+        }
+        if (it.badref) { flags.length = 0; flags.push('icon shows the plain weapon'); }   /* the reference is not this finish: tools/build_data.py */
+        const cmp = compare(ref, { data: match, width: 512, height: 384 });
+        job.rows.push({ weapon, kit: it.kit, label: it.label, wlabel: W.label, cls: W.cls, style: k.style, i: ii, gain: sl.paintGain, colour: +cmp.colour.toFixed(1), overlap: +cmp.overlap.toFixed(3), tone: +cmp.tone.toFixed(2), painted: +(cn / (512 * 384)).toFixed(3), paint: a, valve: v, match: m, show: sh, flags });
+        job.n++; ii++;
+        if (job.n % 25 === 0) await R.trim();
+        if (ii >= g.length) { await save('sheet_' + weapon + '.jpg', await sheet.convertToBlob({ type: 'image/jpeg', quality: 0.8 })); ii = 0; gi++; R._show.clear(); await save('audit.json', JSON.stringify(job.rows)); }
+      }
+    } catch (e) { job.errs.push(job.at + ': ' + e.message); ii++; if (list[gi] && ii >= list[gi][1].length) { ii = 0; gi++; } }
+    if (gi < list.length) setTimeout(step, 0); else { job.done = true; await save('audit.json', JSON.stringify(job.rows)); }
+  };
+  setTimeout(step, 0); return job.total;
+};
+/* ---- what does Valve do to metallic paint? ----
+   Per 8x8 block that is wholly painted in ours and wholly inside Valve's outline: our unlit paint
+   colour, its gloss, how square-on the face is, and Valve's colour there (all linear). Saved as
+   <name>.json for a fit outside the page. Progress in window.ms. */
+window.metalSamples = (rows, name = 'metal_samples') => {
+  const job = window.ms = { done: false, n: 0, total: rows.length, out: [], errs: [] };
+  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, r4 = v => +v.toFixed(4);
+  let ri = 0;
+  const step = async () => {
+    const t0 = performance.now();
+    while (ri < rows.length && performance.now() - t0 < 250) {
+      const it = rows[ri++];
+      try {
+        await R.setItem(it.weapon, it.kit); const k = R.catalog.kits[it.kit], wear = iconWear(k);
+        const img = await loadRefImg(it.ref), rc = new OffscreenCanvas(512, 384), rx = rc.getContext('2d'); rx.drawImage(img, 0, 0, 512, 384); const ref = rx.getImageData(0, 0, 512, 384).data;
+        const grab = o => { R.draw(Object.assign({ seed: ICON_SEED, wear }, o)); return R.read().data.slice(); };
+        const pm = grab({ mode: 4 }), alb = grab({ mode: 1 }), dbg = grab({ mode: 8 }), nv = grab({ mode: 9 }), mine = grab({}), blocks = [];
+        for (let by = 0; by < 384; by += 8) for (let bx = 0; bx < 512; bx += 8) {
+          let ok = true; const a = [0, 0, 0], v = [0, 0, 0], m = [0, 0, 0]; let g = 0, mr = 0, f = 0;
+          for (let y = by; y < by + 8 && ok; y++) for (let x = bx; x < bx + 8; x++) { const i = (y * 512 + x) * 4;
+            if (pm[i + 3] < 200 || pm[i] < 235 || ref[i + 3] < 250) { ok = false; break; }
+            for (let c = 0; c < 3; c++) { a[c] += lin(alb[i + c]); v[c] += lin(ref[i + c]); m[c] += lin(mine[i + c]); } g += dbg[i] / 255; mr += dbg[i + 1] / 255; f += nv[i] / 255; }
+          if (ok) blocks.push([...a.map(x => r4(x / 64)), r4(g / 64), r4(mr / 64), r4(f / 64), ...v.map(x => r4(x / 64)), ...m.map(x => r4(x / 64))]);
+        }
+        job.out.push({ weapon: it.weapon, kit: it.kit, cls: R.catalog.weapons[it.weapon].cls, style: k.style, exp: k.phongExponent, boost: k.phongAlbedoBoost, blocks });
+      } catch (e) { job.errs.push(it.weapon + ' ' + it.kit + ': ' + e.message); }
+      job.n = ri; if (ri % 25 === 0) await R.trim();
+    }
+    if (ri < rows.length) setTimeout(step, 0); else { await save(name + '.json', JSON.stringify(job.out)); job.done = true; }
+  };
+  setTimeout(step, 0); return rows.length;
+};
+window.studyRows = async (weapon, kits) => { const rows = await (await fetch('data/study_' + weapon + '.json')).json(); const wl = R.catalog.weapons[weapon].label;
+  return rows.filter(r => !kits || kits.includes(r.kit)).sort((a, b) => a.style - b.style).map(r => Object.assign({ wlabel: wl }, r)); };
+async function loadRefImg(id){ const img=new Image(); img.src='data/ref/'+id+'.png'; await img.decode(); return img; }
+/* ---- spray calibration: where does Valve's Fade gradient sit on this weapon? ----
+   Fits u = m1*Py + m2*Pz + d over the flat painted faces (P: object position over the weapon's
+   length), by hue only, so lighting does not enter. Coarse search on the CPU, then refined
+   against the real shader. Progress in window.sj; result saved as sprayfit_raw.json. */
+window.sprayFit = async (rows, kit = '38', { sat = 0, aLo = 0, aHi = 360, name = 'sprayfit_raw.json' } = {}) => {
+  const k = R.catalog.kits[kit], wear = iconWear(k), job = window.sj = { done: false, out: {}, at: '' };
+  const nrm = (r, g, b) => { const m = Math.max(r, g, b, 1); return [r / m, g / m, b / m]; };
+  const next = async i => {
+    if (i >= rows.length) { job.done = true; await save(name, JSON.stringify(job.out, null, 1)); return; }
+    const w = rows[i].weapon; job.at = w; await R.setItem(w, kit);
+    const ref = (await loadRef(rows[i].ref)).data, grab = (m, o) => { R.draw(Object.assign({ seed: ICON_SEED, wear, mode: m }, o)); return R.read().data.slice(); };
+    const M = grab(4), F = grab(7), P = grab(6), idx = [];
+    for (let p = 0; p < 512 * 384; p++) { const j = p * 4; if (ref[j + 3] > 250 && M[j] > 200 && M[j + 3] > 250 && F[j] > 215) { const mx = Math.max(ref[j], ref[j + 1], ref[j + 2]), mn = Math.min(ref[j], ref[j + 1], ref[j + 2]); if (!sat || (mx > 60 && (mx - mn) / mx > sat)) idx.push(j); } }
+    if (idx.length < 400) { job.out[w] = { skipped: 'no flat painted face', n: idx.length }; return setTimeout(() => next(i + 1), 0); }
+    const n = idx.length, rn = new Float32Array(n * 3), py = new Float32Array(n), pz = new Float32Array(n);
+    idx.forEach((j, q) => { const c = nrm(ref[j], ref[j + 1], ref[j + 2]); rn.set(c, q * 3); py[q] = P[j + 1] / 255; pz[q] = P[j + 2] / 255; });
+    const probe = idx[n >> 1], lut = [];
+    for (let u = 0; u < 64; u++) { const d = grab(1, { spray: { m: [0, 0, 0, 0], t: [(u + 0.5) / 64, 0.5] } }); lut.push(nrm(d[probe], d[probe + 1], d[probe + 2])); }
+    const gpu = x => { const d = grab(1, { spray: { m: [x[0], x[1], 0, 0], t: [x[2], 0.5] } }); let e = 0;
+      for (let q = 0; q < n; q++) { const j = idx[q], m = Math.max(d[j], d[j + 1], d[j + 2], 1); e += Math.abs(d[j] / m - rn[q * 3]) + Math.abs(d[j + 1] / m - rn[q * 3 + 1]) + Math.abs(d[j + 2] / m - rn[q * 3 + 2]); } return e / n; };
+    const cands = [];
+    for (let a = aLo; a < aHi; a += Math.min(8, (aHi - aLo) / 6)) for (const c of [0.7, 1.0, 1.4, 1.8, 2.2, 2.6, 3.2]) { const m1 = Math.cos(a * Math.PI / 180) * c, m2 = Math.sin(a * Math.PI / 180) * c;
+      let lo = 1e9, hi = -1e9; for (let q = 0; q < n; q += 7) { const v = m1 * py[q] + m2 * pz[q]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (let d = -hi; d <= 1 - lo; d += 0.05) { let e = 0, cnt = 0;
+        for (let q = 0; q < n; q += 5) { const u = Math.min(Math.max(m1 * py[q] + m2 * pz[q] + d, 0), 0.999), L = lut[(u * 64) | 0]; e += Math.abs(L[0] - rn[q * 3]) + Math.abs(L[1] - rn[q * 3 + 1]) + Math.abs(L[2] - rn[q * 3 + 2]); cnt++; }
+        cands.push([e / cnt, m1, m2, d]); } }
+    cands.sort((x, y) => x[0] - y[0]);
+    const tried = [], picks = []; for (const c of cands) { if (picks.length >= 3) break; if (tried.every(t => Math.hypot(t[1] - c[1], t[2] - c[2]) > 0.6)) { picks.push(c); tried.push(c); } }
+    let best = null; for (const c of picks) { const r = nelderMead(gpu, [c[1], c[2], c[3]], [0.15, 0.15, 0.08], { iters: 160, tol: 1e-5 }); if (!best || r.f < best.f) best = r; }
+    job.out[w] = { m: [+best.x[0].toFixed(4), +best.x[1].toFixed(4)], d: +best.x[2].toFixed(4), err: +best.f.toFixed(4), n };
+    setTimeout(() => next(i + 1), 0);
+  };
+  setTimeout(() => next(0), 0); return rows.length;
+};
+/* ---- A/B: Valve's icon | look A | look B for every loaded row, with each one's colour score ----
+   Returns [label, style, a, b, body] per row; byStyle() averages those per paint style and body. */
+window.abSheet = async (name, loaded, lookB, { cols = 3, tw = 224, th = 168, lookA = {} } = {}) => {
+  const c = new OffscreenCanvas(cols * 3 * tw + (cols - 1) * 12, Math.ceil(loaded.length / cols) * (th + 20)), x = c.getContext('2d');
+  x.fillStyle = '#18191c'; x.fillRect(0, 0, c.width, c.height); x.font = '500 11px system-ui'; x.textBaseline = 'middle';
+  const out = [];
+  for (const [i, L] of loaded.entries()) {
+    const ox = (i % cols) * (3 * tw + 12), oy = Math.floor(i / cols) * (th + 20);
+    x.fillStyle = '#2a2b30'; x.fillRect(ox, oy, 3 * tw, th);
+    const rc = new OffscreenCanvas(512, 384); rc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(L.ref.data), 512, 384), 0, 0);
+    x.drawImage(rc, ox, oy, tw, th);
+    const a = scorePool(lookA, [L]).colour; x.drawImage(document.getElementById('c'), ox + tw, oy, tw, th);
+    const b = scorePool(lookB, [L]).colour; x.drawImage(document.getElementById('c'), ox + 2 * tw, oy, tw, th);
+    x.fillStyle = '#e9e7e1'; x.textAlign = 'left'; x.fillText((L.it.wlabel || '') + ' | ' + L.it.label + '  s' + L.it.style + ' ' + (L.it.body || ''), ox + 4, oy + th + 10);
+    x.fillStyle = b < a ? '#74c08d' : '#e46a60'; x.textAlign = 'right'; x.fillText(a.toFixed(1) + ' \u2192 ' + b.toFixed(1), ox + 3 * tw - 4, oy + th + 10);
+    out.push([L.it.label, L.it.style, +a.toFixed(1), +b.toFixed(1), L.it.body]);
+  }
+  await save(name, await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 })); return out;
+};
+window.byStyle = r => { const by = {}; for (const [l, s, a, b, body] of r) { const k = s + (body === 'hd' ? 'h' : 'l'); (by[k] = by[k] || [0, 0, 0]); by[k][0]++; by[k][1] += a; by[k][2] += b; } return Object.fromEntries(Object.entries(by).map(([s, v]) => [s, [v[0], +(v[1] / v[0]).toFixed(1), +(v[2] / v[0]).toFixed(1)]])); };
+/* Valve's icon beside ours at s times the icon's size, optionally cropped ([x, y, w, h] in icon
+   pixels), one row per [weapon, kit]; saved as a PNG. `looks` adds a column per look. */
+window.hires = async (name, items, { look = {}, looks = null, crop = null, s = 2, mode = 0 } = {}) => {
+  const cv = document.getElementById('c'), W = 512 * s, H = 384 * s, cols = looks || [look];
+  const cw = crop ? crop[2] * s : W, ch = crop ? crop[3] * s : H, cx0 = crop ? crop[0] * s : 0, cy0 = crop ? crop[1] * s : 0;
+  const out = new OffscreenCanvas(cw * (1 + cols.length), ch * items.length), x = out.getContext('2d'); x.fillStyle = '#2a2b30'; x.fillRect(0, 0, out.width, out.height); x.imageSmoothingQuality = 'high';
+  for (let i = 0; i < items.length; i++) { const [w, k] = items[i]; await R.setItem(w, k); const img = new Image(); img.src = 'data/ref/' + R.catalog.weapons[w].defindex + '_' + k + '.png'; await img.decode();
+    const sc = img.naturalWidth / 512; x.drawImage(img, cx0 / s * sc, cy0 / s * sc, cw / s * sc, ch / s * sc, 0, i * ch, cw, ch);
+    for (let j = 0; j < cols.length; j++) { cv.width = W; cv.height = H; R.draw({ seed: ICON_SEED, wear: iconWear(R.catalog.kits[k]), look: cols[j], mode }); x.drawImage(cv, cx0, cy0, cw, ch, cw * (1 + j), i * ch, cw, ch); } }
+  cv.width = 512; cv.height = 384; await save(name, await out.convertToBlob({ type: 'image/png' })); return [out.width, out.height];
+};
+/* Where a pattern would have to sit to match its icon: the best offset at each of a few sizes
+   (and turns), beside what the seed rolls. For asking whether a finish's size rule or roll is read wrong. */
+window.placeScan = async (weapon, kit, { scales = [null], turns = [null], n = 14, budget = 36000 } = {}) => {
+  await R.setItem(weapon, kit); const k = R.catalog.kits[kit], ref = await loadRef(R.catalog.weapons[weapon].defindex + '_' + kit), t0 = performance.now(), rows = [];
+  const S = pat => { R.draw({ seed: ICON_SEED, wear: iconWear(k), fit: pat ? { pat } : null }); return compare(ref, R.read()).colour; };
+  for (const s of scales) for (const r of turns) { let best = [99];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const pat = { tx: i / n, ty: j / n }; if (s != null) pat.s = s; if (r != null) pat.r = r; const v = S(pat); if (v < best[0]) best = [+v.toFixed(2), +pat.tx.toFixed(2), +pat.ty.toFixed(2)]; }
+    rows.push([s, r, ...best].join(' ')); if (performance.now() - t0 > budget) return { rows, cur: +S(null).toFixed(2), cut: true }; }
+  return { rows, cur: +S(null).toFixed(2) };
+};
+/* Two drawings of one knife and finish. Six finishes exist as two paint kits (tools/add_twins.py):
+   the one every weapon shares and a knife-only one added later, the same material file byte for
+   byte. Each kit has its own icons, drawn at different times, and they are not the same picture:
+   the Gut Knife's blade is lit differently, the Kukri's Case Hardened pattern sits elsewhere. This
+   scores each kit's render against its own icon, and the two icons against each other, per knife;
+   saves knife_icons.json and a sheet (earlier drawing, later drawing, ours) of `show`. */
+window.knifeGen = async (show = [['weapon_knife_gut', '43'], ['weapon_knife_gut', '42'], ['weapon_knife_gypsy_jackknife', '44'], ['weapon_knife_kukri', '44']]) => {
+  const rows = [], kits = R.catalog.kits, twins = Object.entries(kits).filter(([, k]) => k.twin).map(([id, k]) => [k.twin, id]);
+  const icon = (w, k) => loadIcon(w, k.name, iconLevel(k));
+  for (const [w, W] of Object.entries(R.catalog.weapons)) { if (W.cls !== 'knife') continue;
+    const r = { weapon: w, label: W.label, n: 0, older: 0, newer: 0, apart: 0 };
+    for (const [a, b] of twins) { if (!W.skins.includes(a) || !W.skins.includes(b)) continue;
+      const ia = await icon(w, kits[a]), ib = await icon(w, kits[b]);
+      await R.setItem(w, a); R.draw({ seed: ICON_SEED, wear: iconWear(kits[a]) }); r.older += compare(ia, R.read()).colour;
+      await R.setItem(w, b); R.draw({ seed: ICON_SEED, wear: iconWear(kits[b]) }); r.newer += compare(ib, R.read()).colour;
+      /* the two icons against each other, on the later one's frame when the staging moved between them */
+      r.apart += compare(ia, ib).overlap > 0.9 ? compare(ia, ib).colour : NaN; r.n++; }
+    if (r.n) { for (const f of ['older', 'newer', 'apart']) r[f] = Number.isFinite(r[f]) ? +(r[f] / r.n).toFixed(2) : null; rows.push(r); } }
+  await save('knife_icons.json', new Blob([JSON.stringify(rows)], { type: 'application/json' }));
+  const S = 0.75, tw = 512 * S, th = 384 * S, cv = document.getElementById('c'), out = new OffscreenCanvas(tw * 3, th * show.length + 26), x = out.getContext('2d');
+  x.fillStyle = '#2a2b30'; x.fillRect(0, 0, out.width, out.height); x.imageSmoothingQuality = 'high'; x.font = '13px system-ui, sans-serif'; x.fillStyle = '#b9bcc6';
+  ['Valve, earlier drawing', 'Valve, later drawing', 'Ours'].forEach((t, i) => x.fillText(t, i * tw + 12, 18));
+  const put = (d, cx, cy) => { const c = new OffscreenCanvas(512, 384); c.getContext('2d').putImageData(d, 0, 0); x.drawImage(c, cx, cy, tw, th); };
+  for (let i = 0; i < show.length; i++) { const [w, a] = show[i], b = twins.find(t => t[0] === a)[1], y = 26 + i * th;
+    put(await icon(w, kits[a]), 0, y); put(await icon(w, kits[b]), tw, y);
+    await R.setItem(w, b); cv.width = 512; cv.height = 384; R.draw({ seed: ICON_SEED, wear: iconWear(kits[b]) }); x.drawImage(cv, 0, 0, 512, 384, tw * 2, y, tw, th);
+    x.fillStyle = '#b9bcc6'; x.fillText(R.catalog.weapons[w].label + ' | ' + kits[a].label, 12, y + th - 10); }
+  await save('knife_drawings.jpg', await out.convertToBlob({ type: 'image/jpeg', quality: 0.86 }));
+  return rows.map(r => [r.label, r.n, r.older, r.newer, r.apart].join(' '));
+};
+/* the pool's score alone, and the rows a look moves most */
+window.sc = (look, loaded = window.POOL) => +scorePool(look, loaded).colour.toFixed(3);
+window.scDiff = (lookA, lookB, n = 8, loaded = window.POOL) => { const a = scorePool(lookA, loaded).per, b = scorePool(lookB, loaded).per, d = a.map((r, i) => [loaded[i].it.wlabel + ' ' + r[0], r[2], b[i][2], +(b[i][2] - r[2]).toFixed(1)]).sort((p, q) => p[3] - q[3]); return { better: d.slice(0, n), worse: d.slice(-n).reverse() }; };
+/* every 11th audit row (181), the pool the light scales were checked on */
+window.pool11 = () => { const j = window.pj = { done: false }; (async () => { const rows = (await (await fetch('data/audit_all.json')).json()).filter(r => !r.badref).filter((_, i) => i % 11 === 0); await poolRows(rows); j.n = rows.length; j.done = true; })(); return 'started'; };
+/* ---- wear, against the game's own light / medium / heavy icons (the dev server's /_icons/) ----
+   wearScan draws each row at every wear in `grid` (the shader's amount, 0-1) and scores it against
+   all three icons; cdn adds the light icon's distance from the Steam picture the audit uses. */
+const WLEV = ['light', 'medium', 'heavy'];
+window.loadIcon = async (weapon, kitName, lev) => { const img = new Image(); img.src = '/_icons/' + weapon + '_' + kitName + '_' + lev + '_png.png'; await img.decode(); const c = new OffscreenCanvas(512, 384), x = c.getContext('2d'); x.drawImage(img, 0, 0, 512, 384); return x.getImageData(0, 0, 512, 384); };
+window.wearScan = (rows, grid, name = 'wearscan3.json') => { const j = window.wj = { done: false, i: 0, n: rows.length, out: [] }; (async () => { try {
+  for (const it of rows) { const item = await R.setItem(it.weapon, it.kit), k = item.k; let refs;
+    try { refs = await Promise.all(WLEV.map(l => loadIcon(it.weapon, k.name, l))); } catch (e) { j.i++; continue; }
+    const cdn = +compare(await loadRef(it.ref), refs[0]).colour.toFixed(2);
+    const sc = WLEV.map(() => []);
+    for (const w of grid) { R.draw({ seed: ICON_SEED, wear: w }); const px = R.read(); refs.forEach((r, li) => sc[li].push(+compare(r, px).colour.toFixed(2))); }
+    j.out.push({ weapon: it.weapon, kit: it.kit, style: it.style, cdn, s: sc }); j.i++; if (j.stop) break; }
+  await save(name, JSON.stringify({ grid, out: j.out })); } catch (e) { j.err = e.message; } j.done = true; })(); return 'started'; };
+/* every row at the medium and heavy icons' wear, scored against those icons: [weapon, kit, medium, heavy] */
+window.wearAudit = (rows, name = 'wearaudit.json') => { const j = window.wa = { done: false, i: 0, n: rows.length, out: [] }; (async () => { try {
+  for (const it of rows) { const item = await R.setItem(it.weapon, it.kit), k = item.k, o = [it.weapon, it.kit];
+    for (const lev of ['medium', 'heavy']) { try { const ref = await loadIcon(it.weapon, k.name, lev); R.draw({ seed: ICON_SEED, wear: ICON_WEAR[lev] }); o.push(+compare(ref, R.read()).colour.toFixed(2)); } catch (e) { o.push(null); } }
+    j.out.push(o); j.i++; if (j.stop) break; }
+  await save(name, JSON.stringify(j.out)); } catch (e) { j.err = e.message; } j.done = true; })(); return 'started'; };
+Object.assign(window, { compare, loadRef, iconWear, iconLevel, ICON_WEAR });   /* for one-off checks from the console */
+/* ---- gloves ----
+   Their references are the game's own icons at three wear levels (loadIcon). gloveSheet lays an
+   icon beside one render per look and saves it; glovePool keeps a few finishes of every glove
+   loaded and gscore is their mean colour difference under a look; glook builds a look from
+   short names for turning and weighting single lights (rigTurn / rigGain, test only). */
+window.gloveList = () => { const W = R.catalog.weapons; return Object.keys(W).filter(k => W[k].cls === 'glove').flatMap(k => (W[k].skins || []).map(s => [k, String(s)])).filter(([, k]) => R.catalog.kits[k]); };
+window.gloveSheet = async (name, items, looks = [{}], s = 1, lev = 'light', wear = 0) => { const cv = document.getElementById('c'), TW = 512 * s, TH = 384 * s, out = new OffscreenCanvas(TW * (1 + looks.length), TH * items.length), x = out.getContext('2d'); x.fillStyle = '#2a2b30'; x.fillRect(0, 0, out.width, out.height); const res = [];
+  for (let i = 0; i < items.length; i++) { const [w, k] = items[i]; await R.setItem(w, k); const kk = R.catalog.kits[k]; const ref = await loadIcon(w, kk.name, lev); const tc = new OffscreenCanvas(512, 384); tc.getContext('2d').putImageData(ref, 0, 0); x.drawImage(tc, 0, i * TH, TW, TH);
+    looks.forEach((L, j) => { const mode = L._mode || 0; R.draw({ seed: 0, wear: L._wear ?? wear, look: L, mode }); if (!mode) res.push(+compare(ref, R.read()).colour.toFixed(1)); x.drawImage(cv, TW * (1 + j), i * TH, TW, TH); }); }
+  await save(name, await out.convertToBlob({ type: 'image/jpeg', quality: 0.9 })); return res; };
+window.glovePool = async (per = 3, lev = 'light') => { const all = gloveList(), W = [...new Set(all.map(x => x[0]))], GP = [];
+  for (const g of W) { const s = all.filter(x => x[0] === g), n = Math.min(per, s.length); for (let i = 0; i < n; i++) { const [w, k] = s[Math.round(i * (s.length - 1) / Math.max(n - 1, 1))]; const item = await R.setItem(w, k); try { GP.push({ w, k, item, ref: await loadIcon(w, R.catalog.kits[k].name, lev) }); } catch (e) {} } }
+  return window.GP = GP; };
+window.gscore = (look, loaded = window.GP, wear = 0) => { let c = 0; for (const L of loaded) { R.item = L.item; R.draw({ seed: 0, wear, look }); c += compare(L.ref, R.read()).colour; } return c / loaded.length; };
+window.glook = (o = {}) => Object.assign({ gloveRes: 1024, ambGain: o.amb ?? 1, envGain: o.env ?? 1, rigTurn: { all: [o.aYaw || 0, o.aPitch || 0], lightsun: [o.sYaw || 0, o.sPitch || 0], light0: [o.l0Yaw || 0, o.l0Pitch || 0], light1: [o.l1Yaw || 0, o.l1Pitch || 0] }, rigGain: { lightsun: o.gSun ?? 1, light0: o.g0 ?? 1, light1: o.g1 ?? 1, lightfill: o.gFill ?? 1 } }, o.look);
+/* where does an icon's pattern sit? every placement on a grid, scored by the correlation of block colours with the icon (unlit colour, mode 1) */
+window.glovePlaceSweep = async (weapon, kit, { ox = [0], oy = [0], rot = [null], flips = [[null, null]], scale = [null], lev = 'light', wear = 0, chroma = true, part = 'all' } = {}) => {
+  CHROMA = chroma; await R.setItem(weapon, kit); const ref = await loadIcon(weapon, R.catalog.kits[kit].name, lev);
+  R.draw({ seed: 0, wear, mode: 1 }); const first = R.read(), mask = new Uint8Array(512 * 384);
+  for (let i = 0; i < mask.length; i++) mask[i] = ref.data[i * 4 + 3] > 127 && first.data[i * 4 + 3] > 127 ? 1 : 0;
+  const A = blockMeans(ref.data, mask), all = [], base = corr(A, blockMeans(first.data, mask));
+  for (const sc of scale) for (const f of flips) for (const r of rot) for (const y of oy) for (const x of ox) { const o = {}; if (x != null) o.ox = x; if (y != null) o.oy = y; if (r != null) o.rot = r; if (sc != null) o.scale = sc;
+    const place = part === 'all' ? { 0: Object.assign({}, o, f[0] == null ? null : { flip: f[0] }), 1: Object.assign({}, o, f[1] == null ? null : { flip: f[1] }) } : { [part]: Object.assign({}, o, f[0] == null ? null : { flip: f[0] }) };
+    R.draw({ seed: 0, wear, mode: 1, look: { glovePlace: place, gloveRes: 1024 } }); all.push([[x, y, r, f, sc], corr(A, blockMeans(R.read().data, mask))]); }
+  all.sort((a, b) => b[1] - a[1]); const rs = all.map(a => a[1]), mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  return { base: +base.toFixed(3), mean: +mean.toFixed(3), n: all.length, top: all.slice(0, 5).map(([q, r]) => [JSON.stringify(q), +r.toFixed(3)]) };
+};
+/* every glove finish at the game's three icon wears: gloves.json, and per glove a sheet of rows
+   [icon, ours] x light, medium, heavy. Poll window.ga. */
+window.gloveAudit = (look = {}) => { const job = window.ga = { done: false, i: 0, n: 0, rows: [], err: null }; (async () => { try {
+  const all = gloveList(), W = [...new Set(all.map(x => x[0]))], cv = document.getElementById('c'), TW = 192, TH = 144, LEV = ['light', 'medium', 'heavy']; job.n = all.length;
+  for (const g of W) { const list = all.filter(x => x[0] === g), sheet = new OffscreenCanvas(TW * 6, TH * list.length), x = sheet.getContext('2d'); x.fillStyle = '#2a2b30'; x.fillRect(0, 0, sheet.width, sheet.height);
+    for (let i = 0; i < list.length; i++) { const [w, k] = list[i], kk = R.catalog.kits[k]; await R.setItem(w, k);
+      const row = { weapon: w, kit: k, name: kk.name, label: kk.label, wlabel: R.catalog.weapons[w].label, i, standin: (kk.glove2 && kk.glove2.standin) || null, newer: !!kk.glove3 };
+      for (const [j, lev] of LEV.entries()) { const ref = await loadIcon(w, kk.name, lev); const tc = new OffscreenCanvas(512, 384); tc.getContext('2d').putImageData(ref, 0, 0); x.drawImage(tc, TW * 2 * j, i * TH, TW, TH);
+        R.draw({ seed: ICON_SEED, wear: ICON_WEAR[lev], look }); const c = compare(ref, R.read()); row[lev] = { colour: +c.colour.toFixed(2), overlap: +c.overlap.toFixed(3), tone: +c.tone.toFixed(2) }; x.drawImage(cv, TW * (2 * j + 1), i * TH, TW, TH); }
+      job.rows.push(row); job.i++; await new Promise(r => setTimeout(r, 0)); }
+    await save('gloves_' + g + '.jpg', await sheet.convertToBlob({ type: 'image/jpeg', quality: 0.86 })); }
+  await save('gloves.json', JSON.stringify(job.rows)); } catch (e) { job.err = e.message; } job.done = true; })(); return 'started'; };
+window.ready = true;
+await show('weapon_ak47','44');
+</script>

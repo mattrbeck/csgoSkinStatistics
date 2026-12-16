@@ -1337,15 +1337,18 @@ body.mode-item #item-card-outer {
 /* `rise`, which the details above arrive by, is in index.html: the landing uses it before this
    file has loaded. */
 
+/* The stage and the picture on it enter by these two, and not from 0: the browser counts a picture
+   as painted only once it can be seen, and often says so no sooner than the end of the entrance,
+   which made this one look 0.7 s late to every measure of the page. */
 @keyframes fade {
   from {
-    opacity: 0;
+    opacity: 0.01;
   }
 }
 
 @keyframes arrive {
   from {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(14px) scale(0.96);
   }
 }

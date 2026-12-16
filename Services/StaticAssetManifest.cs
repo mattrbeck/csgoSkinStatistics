@@ -36,7 +36,7 @@ namespace CSGOSkinAPI.Services
     // at the quick setting that makes sense for a response it sees once, is done a single time at
     // the thorough one. Together the two cut what the page's seven files cost on the wire by
     // about three fifths.
-    public sealed partial class StaticAssetManifest(IWebHostEnvironment environment)
+    public sealed partial class StaticAssetManifest(IWebHostEnvironment environment, IConfiguration? configuration = null)
     {
         public const string ImmutableCacheControl = "public, max-age=31536000, immutable";
         public const string RevalidateCacheControl = "no-cache";
@@ -50,6 +50,26 @@ namespace CSGOSkinAPI.Services
         // with the browser's debugger open on it.
         private readonly bool _keepComments = environment.IsDevelopment();
         private volatile RenderedPage? _page;
+
+        // Where the 3D view's files are, when that is not wwwroot/r: the full address of their
+        // scene.bin, which the rest sit beside (see View3d in appsettings.json).
+        public Uri? View3dScene { get; } = ParseView3dScene(configuration?["View3d:Scene"]);
+
+        private static Uri? ParseView3dScene(string? address)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return null;
+            if (Uri.TryCreate(address, UriKind.Absolute, out var scene)
+                && (scene.Scheme == Uri.UriSchemeHttps || (scene.Scheme == Uri.UriSchemeHttp && scene.IsLoopback))
+                && View3dSceneAddress().IsMatch(scene.PathAndQuery))
+            {
+                return scene;
+            }
+            throw new InvalidOperationException(
+                $"View3d:Scene must be the full https address of a scene.bin with its ?v=, as build_site.py prints it, not '{address}'");
+        }
+
+        [GeneratedRegex(@"/\d+/scene\.bin\?v=[0-9a-f]{12}$")]
+        private static partial Regex View3dSceneAddress();
 
         // The page as it is sent. The page every visit to the bare address gets is compressed
         // once, as hard as it will go, like a script (`Brotli`, `Gzip`). One carrying a link's own
@@ -187,6 +207,15 @@ namespace CSGOSkinAPI.Services
             var rewritten = LocalReference().Replace(html, match =>
             {
                 var path = match.Groups["path"].Value;
+                // Only where they are in the form this page's script reads (the number in the
+                // path, build_site.py: FORMAT). Until the setting has followed a change of that,
+                // the link is left without its hash, which is the page's sign to do without.
+                if (View3dScene != null && path.StartsWith("r/", StringComparison.Ordinal) && path.EndsWith("/scene.bin", StringComparison.Ordinal))
+                {
+                    return View3dScene.AbsolutePath.EndsWith(path[1..], StringComparison.Ordinal)
+                        ? $"{match.Groups["attr"].Value}=\"{HtmlEncoder.Default.Encode(View3dScene.AbsoluteUri)}\""
+                        : match.Value;
+                }
                 var version = VersionOf(path);
                 if (version == null) return match.Value;
                 references[path] = version;
@@ -260,10 +289,17 @@ namespace CSGOSkinAPI.Services
         }
 
         // The Cache-Control a wwwroot file is served with, given the ?v= it was asked for under.
+        // A file of the 3D view's carries the hash in its own name (r/1/w/7.hd.3fa9c1d0b2e4.bin), so
+        // that it is named for good wherever it is served from. There are thousands of those, and
+        // the name is what build_site.py made of the bytes, so it is taken at its word.
         public string CacheControlFor(PathString path, string? requestedVersion) =>
-            !string.IsNullOrEmpty(requestedVersion) && requestedVersion == VersionOf(path.Value ?? "")
+            NamedByContents().IsMatch(path.Value ?? "")
+            || (!string.IsNullOrEmpty(requestedVersion) && requestedVersion == VersionOf(path.Value ?? ""))
                 ? ImmutableCacheControl
                 : RevalidateCacheControl;
+
+        [GeneratedRegex(@"^/r/\d+/.+\.[0-9a-f]{12}\.[a-z0-9]+$")]
+        private static partial Regex NamedByContents();
     }
 
     public static class StaticAssetManifestExtensions

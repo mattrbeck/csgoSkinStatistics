@@ -1225,6 +1225,8 @@ class InventoryItem extends HTMLElement {
 
     this.classList.remove('loading');
     this.classList.add('loaded');
+    // skin3d.js reads which item a hovered card is
+    this.details = itemData;
 
     // Items with no paint (paintindex 0) - medals, coins, pins, music kits, graffiti,
     // vanilla knives, etc. - have no float, pattern, or skin. "Float: 0", "Pattern: 0",

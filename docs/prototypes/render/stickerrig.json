@@ -1,0 +1,2167 @@
+{
+ "note": "tools/sticker_flat.py: the game's own staging of a sticker's inventory picture, and the flat model it is drawn on",
+ "half": 3.3334,
+ "size": 1,
+ "oldSize": 0.9,
+ "mask": [
+  255,
+  128,
+  0,
+  255
+ ],
+ "slab": {
+  "entry": "sticker_display_case",
+  "suffix": "_1355_37_png.png",
+  "centre": [
+   -0.0004,
+   0.1261,
+   -1.5244
+  ],
+  "u": [
+   -1.5496,
+   -0.0,
+   -0.0006
+  ],
+  "v": [
+   0.0,
+   -0.0,
+   -1.5499
+  ],
+  "n": [
+   -0.0,
+   1.0,
+   -0.001
+  ],
+  "shifts": [
+   [
+    -0.0131,
+    1.4017,
+    -0.214
+   ],
+   [
+    -0.0137,
+    1.4031,
+    -0.078
+   ]
+  ],
+  "levels": [
+   [
+    541,
+    543,
+    0.796
+   ],
+   [
+    602,
+    678,
+    1.0
+   ],
+   [
+    578,
+    625,
+    0.96
+   ],
+   [
+    484,
+    571,
+    0.609
+   ],
+   [
+    483,
+    484,
+    0.536
+   ]
+  ]
+ },
+ "entries": {
+  "sticker": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_aus2025": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_aus2025_paper": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 0.99,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_aus2025_foil": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.616,
+      0.576,
+      0.576
+     ],
+     "angle": [
+      11.87,
+      20.6759,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 2.15,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.831,
+      0.847,
+      0.855
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 2.56
+    }
+   ]
+  },
+  "sticker_major_aus2025_holo": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_aus2025_gold": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      15.42,
+      13.7793,
+      0.0
+     ],
+     "brightness": 0.75,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -31.7242,
+      -21.5518,
+      10.5
+     ],
+     "brightness": 0.75,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.765,
+      0.749,
+      0.702
+     ],
+     "angle": [
+      13.0238,
+      -34.23,
+      0.0
+     ],
+     "brightness": 0.17
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.89,
+      0.843,
+      0.639
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 2.68
+    }
+   ]
+  },
+  "sticker_major_aus2025_graffiti": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_aus2025_patch": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 30.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.8
+    }
+   ]
+  },
+  "sticker_major_cologne2026": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 1.9
+    }
+   ]
+  },
+  "sticker_major_cologne2026_paper": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 296.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.02,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.98,
+      0.973,
+      0.961
+     ],
+     "angle": [
+      104.639,
+      197.121,
+      0.0
+     ],
+     "brightness": 1.85
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.0
+    }
+   ]
+  },
+  "sticker_major_cologne2026_foil": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      -70.6928,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      160.31,
+      201.243,
+      0.0
+     ],
+     "brightness": 0.98
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.24
+    }
+   ]
+  },
+  "sticker_major_cologne2026_holo": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.973,
+      0.965,
+      0.953
+     ],
+     "angle": [
+      60.3093,
+      315.677,
+      0.0
+     ],
+     "brightness": 1.11
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.49
+    }
+   ]
+  },
+  "sticker_major_cologne2026_gold": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.635,
+      0.635,
+      0.635
+     ],
+     "angle": [
+      -0.77,
+      28.2763,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.965,
+      0.953,
+      0.929
+     ],
+     "angle": [
+      18.6495,
+      14.1817,
+      0.0
+     ],
+     "brightness": 0.69
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      1.58382,
+      -28.4451,
+      0.0
+     ],
+     "brightness": 0.24
+    }
+   ]
+  },
+  "sticker_major_cologne2026_graffiti": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 1.9
+    }
+   ]
+  },
+  "sticker_major_singapore2026": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 1.9
+    }
+   ]
+  },
+  "sticker_major_singapore2026_paper": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 296.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.02,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.98,
+      0.973,
+      0.961
+     ],
+     "angle": [
+      104.639,
+      197.121,
+      0.0
+     ],
+     "brightness": 1.85
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.0
+    }
+   ]
+  },
+  "sticker_major_singapore2026_foil": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      -70.6928,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      160.31,
+      201.243,
+      0.0
+     ],
+     "brightness": 0.98
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.24
+    }
+   ]
+  },
+  "sticker_major_singapore2026_holo": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.973,
+      0.965,
+      0.953
+     ],
+     "angle": [
+      60.3093,
+      315.677,
+      0.0
+     ],
+     "brightness": 1.11
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 0.49
+    }
+   ]
+  },
+  "sticker_major_singapore2026_gold": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.635,
+      0.635,
+      0.635
+     ],
+     "angle": [
+      -0.77,
+      28.2763,
+      0.0
+     ],
+     "brightness": 0.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      0.965,
+      0.953,
+      0.929
+     ],
+     "angle": [
+      18.6495,
+      14.1817,
+      0.0
+     ],
+     "brightness": 0.69
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      1.58382,
+      -28.4451,
+      0.0
+     ],
+     "brightness": 0.24
+    }
+   ]
+  },
+  "sticker_major_singapore2026_graffiti": {
+   "camera": {
+    "angle": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fovV": 31.0,
+    "fovH": null,
+    "znear": 4.0,
+    "distance": 12.0,
+    "target": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     0.0,
+     90.0,
+     0.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.907336,
+      0.90733,
+      0.907327
+     ],
+     "angle": [
+      -0.2,
+      32.400002,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.47876,
+      0.478764,
+      0.478762
+     ],
+     "angle": [
+      -30.0,
+      35.0,
+      0.0
+     ],
+     "brightness": 1.5,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.98,
+      0.91
+     ],
+     "angle": [
+      50.0,
+      208.46,
+      0.0
+     ],
+     "brightness": 1.9
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      0.75,
+      0.91,
+      1.0
+     ],
+     "angle": [
+      38.79,
+      29.39,
+      0.0
+     ],
+     "brightness": 1.9
+    }
+   ]
+  },
+  "sticker_display_case": {
+   "camera": {
+    "angle": [
+     90.0,
+     90.0,
+     0.0
+    ],
+    "fovV": 24.5,
+    "fovH": 17.3,
+    "znear": 4.0,
+    "distance": 6.2,
+    "target": [
+     0.0,
+     0.27,
+     0.0
+    ],
+    "nudge": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "item": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "angle": [
+     190.0,
+     0.0,
+     -90.0
+    ]
+   },
+   "lights": [
+    {
+     "name": "light0",
+     "color": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "angle": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "brightness": 1.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "light1",
+     "color": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "angle": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "brightness": 1.0,
+     "orbit_distance": 100.0
+    },
+    {
+     "name": "lightsun",
+     "color": [
+      1.0,
+      0.998989,
+      1.0
+     ],
+     "angle": [
+      77.0,
+      10.0043,
+      0.0
+     ],
+     "brightness": 1.05
+    },
+    {
+     "name": "lightfill",
+     "color": [
+      1.0,
+      0.998529,
+      1.0
+     ],
+     "angle": [
+      138.0,
+      -19.73,
+      0.0
+     ],
+     "brightness": 0.5
+    }
+   ]
+  }
+ }
+}

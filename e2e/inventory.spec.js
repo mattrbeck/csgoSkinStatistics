@@ -338,8 +338,8 @@ test.describe('the rarity bar is the rarity filter', () => {
     await showItemsWithoutAFloat(page);
     await expect(legendCount(page, 'consumer')).toHaveText('19');
     await expect(legend(page, 'consumer')).toHaveAttribute('aria-pressed', 'true');
-    const shown = await cards(page).evaluateAll(els => els.reduce((sum, el) => sum + (el.stackCount || 1), 0));
-    expect(shown).toBe(19);
+    // Polled: the count changes at once, and the grid a frame or so after it.
+    await expect.poll(() => cards(page).evaluateAll(els => els.reduce((sum, el) => sum + (el.stackCount || 1), 0))).toBe(19);
 
     await page.locator('#clear-filters').click();
     await expect(legendCount(page, 'consumer')).toHaveText('2');
@@ -987,6 +987,58 @@ test.describe('a page opened on an item', () => {
   });
 });
 
+// The 3D view (skin3d.js) is drawn from files built apart from the site, so they are here on some
+// machines and not on others. Either way the page owes the same: nothing of it is asked for until
+// someone is in the grid, and where the files are missing, nothing ever is.
+test.describe('the 3D view keeps out of the way', () => {
+  const HERE = fs.existsSync(path.join(__dirname, '..', 'wwwroot', 'r', '1', 'scene.bin'));
+  const asksFor3d = page => {
+    const asked = [];
+    page.on('request', request => {
+      const { pathname } = new URL(request.url());
+      if (/^\/(r\/|skin3d)/.test(pathname)) asked.push(pathname);
+    });
+    return asked;
+  };
+
+  test('an inventory asks for it only once the pointer is in the grid', async ({ page }) => {
+    const asked = asksFor3d(page);
+    await page.mouse.move(1, 1);
+    await openInventory(page);
+    await page.waitForLoadState('networkidle');
+    expect(asked, 'on loading the page').toEqual([]);
+
+    const card = cards(page).first();
+    const { defindex, paintindex } = await card.evaluate(element => element.details);
+    const list = `/r/1/i/${defindex}_${paintindex}.json`;
+    await card.hover();
+    if (HERE) await expect.poll(() => asked, 'and for that card\'s item').toContain(list);
+    else {
+      await page.waitForLoadState('networkidle');
+      expect(asked).toEqual([]);
+    }
+  });
+
+  test('an item\'s files wait for its picture', async ({ page, request }) => {
+    const asked = asksFor3d(page);
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route(/steamstatic\.com\/economy\/image\/.*512fx384f/, async route => {
+      await held;
+      await route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
+    });
+    const inventory = await (await request.get('/api/inventory?steamid=fixture')).json();
+    const { inspect_link } = inventory.csgo_items.find(item => item.name.includes('Fire Serpent'));
+    await page.goto('/?q=' + /([0-9A-Fa-f]+)$/.exec(inspect_link)[1], { waitUntil: 'commit' });   // its load waits for the picture, if that was asked for in time
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Fire Serpent');
+    await page.waitForTimeout(300);
+    expect(asked.filter(name => !/^\/(skin3d\.js|r\/1\/i\/)/.test(name)), 'while the picture is on its way').toEqual([]);
+
+    release();
+    if (HERE) await expect.poll(() => asked.filter(name => /^\/r\/1\/[wk]\//.test(name)).length, 'once it is in').toBe(2);
+  });
+});
+
 test.describe('going from one view to another', () => {
   const focused = page => page.evaluate(() => {
     const at = document.activeElement;
@@ -1022,6 +1074,31 @@ test.describe('going from one view to another', () => {
     await expect(cards(page).first()).toBeVisible();
     await expect(page).toHaveTitle('Inventory - Skin Stats');
     await expect(page.locator('#summary-persona')).toHaveText('');
+  });
+
+  test('an item is shown from its top, however far down the inventory was, and both ways back lead to where that was', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openInventory(page);
+    const card = cards(page).filter({ hasText: 'Printstream' }).first();
+    const name = card.locator('[data-field="name"]'), y = () => page.evaluate(() => Math.round(scrollY));
+    await name.scrollIntoViewIfNeeded();
+    await page.evaluate(() => scrollBy(0, 120));
+    const left = await y();
+    expect(left).toBeGreaterThan(300);
+
+    await name.dispatchEvent('click');   // click() may scroll the card first, and then that is where it was
+    await expect(page.locator('#item-card-outer .card-name')).toContainText('Printstream');
+    await expect.poll(y).toBe(0);
+    await page.evaluate(() => scrollTo(0, 200));
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect.poll(y).toBe(left);
+
+    await name.dispatchEvent('click');
+    await expect.poll(y).toBe(0);
+    await page.locator('.card-link[data-link="owner"]').click();
+    await expect(card).toBeVisible();
+    await expect.poll(y).toBe(left);
   });
 
   test('the keyboard keeps its place: into the item, and back on the card it was opened from', async ({ page }) => {

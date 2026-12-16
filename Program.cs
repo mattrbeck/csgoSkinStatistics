@@ -217,6 +217,7 @@ builder.Services.Configure<SteamEgressOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<InventorySnapshotOptions>(builder.Configuration.GetSection(InventorySnapshotOptions.SectionName));
 builder.Services.AddSingleton<SteamEgressGate>();
 builder.Services.AddSingleton<LookupCounters>();
+builder.Services.AddSingleton<View3dCounters>();
 // Every read of Steam's profile XML feed - the vanity resolve and /api/profile - cached, shared
 // between the two, and held to one process-wide budget (its knobs are in the SteamEgress section).
 builder.Services.AddSingleton<SteamProfileService>();
@@ -260,6 +261,9 @@ app.UseForwardedHeaders(forwardedHeaderOptions);
 // bootstrap script and the stylesheet media-swap onload handlers still rely on - Steam CDN images,
 // and Google Fonts. frame-ancestors / X-Frame-Options block clickjacking. (See L9: if this ever
 // runs behind a proxy that already sets these, drop the middleware.)
+var connectSources = app.Services.GetRequiredService<StaticAssetManifest>().View3dScene is { } view3dScene
+    ? "'self' " + view3dScene.GetLeftPart(UriPartial.Authority)   // the 3D view's files, where they are kept elsewhere
+    : "'self'";
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
@@ -274,7 +278,7 @@ app.Use(async (context, next) =>
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "font-src 'self' https://fonts.gstatic.com; " +
             "img-src 'self' data: https://*.steamstatic.com; " +
-            "connect-src 'self'; " +
+            $"connect-src {connectSources}; " +
             "frame-ancestors 'none'; " +
             "base-uri 'self'; " +
             "object-src 'none'";
@@ -379,7 +383,7 @@ app.MapControllers();
 var buildRevision = typeof(Program).Assembly.GetCustomAttributes(inherit: false)
     .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion
     .Split('+') is [_, var sha] ? sha : null;
-app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounters lookups) =>
+app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounters lookups, View3dCounters view3d) =>
 {
     static double Mb(long bytes) => Math.Round(bytes / 1048576.0, 1);
     var gc = GC.GetGCMemoryInfo();
@@ -419,6 +423,9 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounter
             game_coordinator = answered.GameCoordinator,
             game_coordinator_failed = answered.GameCoordinatorFailed,
         },
+        // Pages that drew an item in 3D over the same time, and pages that could not, by reason
+        // (see View3dCounters). Those kept the item's picture, so this is the only sign of it.
+        view3d = new { drawn = view3d.Drawn, failed = view3d.Failed },
         memory = new
         {
             working_set_mb = Mb(Environment.WorkingSet),
@@ -432,6 +439,18 @@ app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounter
         },
     }, statusCode: ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
 });
+
+// A page says once that it drew an item in 3D, and once for each reason it could not, for the counts
+// in /health. Posted with sendBeacon, which waits for no answer.
+app.MapPost("/api/3d/drawn", (View3dCounters view3d) =>
+    {
+        view3d.CountDrawn();
+        return Results.NoContent();
+    })
+    .RequireRateLimiting("api");
+app.MapPost("/api/3d/failed", (string? why, View3dCounters view3d) =>
+        view3d.CountFailed(why) ? Results.NoContent() : Results.Json(new { error = "Unknown reason" }, statusCode: StatusCodes.Status400BadRequest))
+    .RequireRateLimiting("api");
 
 // The boot and shutdown lines below. A fixed category rather than app.Logger, whose category is
 // the application name: everything this app logs is then under CSGOSkinAPI.*, which is what makes
