@@ -237,6 +237,9 @@ function setNameParts(el, text) {
   el.replaceChildren(weapon, bar, text.slice(cut + 3));
 }
 
+// Normal, ★, Unique, StatTrak™, Souvenir: qualities the card already shows, or that say nothing.
+const PLAIN_QUALITIES = new Set([0, 3, 4, 9, 12]);
+
 // Fill a freshly-cloned card with one item's data. All lookups are scoped to the card so a
 // card that was replaced can be shown again as it was. Built as DOM nodes, never innerHTML: the
 // names are remote data.
@@ -274,7 +277,10 @@ function populateCard(card, iteminfo, url) {
     if (chip) q(".card-paintseed").after(chip);
   }
 
+  // Quality only when it says something the card does not already: the usual ones are the default
+  // (Normal, Unique), the star in a knife's or glove's name, or the StatTrak / Souvenir tag on the stage.
   q(".card-quality").textContent = iteminfo.quality_name || "-";
+  q(".card-quality").parentElement.hidden = !iteminfo.quality_name || PLAIN_QUALITIES.has(Number(iteminfo.quality));
   q(".card-origin").textContent = iteminfo.origin_name || "-";
   q(".card-itemid").textContent = iteminfo.itemid == 0 ? "Unknown" : iteminfo.itemid;
 
@@ -320,8 +326,15 @@ function renderTag(tagEl, iteminfo) {
 
 // The float as an instrument: the reading (exact to about seven places, so the digits past the
 // sixth are dimmed), the wear it falls in, the scale with the needle on it, and - once the
-// per-skin ranges have loaded - what this skin can roll at all.
+// per-skin ranges have loaded - what this skin can roll at all. An item opened straight from a
+// link is drawn before they have, so it is drawn again when they land (float-ranges, inventory.js).
+const floatPending = new Map();
+document.addEventListener("float-ranges", () => {
+  for (const [card, iteminfo] of floatPending) renderFloat(card, iteminfo);
+  floatPending.clear();
+});
 function renderFloat(card, iteminfo) {
+  if (floatRanges) floatPending.delete(card); else floatPending.set(card, iteminfo);
   const q = (sel) => card.querySelector(sel);
   const paintwear = Number(iteminfo.paintwear_float);
   const text = String(iteminfo.paintwear_float);
@@ -345,7 +358,8 @@ function renderFloat(card, iteminfo) {
   const range = floatRanges && floatRanges[paintIndex];
   const says = q(".card-range");
   says.replaceChildren();
-  if (range) {
+  // A skin that can be anything from 0 to 1 needs no sentence saying so.
+  if (range && (range[0] > 0 || range[1] < 1)) {
     const bound = (value) => {
       const el = document.createElement("b");
       el.textContent = value;
@@ -870,7 +884,7 @@ function post(url, key) {
 // there and the functions stay ordinary globals loaded via <script>.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    renderName, renderPrice, renderTag, renderErrorCard, renderLinks, itemTitle, submitSearch, kindOfInput,
+    renderName, renderPrice, renderTag, renderFloat, renderErrorCard, renderLinks, itemTitle, submitSearch, kindOfInput,
     __setControls: (c) => { controls = c; },
   };
 }

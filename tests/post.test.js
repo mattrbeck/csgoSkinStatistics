@@ -2,7 +2,7 @@
  * Tests for post.js - exercises the real functions exported by the module.
  */
 
-const { renderName, renderPrice, renderTag, renderLinks, itemTitle, submitSearch, kindOfInput, __setControls } = require('../wwwroot/post.js');
+const { renderName, renderPrice, renderTag, renderFloat, renderLinks, itemTitle, submitSearch, kindOfInput, __setControls } = require('../wwwroot/post.js');
 
 function makeNameEl() {
   const el = document.createElement('span');
@@ -329,5 +329,49 @@ describe('submitSearch with input that is neither an item nor a profile', () => 
     expect(textbox.validity.customError).toBe(false);
     expect(textbox.validationMessage).toBe('');
     expect(window.__pendingSearch).toBe('76561198000000001');
+  });
+});
+
+describe('renderFloat (single-item card)', () => {
+  const card = () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<span class="card-wear-pill"></span><div class="card-float"></div><span class="card-float-bar-slot"></span>'
+      + '<div class="card-zones"><i>FN</i><i>MW</i><i>FT</i><i>WW</i><i>BS</i></div><div class="card-range"></div>';
+    return el;
+  };
+  beforeEach(() => {
+    global.buildWearPill = jest.fn(() => Object.assign(document.createElement('span'), { className: 'wear-pill fn' }));
+    global.buildFloatBar = jest.fn((wear, paint, ranges) => Object.assign(document.createElement('span'), { className: ranges ? 'bar ranged' : 'bar' }));
+  });
+  afterEach(() => { global.floatRanges = null; });
+
+  test('opened before the ranges have loaded, it is given its range when they land', () => {
+    global.floatRanges = null;
+    const c = card();
+    renderFloat(c, { paintwear_float: 0.012, paintindex: 418 });
+    expect(c.querySelector('.card-range').textContent).toBe('');
+    expect(c.querySelector('.bar').classList.contains('ranged')).toBe(false);
+
+    global.floatRanges = { 418: [0, 0.08] };
+    document.dispatchEvent(new Event('float-ranges'));
+    expect(c.querySelector('.card-range').textContent).toBe('This skin can be anywhere from 0 to 0.08.');
+    expect(c.querySelector('.bar').classList.contains('ranged')).toBe(true);
+  });
+
+  test('a skin that can be anything from 0 to 1 is not told so, though its bar still has the range', () => {
+    global.floatRanges = { 44: [0, 1] };
+    const c = card();
+    renderFloat(c, { paintwear_float: 0.3, paintindex: 44 });
+    expect(c.querySelector('.card-range').textContent).toBe('');
+    expect(c.querySelector('.bar').classList.contains('ranged')).toBe(true);
+  });
+
+  test('drawn with the ranges in hand, it is not drawn again', () => {
+    global.floatRanges = { 418: [0, 0.08] };
+    const c = card();
+    renderFloat(c, { paintwear_float: 0.012, paintindex: 418 });
+    buildFloatBar.mockClear();
+    document.dispatchEvent(new Event('float-ranges'));
+    expect(buildFloatBar).not.toHaveBeenCalled();
   });
 });

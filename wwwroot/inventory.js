@@ -8,6 +8,8 @@ fetch('float-ranges.json')
   .then(data => {
     floatRanges = data;
     document.querySelectorAll('inventory-item').forEach(el => el.applyFloatRange());
+    // and the item page's card, which post.js draws (it listens for this)
+    document.dispatchEvent(new Event('float-ranges'));
   })
   .catch(() => { /* cosmetic enhancement; bars simply stay undimmed */ });
 
