@@ -97,6 +97,14 @@
          pictures that jumps into place when the stylesheet lands: a quarter of the screen moving,
          on a connection slow enough to see it. Its entrance below starts when it is shown. */
       .examples,#recent-lookups{display:none}
+      /* The two views wait the same way, for the same reason and more so. The browser fetches the
+         stylesheets after every deferred script (they are not render-blocking, so it puts them
+         last), and on a link straight to a result the scripts can show the view first: when the
+         styles land, all of it moves (a layout shift of 0.7 to 1.0, one load in twenty even on
+         this machine). styles.css shows the item's view; the inventory's is laid out by
+         inventory.css as well, so styles.css shows it only once inventory.css has named
+         --inventory-view. */
+      #inventory-area,#item-card-outer{display:none}
       /* The one line at the foot of every page, at the window's bottom edge when the page is shorter (body's padding is its room). */
       .site-foot{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;color:var(--text-3);font-size:12px;line-height:16px;text-align:center}
       :focus-visible{outline:2px solid var(--pop);outline-offset:2px}

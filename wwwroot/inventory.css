@@ -5,7 +5,11 @@
 /* The inventory view: who it belongs to and what it holds, a row of controls, and the grid.
    Colours, type and the wear scale are the tokens in styles.css. */
 
+/* --inventory-view: the view is shown only once this stylesheet is in (styles.css reads it, and
+   index.html says why). */
 #inventory-area {
+  --inventory-view: block;
+
   max-width: calc(1360px + 2 * var(--gutter));
   margin: 0 auto;
   padding: 28px var(--gutter) 48px;

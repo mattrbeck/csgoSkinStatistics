@@ -767,6 +767,57 @@ test.describe('the page keeps its shape', () => {
     expect(await page.evaluate(() => window.shifted), 'layout shift while the landing loaded').toBeLessThan(0.02);
   });
 
+  // A link straight to a result skips the landing, and the browser asks for the stylesheets last,
+  // after every deferred script (they do not hold up the first paint, so it ranks them lowest).
+  // The scripts could show the result before its styles were here: a full-width column that
+  // jumped into place when they landed, a layout shift of 0.7 to 1.0 (one load in twenty even
+  // with the server on this machine). Each view now waits, unseen, for the stylesheets it is
+  // laid out by: the item's for styles.css, the inventory's for inventory.css as well.
+  for (const { what, query, sheet } of [
+    { what: 'an inventory', query: 'fixture', sheet: 'inventory.css' },
+    { what: 'an inventory', query: 'fixture', sheet: 'styles.css' },
+    { what: 'an item', query: 'Fire Serpent', sheet: 'styles.css' },
+  ]) {
+    test(`${what} shown before ${sheet} is here is not seen until it is`, async ({ page, request }) => {
+      let q = query;
+      if (what === 'an item') {
+        const inventory = await (await request.get('/api/inventory?steamid=fixture')).json();
+        const item = inventory.csgo_items.find(i => i.name.includes(query));
+        q = /csgo_econ_action_preview(?:%20|\s)([0-9A-Fa-f]+)$/.exec(item.inspect_link)[1];
+      }
+      let release;
+      const held = new Promise(resolve => { release = resolve; });
+      await page.route(`**/${sheet}*`, async route => { await held; await route.continue(); });
+      await page.addInitScript(() => {
+        window.shifts = [];
+        new PerformanceObserver(list => {
+          for (const shift of list.getEntries()) {
+            // Two moves are their own matter: the 3D view taking over from the picture (only where
+            // its files are), and the line at the foot of the page, at the window's edge until
+            // there is a result to push it down.
+            const elsewhere = shift.sources.every(source => source.node?.closest?.('.card-3d, .site-foot'));
+            if (!elsewhere) window.shifts.push(shift.value);
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.goto('/?q=' + q, { waitUntil: 'commit' });
+
+      // The scripts have drawn the result, and it is not shown.
+      const view = what === 'an item' ? page.locator('#item-card-outer') : page.locator('#inventory-area');
+      const drawn = what === 'an item' ? page.locator('#item-card-outer .item-card:not(.pending)') : cards(page);
+      await expect(drawn).not.toHaveCount(0);
+      await expect(view).toBeHidden();
+
+      release();
+      await expect(drawn.first()).toBeVisible();
+      // Where it comes to rest: it arrives by a short rise, and is not there until that ends.
+      await drawn.first().evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)).then(() => null));
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const shifted = (await page.evaluate(() => window.shifts)).reduce((sum, value) => sum + value, 0);
+      expect(shifted, 'layout shift while the result loaded').toBeLessThan(0.02);
+    });
+  }
+
   test('the sort and the Prices switch share a row, wherever it is', async ({ page }) => {
     await openInventory(page);
     const rows = () => page.evaluate(() => ['#sort-select', '.tb-prices', '#search-input']

@@ -502,12 +502,11 @@ body.pre-search #recent-lookups:not([hidden]) {
 }
 
 /* ---- Views ----------------------------------------------------------------------------------- */
-#inventory-area {
-  display: none;
-}
 
+/* Both views are hidden until chosen (by index.html, where each waits for its stylesheets). The
+   inventory's waits for inventory.css too, which names --inventory-view. */
 body.mode-inventory #inventory-area {
-  display: block;
+  display: var(--inventory-view, none);
 }
 
 /* The toolbar sticks to the top of the inventory, and `overflow-x: hidden` on body would make
@@ -517,7 +516,6 @@ body.mode-inventory {
 }
 
 #item-card-outer {
-  display: none;
   flex-direction: column;
   align-items: center;
   padding: 24px var(--gutter) 56px;
@@ -543,6 +541,12 @@ body.mode-item #item-card-outer {
   color: var(--text-3);
   font-size: 12.5px;
   text-align: center;
+}
+
+/* Empty, it takes no room: a line of nothing under the results is pushed down as they arrive, and
+   that counts as the page moving. */
+#status:empty {
+  display: none;
 }
 
 /* ---- Shared pieces: wear pill, float gauge, rare-pattern chip, tooltips ---------------------- */
