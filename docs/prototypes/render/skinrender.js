@@ -1029,6 +1029,8 @@ void main(){
     col=pow(col,vec3(uContrast));
     float mx=max(col.r,max(col.g,col.b)); col=mix(col,vec3(mx),uBleach*smoothstep(1.0,uBleachTo,mx));
     col=mix(col, col/(1.0+col)*(1.0+uToneShoulder), step(1e-4,uToneShoulder)*0.999);
+  /* or, given as a negative number, a knee: straight up to it, so the middle keeps its contrast, then bent to approach white */
+  if(uToneShoulder<0.0){ float k=-uToneShoulder; col=mix(col, k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))), step(vec3(k),col)); }
     frag=vec4(l2s(col),uSt.y>0.0?clamp((cutA-uSt.y)/max(fwidth(cutA),1e-4)+0.5,0.0,1.0):1.0);
 #ifdef SPEC_STICKER
     frag.a=skA;
@@ -1083,6 +1085,8 @@ void main(){
   float mx=max(col.r,max(col.g,col.b)); col=mix(col,vec3(mx),uBleach*smoothstep(1.0,uBleachTo,mx));
   /* a soft shoulder so highlights roll off instead of clipping */
   col=mix(col, col/(1.0+col)*(1.0+uToneShoulder), step(1e-4,uToneShoulder)*0.999);
+  /* or, given as a negative number, a knee: straight up to it, so the middle keeps its contrast, then bent to approach white */
+  if(uToneShoulder<0.0){ float k=-uToneShoulder; col=mix(col, k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))), step(vec3(k),col)); }
   frag=vec4(l2s(col),1.0);
 }`;
 
@@ -1515,7 +1519,10 @@ export const SHOW_LOOK = {
   /* the game's shading (pbr), under the showcase's three lights and a pictured studio to
      mirror (envFlat 0) - a blade needs something to reflect to read as metal */
   pbr: 1, envFlat: 0, weaponCatch: 0,
-  exposure: 0.9, diffGain: 1.0, ambGain: 1.6, specGain: 1.0, envGain: 0.6, contrast: 1.05, sat: 1.1, toneShoulder: 0.5, geoGate: 1, flatNormals: 0, bleach: 0,
+  exposure: 0.9, diffGain: 1.0, ambGain: 1.6, specGain: 1.0, envGain: 0.6, contrast: 1.05, sat: 1.1, toneShoulder: -0.75, geoGate: 1, flatNormals: 0, bleach: 0,
+  /* toneShoulder -0.75: a knee at 0.75, so the middle of the range keeps its contrast and only what is brighter bends toward white.
+     The earlier soft shoulder (0.5) bent everything and took wear and pattern down with the glare (2026-12-17: over 33 items and
+     three poses, pattern 1.13x the icon's light -> 1.20x, wear 1.00x -> 1.07x, clipped pixels about 1% either way). */
   /* below: only read by the older fitted shading (a finish with no CS2 material, gloves) */
   aoDirect: 0.4, specInt: 0.5, paintRough: 0.45, kitRough: 0.35,
   metalDiff: 0.55, metalEnv: 1.0, metalSpec: 0.8, metalBoost: 1.0, anoBoost: 1.0, anoGain: 1.0, metalMax: 1.0,
@@ -1532,15 +1539,18 @@ export const SHOW_STYLE = {
   8: { sat: 1.25 },
   /* gloves (their finishes carry style 99): two rounded hands, not a flat-sided gun. The weapon
      preset's broad ambient leaves them shapeless, so less of it, a stronger key and rim, and
-     occlusion on the direct light to keep the creases. Chosen by eye on four gloves; not tuned further. */
-  99: { ambGain: 0.5, keyGain: 3.2, fillGain: 0.2, rimGain: 2.4, exposure: 0.85, contrast: 1.15, envGain: 1.0, aoDirect: 0.8 },
+     occlusion on the direct light to keep the creases. Chosen by eye on four gloves; with the knee (2026-12-17) a little more
+     ambient and exposure brings pattern and wear back to the icon light's (0.90x / 0.88x -> 1.02x / 0.97x on six gloves). */
+  99: { ambGain: 0.8, keyGain: 3.2, fillGain: 0.2, rimGain: 2.4, exposure: 0.95, contrast: 1.15, envGain: 1.0, aoDirect: 0.8 },
 };
 /* How far the showcase may lift or lower a paint's own exposure (see showcaseLook), and where
    its bright end should land, 0..255. Under the game's shading CS2's own colours are already
-   near right, so the range is narrow: a metallic paint is nudged toward a common brightness
-   (a wider range turns a Doppler's dark smoke into a grey veil), and a painted colour is only
-   ever turned down, to stop a white from clipping - black paint must stay black. */
-const SHOW_GAIN = { metallic: { lo: 0.6, hi: 1.6, target: 206 }, painted: { lo: 0.7, hi: 1, target: 232 } };
+   near right, so the range is narrow: a metallic paint is nudged toward a common brightness,
+   and a painted colour is only ever turned down, to stop a white from clipping - black paint
+   must stay black. Metallic up to 2.2 (was 1.6, when a wider range turned a Doppler's dark smoke
+   into a grey veil under the soft shoulder; with the knee it does not, and a dark metallic finish
+   reaches its target: Doppler, Marble Fade, Case Hardened and gunsmith finishes show more pattern). */
+const SHOW_GAIN = { metallic: { lo: 0.6, hi: 2.2, target: 206 }, painted: { lo: 0.7, hi: 1, target: 232 } };
 export const showLook = style => Object.assign({}, SHOW_LOOK, SHOW_STYLE[style === 10 ? 9 : style]);
 
 /* Gloves sit in the staging file's frame like weapons, in the pose of their model's `icon_pose`
