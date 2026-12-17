@@ -621,6 +621,18 @@ describe('looking closer', () => {
     link.remove();
   });
 
+  test('from close, what it covers past its stage does not answer the pointer resting on it, and does again once it is put back', async () => {
+    const { stage } = await drawn(), link = document.body.appendChild(document.createElement('a')), under = () => document.body.classList.contains('s3-under');
+    const rest = (x, y) => link.dispatchEvent(Object.assign(new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y }), { pointerType: 'mouse' }));
+    settings.item = true; rest(900, 500); await settle(60); expect(under()).toBe(false);   // at its own size it covers nothing
+    point(stage, 'dblclick', 256, 192);
+    rest(900, 500); await settle(60); expect(under()).toBe(true);
+    settings.item = false; rest(950, 520); await settle(60); expect(under()).toBe(false);   // beside it
+    settings.item = true; rest(900, 500); await settle(60); expect(under()).toBe(true);
+    point(stage, 'dblclick', 256, 192); expect(under()).toBe(false);   // put back
+    link.remove();
+  });
+
   test('a pinch past the stage that puts it back does not go on to shrink the page, and then the page is left alone', async () => {
     const { stage, worker } = await drawn(), aside = document.body.appendChild(document.createElement('p')), out = { ctrlKey: true, deltaY: 100, clientX: 900, clientY: 500 };
     settings.item = true; point(stage, 'dblclick', 256, 192);

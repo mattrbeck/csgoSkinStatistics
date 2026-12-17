@@ -28,7 +28,9 @@ const HOW = {
    is in; .show marks the showcase-light layer, which fades more slowly. .live is the stage once
    it answers to the pointer: from then it no longer cuts off what is in it, so an item turned out
    of its frame, or looked at from closer (.zoomed), runs on past the stage's edge and over what
-   is next to it, but passes under the site's top bar. .s3-edge is the moment the 3D frame took over: the stage's edge
+   is next to it, but passes under the site's top bar. Close, the labels in the stage's corners
+   (rarity, StatTrak) step aside rather than lie over what is being looked at; the chips stay
+   above it, since they are the way back. .s3-edge is the moment the 3D frame took over: the stage's edge
    lights in the item's rarity colour (an element of its own - an animation put on the stage
    would restart the stage's own fade when it was taken off). The chip is the mark that stays:
    "3D", and once the item has been turned, the way back. Beside it, where the item has one,
@@ -44,6 +46,11 @@ const CSS = `
 .card-image-frame.live.held{cursor:grabbing}
 .card-image-frame.live.zoomed{touch-action:none}
 .zoomed .card-3d{animation-play-state:paused}
+.live>:is(.card-tag,.card-rarity){transition:opacity .2s}
+.zoomed>:is(.card-tag,.card-rarity){opacity:0}
+#item-card-outer:has(.zoomed) :focus-visible:not(.card-image-frame *){position:relative;z-index:2}
+.s3-under{cursor:grab}
+.s3-under #item-card-outer :not(.card-image-frame,.card-image-frame *){pointer-events:none}
 .s3-edge{position:absolute;inset:-1px;border:1px solid var(--rc,var(--pop));border-radius:inherit;box-shadow:0 0 30px -4px var(--rc,var(--pop)),inset 0 0 40px -14px var(--rc,var(--pop));opacity:0;pointer-events:none;animation:s3-wake 1.2s ease-out}
 @keyframes s3-wake{20%{opacity:1}}
 .s3-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--rc,currentColor);transform-origin:0 50%;transform:scaleX(0);transition:transform .5s ease-out,opacity .4s .2s;opacity:.9}
@@ -423,7 +430,12 @@ export function mount(card, info, override) {
      some milliseconds, and the page is listened to only while the item is close, and until the roll that put it back is over: one that
      may be kept from scrolling scrolls less well. */
   let theirs = false, quiet = 0;
+  /* What it covers takes no pointer while the pointer is on it there: no hand to click with, no button lit, nothing under it hinted
+     (s3-under). Looked up once the mouse has rested 50 ms; a control it covers still shows its ring when reached by the keyboard. */
+  let peek = 0, last = null;
+  const under = () => { peek = 0; const t = last.target; document.body.classList.toggle('s3-under', zoom > 1 && !stage.contains(t) && !(t.closest && t.closest('#site-header')) && onItem(last, 2)); };
   const onPage = e => {
+    if (e.type === 'pointermove') { if (e.pointerType === 'mouse' && !e.buttons) { last = e; peek = peek || setTimeout(under, 50); } return; }
     if (stage.contains(e.target) || e.target.closest && e.target.closest('#site-header')) { if (e.type === 'pointerdown' || e.type === 'wheel') theirs = e.type === 'wheel'; return; }
     const roll = e.type === 'wheel', way = e.type.startsWith('gesture'); if (zoom === 1) { if (roll || way) beyond(); else if (e.type !== 'click' && e.type !== 'dblclick') return; }
     if (e.type === 'pointerdown' || e.type === 'gesturestart' || roll && performance.now() - rolling > 200) theirs = onItem(e, e.pointerType === 'touch' ? 20 : 2);
@@ -434,8 +446,8 @@ export function mount(card, info, override) {
     if (e.cancelable) e.preventDefault();
     if (e.type === 'click') e.stopPropagation(); else if (e.type === 'dblclick') onTwice(e);
   };
-  const ears = to => { for (const t of ['pointerdown', 'mousedown', 'touchstart', 'touchmove', 'click', 'dblclick', 'contextmenu', 'wheel', 'gesturestart', 'gesturechange']) document[to](t, onPage, { capture: true, passive: false }); };
-  const beyond = () => { clearTimeout(quiet); if (zoom > 1) ears('addEventListener'); else quiet = setTimeout(ears, 400, 'removeEventListener'); };
+  const ears = to => { if (to[0] === 'r') { clearTimeout(peek); peek = 0; document.body.classList.remove('s3-under'); } for (const t of ['pointermove', 'pointerdown', 'mousedown', 'touchstart', 'touchmove', 'click', 'dblclick', 'contextmenu', 'wheel', 'gesturestart', 'gesturechange']) document[to](t, onPage, { capture: true, passive: false }); };
+  const beyond = () => { clearTimeout(quiet); if (zoom > 1) ears('addEventListener'); else { document.body.classList.remove('s3-under'); quiet = setTimeout(ears, 400, 'removeEventListener'); } };
   const onTwice = e => { if (ready && woke && !pinned && !tools.contains(e.target)) { const at = spotAt(e); look(2.5, at, at, !calm); } else home(); };
   const onMenu = e => { if (zoom > 1 && !tools.contains(e.target)) e.preventDefault(); };
   const onPress = e => { if (e.button === 1) onMenu(e); };   /* or the middle button would set the page scrolling by itself */
