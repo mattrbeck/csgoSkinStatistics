@@ -913,6 +913,7 @@ body.mode-item #item-card-outer {
 
 /* The float, as an instrument: the reading, the scale it sits on, and what this skin can roll. */
 .card-float-line {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -935,8 +936,9 @@ body.mode-item #item-card-outer {
   font: 600 12px/1.4 var(--font);
 }
 
+/* Sized to keep the whole reading on one line: twenty digits and a point fit in 100cqi at 8.3cqi. */
 .card-float {
-  font: 500 30px/1.1 var(--mono);
+  font: 500 min(30px, 8.3cqi)/1.1 var(--mono);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1442,17 +1444,38 @@ body.mode-item #item-card-outer {
     font-size: 30px;
   }
 
-  .card-float,
+  .card-float {
+    font-size: min(26px, 8.3cqi);
+  }
+
   .card-price {
     font-size: 26px;
   }
 
+  /* Inspect and, beside it, Copy as just its icon (the word stays for a screen reader); anything
+     after them has a row of its own. */
   .card-inspect {
-    flex-basis: 100%;
+    flex-basis: 0;
   }
 
   .card-actions .card-link {
-    flex: 1;
+    flex: 1 1 100%;
+  }
+
+  .card-actions .card-copy {
+    position: relative;
+    flex: 0 0 46px;
+    min-width: 0;
+    padding: 0;
+
+    & span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 }
 
