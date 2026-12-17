@@ -177,7 +177,7 @@ def paints(cat, pack, paint_root, mat_root):
         # glove (the fields the first pack's flat palette reads are the donor's and unused here).
         for kid, name, label in EXTRA.get(key, []):
             if kid not in cat['kits']:
-                donor = next(cat['kits'][str(x)] for x in w['skins'] if 'glove2' in cat['kits'][str(x)])
+                donor = next(cat['kits'][str(x)] for x in w['skins'] if 'glove3' not in cat['kits'][str(x)])
                 cat['kits'][kid] = dict({f: v for f, v in donor.items() if f != 'glove2'}, name=name, label=label, paintindex=int(kid))
                 w['skins'].append(kid)
         for kid in w['skins']:

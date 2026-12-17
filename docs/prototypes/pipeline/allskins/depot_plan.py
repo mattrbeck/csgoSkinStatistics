@@ -9,7 +9,7 @@ first) and lists the archives that hold anything under the prefixes below.
     DepotDownloader -app 730 -depot 2347770 -manifest-only -dir $DEPOT/depot
     printf 'game/csgo/pak01_dir.vpk\n' > $DEPOT/filelist_dir.txt
     DepotDownloader -app 730 -depot 2347770 -filelist $DEPOT/filelist_dir.txt -dir $DEPOT/depot
-    python allskins/depot_plan.py $DEPOT/depot > $DEPOT/filelist.txt
+    python -I depot_plan.py $DEPOT/depot > $DEPOT/filelist.txt
     DepotDownloader -app 730 -depot 2347770 -filelist $DEPOT/filelist.txt -dir $DEPOT/depot
 
 Pass `-v` for the size of each group instead of the file list.
@@ -18,17 +18,21 @@ import glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import vpk
 
-# What extract.sh and extract3.sh read, plus what the renderer has not used yet.
+# What extract_depot.sh reads.
 WANT = {
-    'weapon models': ['weapons/'],
-    'weapon materials and paints': ['materials/models/weapons/'],
+    'weapon models': ['weapons/'],      # the charms' too (weapons/keychains/)
+    'weapon materials and paints': ['materials/models/weapons/', 'materials/default/'],
     'bespoke skin art': ['items/assets/paintkits/'],
-    'gloves': ['gloves/', 'agents/models/shared/arms/'],
+    'recipe templates': ['workshop/'],
+    'gloves': ['gloves/', 'agents/models/shared/arms/', 'characters/models/shared/arms/glove_'],
     'schema': ['scripts/items/', 'scripts/weapons.vdata_c', 'resource/csgo_english.txt', 'items/inventory_image_data'],
-    'sticker and charm art (new style)': ['items/assets/stickers/', 'items/assets/keychains/'],
+    'stickers': ['stickers/', 'items/assets/stickers/'],
+    'charm art': ['items/assets/keychains/'],
+    'first-person poses': ['animation/anims/viewmodel/', 'animation/graphs/viewmodel/', 'animation/skeletons/characters/'],
     "Valve's own composites": ['panorama/images/econ/default_generated/'],
 }
-# Left out: stickers/ (legacy sticker materials, 9 GB over 104 more archives).
+# Not here, because only the checks read them: the flat pictures of stickers and charms
+# (panorama/images/econ/stickers/, .../keychains/).
 
 
 def main():
@@ -56,7 +60,7 @@ def main():
     if verbose:
         print(f'{len(every)} of {len(size)} archives, {sum(size[a] for a in every) / 1e9:.2f} GB', file=sys.stderr)
         return
-    print('game/csgo/pak01_dir.vpk')
+    print('game/csgo/pak01_dir.vpk\ngame/csgo/shaders_vulkan_dir.vpk\ngame/csgo/shaders_vulkan_005.vpk')      # the second two: the gloves' shader
     for a in sorted(every):
         print(f'game/csgo/pak01_{a:03d}.vpk')
 
