@@ -27,8 +27,8 @@ const HOW = {
    which go from item to item (sheets). .on is a layer whose frame
    is in; .show marks the showcase-light layer, which fades more slowly. .live is the stage once
    it answers to the pointer: from then it no longer cuts off what is in it, so an item turned out
-   of its frame runs on past the stage's edge and over what is next to it. .zoomed is an item
-   looked at from closer, and .near one so close that it keeps to its stage again. .s3-edge is the moment the 3D frame took over: the stage's edge
+   of its frame, or looked at from closer (.zoomed), runs on past the stage's edge and over what
+   is next to it, but passes under the site's top bar. .s3-edge is the moment the 3D frame took over: the stage's edge
    lights in the item's rarity colour (an element of its own - an animation put on the stage
    would restart the stage's own fade when it was taken off). The chip is the mark that stays:
    "3D", and once the item has been turned, the way back. Beside it, where the item has one,
@@ -40,10 +40,10 @@ const CSS = `
 .card-3d.show{transition-duration:.45s}
 .card-image-frame.live{cursor:grab;touch-action:pan-y;overflow:visible;z-index:1;-webkit-user-select:none;user-select:none}
 .card-image-frame.live::before{border-radius:inherit}
+#site-header{z-index:2;background:var(--bg)}
 .card-image-frame.live.held{cursor:grabbing}
 .card-image-frame.live.zoomed{touch-action:none}
 .zoomed .card-3d{animation-play-state:paused}
-.card-image-frame.live.near{overflow:hidden}
 .s3-edge{position:absolute;inset:-1px;border:1px solid var(--rc,var(--pop));border-radius:inherit;box-shadow:0 0 30px -4px var(--rc,var(--pop)),inset 0 0 40px -14px var(--rc,var(--pop));opacity:0;pointer-events:none;animation:s3-wake 1.2s ease-out}
 @keyframes s3-wake{20%{opacity:1}}
 .s3-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--rc,currentColor);transform-origin:0 50%;transform:scaleX(0);transition:transform .5s ease-out,opacity .4s .2s;opacity:.9}
@@ -253,8 +253,7 @@ export function mount(card, info, override) {
   const size = () => {
     const s = spot(), k = Math.min(devicePixelRatio || 1, +how.size), w = Math.max(Math.min(Math.round(s.w * k), 1600), 64), d = document.documentElement, b = stage.getBoundingClientRect();
     const x = b.left + stage.clientLeft + s.x + scrollX, y = b.top + stage.clientTop + s.y + scrollY, f = s.w ? w / s.w : 0, bar = document.getElementById('site-header');
-    const rim = [s.x, stage.clientWidth - s.x - s.w, s.y + 8, stage.clientHeight - s.y - s.h + 8].map(v => Math.max(0, Math.round(v * f)));   /* 8: what the bob can take from it */
-    return { w, h: Math.max(Math.round(w * 3 / 4), 48), k: f, rim, room: [x, d.clientWidth - x - s.w, y - (bar ? bar.getBoundingClientRect().bottom + scrollY : 0), d.scrollHeight - y - s.h].map(v => Math.max(0, Math.floor(v * f))) };
+    return { w, h: Math.max(Math.round(w * 3 / 4), 48), k: f, room: [x, d.clientWidth - x - s.w, y - (bar ? bar.getBoundingClientRect().bottom + scrollY : 0), d.scrollHeight - y - s.h].map(v => Math.max(0, Math.floor(v * f))) };
   };
   const aim = (home, snap, at) => worker.postMessage({ t: 'aim', home, snap, at, goal: { yaw, pitch, show, hand, held: +!!(held || pinch || slide), spin: over && !held && !pinned && how.hover === 'spin' && !calm ? 0.6 : 0 } });
   /* which light, from where the pointer is and whether the item has been turned by hand */
@@ -292,7 +291,7 @@ export function mount(card, info, override) {
     else if (m.t === 'frame') {
       const c = layers[m.layer];   /* a bitmap is shown at the canvas's own size, so that follows the frame's */
       if (c.width !== m.bmp.width || c.height !== m.bmp.height || String(c._pad) !== String(m.pad)) { c.width = m.bmp.width; c.height = m.bmp.height; c._pad = stats.pad = m.pad; place(c); }
-      pens[m.layer].transferFromImageBitmap(m.bmp); if (!!m.near !== near) stage.classList.toggle('near', near = !!m.near);
+      pens[m.layer].transferFromImageBitmap(m.bmp);
       if (!ready) first();
       if (m.lit && !woke) wake();
       /* the worker draws both lights while one fades over the other, so neither is ever a stale pose */
@@ -305,7 +304,7 @@ export function mount(card, info, override) {
      item's shadow in it, and as that one comes the picture under it is put away. Nothing flashes,
      so the switch is marked on purpose (how.wake): the stage's edge lights, the item turns out
      and back once, and the chip that says 3D comes in and stays. */
-  let woke = false, near = false;
+  let woke = false;
   function wake() {
     woke = true; img.style.visibility = 'hidden'; stage.classList.add('live');
     const seat = add('div', 's3-seat', layers[1]); seat.tabIndex = 0; seat.addEventListener('keydown', onKey);
@@ -388,7 +387,8 @@ export function mount(card, info, override) {
   const spread = () => { const [a, b] = fingers.values(); return { d: Math.max(Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), 24), at: spotAt({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }) }; };
   const look = (z, from, to, ease) => {
     z = Math.min(Math.max(z, 1), CLOSE); if (z === 1 && zoom === 1) return;
-    zoom = z; stage.classList.toggle('zoomed', z > 1); worker.postMessage({ t: 'zoom', z, from, to, ease });
+    const was = zoom; zoom = z; if (z > 1 !== was > 1) beyond();
+    stage.classList.toggle('zoomed', z > 1); worker.postMessage({ t: 'zoom', z, from, to, ease });
     const keeps = z > 1 || turned || !!hand; if (keeps !== pinned) { pinned = keeps; tell(); light(); aim(); }
   };
   /* The wheel is the page's wherever the page can use it. One roll of it goes to whichever had its start: to the item if that is
@@ -413,11 +413,29 @@ export function mount(card, info, override) {
     if (e.type === 'touchstart') mine = pinned || e.touches.length > 1 || onItem(e.touches[0]);
     if ((e.touches.length > 1 || mine && e.type === 'touchmove') && e.cancelable) e.preventDefault();
   };
-  const onItem = ({ clientX: x, clientY: y }) => {
-    const c = layers[+layers[1].classList.contains('on')], b = c.getBoundingClientRect(), k = c.width / b.width, n = 16, r = 20;
+  const onItem = ({ clientX: x, clientY: y }, r = 20) => {
+    const c = layers[+layers[1].classList.contains('on')], b = c.getBoundingClientRect(), k = c.width / b.width, n = 16;
     const g = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }); g.drawImage(c, (x - r - b.left) * k, (y - r - b.top) * k, 2 * r * k, 2 * r * k, 0, 0, n, n);
     return g.getImageData(0, 0, n, n).data.some((v, i) => i % 4 === 3 && v > 160);   /* its shadow is no more than half there */
   };
+  /* From close, much of the item lies past the stage, over the rest of the page; and what is done to it there is done to it, not to
+     what it covers. Whether the pointer is on it is looked up as a press or a roll of the wheel begins (theirs: it was), which takes
+     some milliseconds, and the page is listened to only while the item is close, and until the roll that put it back is over: one that
+     may be kept from scrolling scrolls less well. */
+  let theirs = false, quiet = 0;
+  const onPage = e => {
+    if (stage.contains(e.target) || e.target.closest && e.target.closest('#site-header')) { if (e.type === 'pointerdown' || e.type === 'wheel') theirs = e.type === 'wheel'; return; }
+    const roll = e.type === 'wheel', way = e.type.startsWith('gesture'); if (zoom === 1) { if (roll || way) beyond(); else if (e.type !== 'click' && e.type !== 'dblclick') return; }
+    if (e.type === 'pointerdown' || e.type === 'gesturestart' || roll && performance.now() - rolling > 200) theirs = onItem(e, e.pointerType === 'touch' ? 20 : 2);
+    if (!theirs) { if (roll) rolling = performance.now(); return; }
+    if (roll) { rolls = true; return onWheel(e); }
+    if (way) return onPinch(e);
+    if (e.type === 'pointerdown') return onDown(e);
+    if (e.cancelable) e.preventDefault();
+    if (e.type === 'click') e.stopPropagation(); else if (e.type === 'dblclick') onTwice(e);
+  };
+  const ears = to => { for (const t of ['pointerdown', 'mousedown', 'touchstart', 'touchmove', 'click', 'dblclick', 'contextmenu', 'wheel', 'gesturestart', 'gesturechange']) document[to](t, onPage, { capture: true, passive: false }); };
+  const beyond = () => { clearTimeout(quiet); if (zoom > 1) ears('addEventListener'); else quiet = setTimeout(ears, 400, 'removeEventListener'); };
   const onTwice = e => { if (ready && woke && !pinned && !tools.contains(e.target)) { const at = spotAt(e); look(2.5, at, at, !calm); } else home(); };
   const onMenu = e => { if (zoom > 1 && !tools.contains(e.target)) e.preventDefault(); };
   const onPress = e => { if (e.button === 1) onMenu(e); };   /* or the middle button would set the page scrolling by itself */
@@ -458,9 +476,9 @@ export function mount(card, info, override) {
   /* Take back everything this added. The picture was never removed, only hidden, so the stage
      is exactly as post.js left it: this is also what any failure falls back to. */
   function end() {
-    if (ended) return; ended = true; watch.disconnect(); until.abort(); if (layers[0].parentNode === stage) wipe(); delete stage._3dLive;
+    if (ended) return; ended = true; watch.disconnect(); clearTimeout(quiet); ears('removeEventListener'); until.abort(); if (layers[0].parentNode === stage) wipe(); delete stage._3dLive;
     for (const [t, f] of hears) stage.removeEventListener(t, f);
-    made.forEach(e => e.remove()); img.style.visibility = ''; stage.classList.remove('live', 'held', 'zoomed', 'near');
+    made.forEach(e => e.remove()); img.style.visibility = ''; stage.classList.remove('live', 'held', 'zoomed');
     if (live && live.end === end) live = null;
   }
   live = { stage, end, fail, hear: data => hear({ data }), stats, begin, count: () => worker && worker.postMessage({ t: 'count' }) };

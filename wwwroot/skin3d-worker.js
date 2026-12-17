@@ -3498,14 +3498,14 @@ return SiteRenderer; })();
 
    in   { t: 'file', url, buf | err }              one of an item's files: the page asks for them all at once, while this script is still on its way (skin3d.js)
         { t: 'open', id, list, files, base, defindex, paintindex, seed, wear, w, h, k, room, bake, today, stattrak, sway }   stattrak: the count, or true where it is not known; sway: false for a charm that does not swing
-        { t: 'size', w, h, k, room, rim }         the picture's frame in device pixels, k of them to a CSS pixel, and how far past it there is to draw on: left, right, top, bottom; rim: how far to the stage's own edges
+        { t: 'size', w, h, k, room }              the picture's frame in device pixels, k of them to a CSS pixel, and how far past it there is to draw on: left, right, top, bottom
         { t: 'aim', goal: { yaw, pitch, show, spin, hand, held }, home, snap, at }   where the item should turn to, and under which light; hand: 1 to hold it as the game does in first person; held: the pointer has hold of it, at this point of the frame
         { t: 'zoom', z, from, to, ease }          how many times its size to draw it at; the point of it that is at `from` in the frame goes to `to`. Points of the frame are -1 to 1 each way, y up
         { t: 'lit' }                              from here the frame casts the item's shadow on the stage as well
         { t: 'nod' }                              the one turn out and back that says the item is now in 3D
    out  { t: 'stage', s, id }                     'files' when the last byte is in
         { t: 'ready', ms, bytes, hold }           the first frame follows; hold: 1 where the item has an in-hand pose
-        { t: 'frame', layer, bmp, pad, lit, near }   layer 0: lit as its icon; 1: the showcase light; lit: it has the shadow in it; near: so close that it is cut off at the stage's edges
+        { t: 'frame', layer, bmp, pad, lit }   layer 0: lit as its icon; 1: the showcase light; lit: it has the shadow in it
         { t: 'extra', what, n, of }          its stickers, or its charms, are in: n of them there was something to draw for
         { t: 'lost' }                             the browser has taken the graphics card back: nothing more will come
         { t: 'error', message, id }
@@ -3514,8 +3514,8 @@ return SiteRenderer; })();
    device pixels of room to its left, right, top and bottom, so that an item turned out of its
    frame is not cut off at the picture's edge, nor the shadow under it. Until it casts one, a
    frame at rest in its icon's pose is the picture's size exactly, but for a charm that hangs past it.
-   Looked at from closer, an item is drawn larger and not its picture stretched; and since it would
-   soon cover the page, it is let out less and less far, until it keeps to its stage.
+   Looked at from closer, an item is drawn larger and not its picture stretched, and it runs out
+   over the page just as a turned one does: nothing but the window and the top bar cuts it off.
 
    What is held is not eased: it turns by just as much as the pointer has moved, in a frame drawn
    the moment the page says so, not at the next refresh. Everything else - a lean after the
@@ -3524,7 +3524,7 @@ return SiteRenderer; })();
 
 let R = null, cv = null, item = null, raf = 0, last = 0, showLook = null, serial = 0, fadeUntil = 0;
 let frames = 0, drawMs = 0;
-let base = null, room = [0, 0, 0, 0], rim = [0, 0, 0, 0], near = 0, pivot = null, roam = 0, pads = [0, 0, 0, 0], turn = [0, 0, 0], view = null, nodAt = 0, nod = 0, warmAsk = false;
+let base = null, room = [0, 0, 0, 0], pivot = null, roam = 0, pads = [0, 0, 0, 0], turn = [0, 0, 0], view = null, nodAt = 0, nod = 0, warmAsk = false;
 const NOD = 1100;   /* ms: the arrival turn, out and back */
 const HOLD = 800;   /* ms: the turn between the icon's pose and the hand's */
 const SHADOW = { down: 22, soft: 14, dark: 0.45 };   /* CSS pixels: what styles.css gives Steam's own picture (.card-image) */
@@ -3572,22 +3572,23 @@ function paint(layer, shade) {
    item's turned box reaches (span) and its shadow after it, in steps of 32 pixels and no further
    than the page has room for. While the item is moving the canvas only grows; once it is still it
    is cut back to what that pose needs. Gives draw's `pad`. */
-let grain = 1;   /* of the canvas's pixels to the picture's: less than 1 while an item moves on a graphics card that cannot keep up */
+let grain = 1;   /* of the canvas's pixels to the picture's: less than 1 while an item moves on a graphics card that cannot keep up, and for one so close on so large a screen that it would be more than MOST of them */
+const MOST = 8e6;
 function shape(settle) {
-  const g = settle ? 1 : fine; if (g !== grain) { grain = g; pads = [0, 0, 0, 0]; }
-  const u = Math.min(Math.max((cur.z - 1) / 0.35, 0), 1), out = room.map((v, i) => v + (Math.min(v, rim[i]) - v) * u * u * (3 - 2 * u)); near = u === 1;
-  const fw = Math.round(base.w * g), fh = Math.round(base.h * g), s = lit ? (base.k || 1) * g * Math.min(cur.z, 2) : 0, e = 2.6 * SHADOW.soft * s, d = SHADOW.down * s;
-  let p = [0, 0, 0, 0];
-  if (lit || cur.z > 1 || turn[0] || turn[1] || turn[2] || R.item && R.item.kc) {   /* a charm can hang out of the icon's frame with the item at rest in it */
-    const b = R.span(base.w / base.h, turn).map((v, i) => v * cur.z + (i % 2 ? cur.y : cur.x)), w2 = fw / 2, h2 = fh / 2;
-    p = [(-1 - b[0]) * w2 + e, (b[2] - 1) * w2 + e, (b[3] - 1) * h2 + Math.max(e - d, 0), (-1 - b[1]) * h2 + e + d].map((v, i) => Math.min(Math.ceil(Math.max(v + 2, 0) / 32) * 32, i < 2 ? 2 * fw : 2 * fh));
-    if (!settle) p = p.map((v, i) => Math.max(v, pads[i]));
-    p = p.map((v, i) => Math.min(v, Math.floor(out[i] * g)));
-  }
-  pads = p;
-  const w = fw + p[0] + p[1], h = fh + p[2] + p[3];
+  let g = settle ? 1 : fine, p = reach(g, settle); const size = () => (Math.round(base.w * g) + p[0] + p[1]) * (Math.round(base.h * g) + p[2] + p[3]);
+  if (size() > MOST) { g = Math.max(Math.floor(g * Math.sqrt(MOST / size()) * 16), 4) / 16; p = reach(g, settle); }   /* in sixteenths, for a canvas that keeps its size from frame to frame */
+  grain = g; pads = p;
+  const fw = Math.round(base.w * g), fh = Math.round(base.h * g), w = fw + p[0] + p[1], h = fh + p[2] + p[3];
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   view = [fw / w * cur.z, fh / h * cur.z, (p[0] - p[1] + cur.x * fw) / w, (p[3] - p[2] + cur.y * fh) / h];
+}
+/* How far past the picture's frame, at that grain: left, right, top, bottom. */
+function reach(g, settle) {
+  if (!(lit || cur.z > 1 || turn[0] || turn[1] || turn[2] || R.item && R.item.kc)) return [0, 0, 0, 0];   /* a charm can hang out of the icon's frame with the item at rest in it */
+  const w2 = Math.round(base.w * g) / 2, h2 = Math.round(base.h * g) / 2, s = lit ? (base.k || 1) * g * Math.min(cur.z, 2) : 0, e = 2.6 * SHADOW.soft * s, d = SHADOW.down * s;
+  const b = R.span(base.w / base.h, turn).map((v, i) => v * cur.z + (i % 2 ? cur.y : cur.x));
+  return [(-1 - b[0]) * w2 + e, (b[2] - 1) * w2 + e, (b[3] - 1) * h2 + Math.max(e - d, 0), (-1 - b[1]) * h2 + e + d]
+    .map((v, i) => Math.min(Math.max(Math.ceil(Math.max(v + 2, 0) / 32) * 32, settle || g !== grain ? 0 : pads[i]), Math.floor(room[i] * g)));
 }
 /* cast: the one layer of the two that casts the shadow, where both are drawn */
 function frame(layer, cast = true) {
@@ -3595,7 +3596,7 @@ function frame(layer, cast = true) {
   paint(layer, cast ? { down: SHADOW.down * s, soft: SHADOW.soft * s, dark: SHADOW.dark } : null);
   drawMs += performance.now() - t; frames++;
   const bmp = cv.transferToImageBitmap();
-  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast, near }, [bmp]);
+  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast }, [bmp]);
 }
 /* Is the graphics card two frames behind? Then another would only have to wait its turn, and
    everything on the screen with it. One that is often behind is asked for fewer pixels while the
@@ -3685,7 +3686,7 @@ self.onmessage = async ({ data: m }) => {
       if (id !== serial) return;   /* another item was asked for meanwhile */
       if (!await real) throw new Error('not a real item');
       await R.trim(); if (id !== serial) return;
-      base = { w: m.w, h: m.h, k: m.k }; room = m.room || room; rim = m.rim || room; turn = [0, 0, 0]; shape(true);
+      base = { w: m.w, h: m.h, k: m.k }; room = m.room || room; turn = [0, 0, 0]; shape(true);
       item = { id, seed: m.seed, wear: m.wear, stattrak: m.stattrak, look: m.bake ? { bake: m.bake, gloveRes: m.bake } : {} };
       /* The first draw is where a driver that has not met these shaders builds them for real, and
          while it does the graphics process draws nothing else, the page included. So it is taken in
@@ -3710,7 +3711,7 @@ self.onmessage = async ({ data: m }) => {
       /* with the last of them in, and drawn once (a charm is coloured as it is first drawn), what only the paint was made from can go */
       Promise.all(extras).then(() => { if (!item || item.id !== id) return; if (raf) spend = true; else R.spend(); }).catch(e => say({ t: 'error', message: String(e && e.message || e) }));
     } else if (m.t === 'size') {
-      if (cv && item) { base = { w: m.w, h: m.h, k: m.k }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; rim = m.rim || room; kick(); }
+      if (cv && item) { base = { w: m.w, h: m.h, k: m.k }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; kick(); }
     } else if (m.t === 'count') { say({ t: 'count', frames, drawMs }); frames = 0; drawMs = 0;
     } else if (m.t === 'warm') { warmAsk = true; await warmShow();
     } else if (m.t === 'lit') { if (item) { lit = moved = true; kick(); }

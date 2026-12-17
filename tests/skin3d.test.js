@@ -59,7 +59,8 @@ beforeEach(() => {
   jest.resetModules();
   skin3d = require('../wwwroot/skin3d.js');
 });
-afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); delete window.steamImageAt; });
+let shown = null;   /* the item a test left on its stage: while close it listens to the whole page */
+afterEach(() => { if (shown) shown.end(); shown = null; jest.restoreAllMocks(); jest.useRealTimers(); delete window.steamImageAt; });
 
 function card() {
   document.body.innerHTML = `<div id="card"><div class="card-image-frame"><img class="card-image" src="${PICTURE}"></div></div>`;
@@ -73,7 +74,7 @@ function point(target, type, x = 0, y = 0, more = {}) {
 }
 /* An item on the stage, its worker at work on it. */
 async function opened(info = INFO, override) {
-  const c = card(), view = skin3d.mount(c.el, info, override);
+  const c = card(), view = shown = skin3d.mount(c.el, info, override);
   await settle();
   const worker = workers.at(-1), open = worker && worker.of('open').at(-1);
   const hear = (m) => worker.onmessage({ data: { id: open.id, ...m } });
@@ -588,7 +589,7 @@ describe('looking closer', () => {
 
   test('the keyboard does it all, and a screen reader hears what it is', async () => {
     const c = card(); c.img.alt = 'AK-47 | Case Hardened';
-    const { stage, worker } = await (async () => { const v = skin3d.mount(c.el, INFO); await settle(); const w = workers.at(-1), id = w.of('open').at(-1).id, hear = (m) => w.onmessage({ data: { id, ...m } });
+    const { stage, worker } = await (async () => { const v = shown = skin3d.mount(c.el, INFO); await settle(); const w = workers.at(-1), id = w.of('open').at(-1).id, hear = (m) => w.onmessage({ data: { id, ...m } });
       const f = { t: 'frame', layer: 0, pad: [0, 0, 0, 0], bmp: { width: 1024, height: 768 } }; hear(f); await settle(600); expect(c.stage.querySelector('.s3-seat')).toBeNull(); hear({ ...f, lit: true }); return { ...c, v, worker: w }; })();
     const seat = stage.querySelector('.s3-seat');
     expect(seat.getAttribute('aria-label')).toBe('AK-47 | Case Hardened'); expect(seat.tabIndex).toBe(0);
@@ -603,13 +604,36 @@ describe('looking closer', () => {
     expect(worker.aim).toMatchObject({ home: true, goal: { yaw: 0, pitch: 0 } }); expect(last(worker).z).toBe(1);
   });
 
-  test('keeps to its stage while the worker says it is cut off there', async () => {
-    const { stage, frame, view } = await drawn();
-    point(stage, 'dblclick', 256, 192);
-    frame(0, { lit: true, near: true }); expect(stage.classList.contains('near')).toBe(true);
-    frame(0, { lit: true, near: false }); expect(stage.classList.contains('near')).toBe(false);
-    frame(0, { lit: true, near: true }); view.end();
-    expect(stage.className).toBe('card-image-frame');
+  test('from close, what is done to it past its stage is done to it, and not to the page it covers', async () => {
+    const { stage, worker } = await drawn(), link = document.body.appendChild(document.createElement('a')), clicked = jest.fn(); link.addEventListener('click', clicked);
+    const press = () => { point(link, 'pointerdown', 900, 500); const e = new MouseEvent('click', { bubbles: true, cancelable: true }); link.dispatchEvent(e); return e.defaultPrevented; };
+    const pinch = { ctrlKey: true, deltaY: -20, clientX: 900, clientY: 500 };
+    settings.item = true;
+    expect(wheel(link, pinch)).toBe(false); expect(press()).toBe(false); expect(clicked).toHaveBeenCalledTimes(1);   // at its own size the page is the page's
+
+    point(stage, 'dblclick', 256, 192); const close = last(worker).z;
+    expect(wheel(link, pinch)).toBe(true); expect(last(worker).z).toBeGreaterThan(close);
+    expect(press()).toBe(true); expect(clicked).toHaveBeenCalledTimes(1); expect(worker.aim.goal.held).toBe(1);
+    point(stage, 'pointerup', 900, 500);
+
+    settings.item = false;   // beside it, what is there is there
+    expect(press()).toBe(false); expect(clicked).toHaveBeenCalledTimes(2); expect(worker.aim.goal.held).toBe(0);
+    link.remove();
+  });
+
+  test('a pinch past the stage that puts it back does not go on to shrink the page, and then the page is left alone', async () => {
+    const { stage, worker } = await drawn(), aside = document.body.appendChild(document.createElement('p')), out = { ctrlKey: true, deltaY: 100, clientX: 900, clientY: 500 };
+    settings.item = true; point(stage, 'dblclick', 256, 192);
+    expect(wheel(aside, out)).toBe(true); expect(last(worker).z).toBe(1);
+    expect(wheel(aside, out)).toBe(true);
+    await settle(450);
+    expect(wheel(aside, out)).toBe(false); aside.remove();
+  });
+
+  test('taken down while close, it leaves the page alone', async () => {
+    const { stage, view } = await drawn(), aside = document.body.appendChild(document.createElement('p')); settings.item = true;
+    point(stage, 'dblclick', 256, 192); view.end();
+    expect(stage.className).toBe('card-image-frame'); expect(wheel(aside, { ctrlKey: true, deltaY: 20 })).toBe(false); aside.remove();
   });
 });
 
