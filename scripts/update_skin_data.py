@@ -20,6 +20,7 @@
 # The script prints every change it makes; review the diff before committing.
 
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -63,6 +64,14 @@ STICKER_SOURCES = [
 ]
 # The highlight reels on tournament souvenir charms, which keychains.json leaves out.
 HIGHLIGHTS_SOURCE = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/highlights.json'
+
+
+# The page's Content-Security-Policy lets images load only from Steam (img-src *.steamstatic.com), so a
+# picture anywhere else - the image tracker's GitHub copies, which stand in until Steam has an address
+# for a new sticker - would draw as a broken image. Leave it out and the page shows its placeholder;
+# the next run picks the Steam address up once there is one.
+def steam_image(url):
+    return url if re.match(r'https://[^/]+\.steamstatic\.com/', url or '') else ''
 
 
 def strip_prefix(name, prefix):
@@ -126,7 +135,7 @@ for skin in source_skins:
         if existing is not None and existing != range_:
             conflicts.append(f'{paint_index}: {existing} vs {range_}')
         float_ranges[paint_index] = range_
-        if weapon_id is not None and skin.get('image'):
+        if weapon_id is not None and steam_image(skin.get('image')):
             skin_images[f'{weapon_id}_{paint_index}'] = skin['image']
     if weapon_id is not None and weapon.get('name'):
         merge(const_data['items'], str(weapon_id), weapon['name'], 'item')
@@ -143,7 +152,7 @@ for source in EXTRA_ITEM_SOURCES:
         kind, _, defindex = (entry.get('id') or '').rpartition('-')
         if defindex.isdigit() and entry.get('name'):
             merge(const_data['items'], defindex, entry['name'], 'item')
-            if kind in INSPECTABLE_KINDS and entry.get('image'):
+            if kind in INSPECTABLE_KINDS and steam_image(entry.get('image')):
                 skin_images.setdefault(f'{defindex}_0', entry['image'])
             if kind == 'agent':
                 agents.add(int(defindex))
@@ -176,7 +185,7 @@ for group, prefix, url in STICKER_SOURCES:
             continue
         mapping[str(def_index)] = {
             'name': strip_prefix(name, prefix),
-            'image': entry.get('image') or '',
+            'image': steam_image(entry.get('image')),
         }
     sticker_data[group] = numeric_key_order(mapping)
 
@@ -189,7 +198,7 @@ for entry in fetch_json(HIGHLIGHTS_SOURCE):
     parts = (entry.get('market_hash_name') or '').split(' | ', 2)
     if def_index is None or len(parts) != 3 or parts[0] != 'Souvenir Charm':
         continue
-    highlights[str(def_index)] = {'event': parts[1], 'name': parts[2], 'image': entry.get('image') or ''}
+    highlights[str(def_index)] = {'event': parts[1], 'name': parts[2], 'image': steam_image(entry.get('image'))}
 print(f'Fetched {len(highlights)} highlights')
 sticker_data['highlights'] = numeric_key_order(highlights)
 
