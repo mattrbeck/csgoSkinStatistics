@@ -152,7 +152,7 @@ namespace CSGOSkinAPI.Services
         // anything else, and for a kit the catalog does not have (graffiti are not in it).
         internal sealed record DecalIdentity(string Type, StickerKit Kit)
         {
-            public string MarketHashName => $"{Type} | {Kit.Name}";
+            public string MarketHashName => Kit.MarketHashName ?? $"{Type} | {Kit.Name}";
         }
 
         internal static DecalIdentity? SelfDecal(CEconItemPreviewDataBlock item, ConstDataService constData)
@@ -164,11 +164,8 @@ namespace CSGOSkinAPI.Services
             if (item.defindex == 1355)
             {
                 if (item.keychains.Count != 1) return null;
-                var wrapped = StickerSlab.GetWrappedStickerId(item.keychains[0]);
-                var charm = wrapped != 0
-                    ? constData.ResolveSticker(wrapped)
-                    : constData.ResolveKeychain(item.keychains[0].sticker_id);
-                return Named(wrapped != 0 ? SlabType : "Charm", charm);
+                var (charm, charmType) = ResolveCharm(constData, item.keychains[0]);
+                return Named(charmType, charm);
             }
             if (item.stickers.Count != 1) return null;
             var (kit, type) = ResolveStickerOrPatch(constData, item.stickers[0].sticker_id);
@@ -179,6 +176,18 @@ namespace CSGOSkinAPI.Services
         }
 
         private const string SlabType = "Sticker Slab";
+
+        // What a charm slot holds: a slab's sealed sticker, a souvenir charm's highlight reel, or a
+        // plain charm - and the type it is sold under.
+        private static (StickerKit? Kit, string Type) ResolveCharm(ConstDataService constData,
+            CEconItemPreviewDataBlock.Sticker k)
+        {
+            var wrapped = StickerSlab.GetWrappedStickerId(k);
+            if (wrapped != 0) return (constData.ResolveSticker(wrapped), SlabType);
+            if (k.HighlightReel() is { } reel && constData.ResolveHighlight(reel) is { } highlight)
+                return (highlight, "Souvenir Charm");
+            return (constData.ResolveKeychain(k.sticker_id), "Charm");
+        }
 
         // Stickers and patches are both sticker kits in the game files and no id is both, so the
         // id alone says which this is - and with it, which name it is sold under.
@@ -191,8 +200,9 @@ namespace CSGOSkinAPI.Services
         // the price of the unapplied sticker or charm - what was spent putting it there, not what
         // it adds to the item, which is a fraction of it and nobody's feed reports. So it is
         // reported beside the item's price and never added to it.
-        private static int? DecalPrice(PriceService? prices, string type, string? name) =>
-            prices == null || string.IsNullOrEmpty(name) ? null : prices.Resolve($"{type} | {name}")?.ValueCents;
+        private static int? DecalPrice(PriceService? prices, string type, StickerKit? kit) =>
+            prices == null || kit is not { Name.Length: > 0 } ? null
+            : prices.Resolve(kit.MarketHashName ?? $"{type} | {kit.Name}")?.ValueCents;
 
         // `prices` is null for a caller that wants the decal described but not priced.
         internal static object MakeStickerDto(CEconItemPreviewDataBlock.Sticker s, ConstDataService constData,
@@ -210,7 +220,7 @@ namespace CSGOSkinAPI.Services
                 pattern = s.Pattern(),
                 name = kit?.Name ?? "",
                 image = kit?.Image ?? "",
-                price = DecalPrice(prices, type, kit?.Name),
+                price = DecalPrice(prices, type, kit),
                 // An agent's patch, which the page words differently from a sticker.
                 patch = type == "Patch",
             };
@@ -224,7 +234,7 @@ namespace CSGOSkinAPI.Services
             PriceService? prices = null)
         {
             var wrapped = StickerSlab.GetWrappedStickerId(k);
-            var kit = wrapped != 0 ? constData.ResolveSticker(wrapped) : constData.ResolveKeychain(k.sticker_id);
+            var (kit, type) = ResolveCharm(constData, k);
             return new
             {
                 k.slot,
@@ -237,9 +247,9 @@ namespace CSGOSkinAPI.Services
                 pattern = k.Pattern(),
                 name = kit?.Name ?? "",
                 image = kit?.Image ?? "",
-                // A slab is not the sticker sealed in it: it sells under its own name, for its
-                // own price.
-                price = DecalPrice(prices, wrapped != 0 ? SlabType : "Charm", kit?.Name),
+                // A slab is not the sticker sealed in it, nor a souvenir charm the plain charm it
+                // is cast from: each sells under its own name, for its own price.
+                price = DecalPrice(prices, type, kit),
                 slab = wrapped != 0,
                 wrapped_sticker = wrapped,
             };

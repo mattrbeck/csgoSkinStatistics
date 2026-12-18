@@ -10,7 +10,8 @@
 #   - wwwroot/float-ranges.json (paint index -> [min_float, max_float]) - the wear range
 #     each paint kit can roll; the inventory page dims the unreachable parts of its
 #     float bars with this.
-#   - stickers.json (sticker/keychain/patch id -> {name, image}) - the server loads this to
+#   - stickers.json (sticker/keychain/patch id -> {name, image}, and highlight reel index ->
+#     {event, name, image} for tournament souvenir charms) - the server loads this to
 #     name and illustrate the stickers, charms and patches on each item, attaching the resolved
 #     name + image to every decal in the API response. The decoded item only carries the
 #     numeric sticker_id (and, for Sticker Slabs, a wrapped sticker id); this is the lookup.
@@ -60,6 +61,8 @@ STICKER_SOURCES = [
     ('patches', 'Patch | ',
      'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/patches.json'),
 ]
+# The highlight reels on tournament souvenir charms, which keychains.json leaves out.
+HIGHLIGHTS_SOURCE = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/highlights.json'
 
 
 def strip_prefix(name, prefix):
@@ -177,11 +180,25 @@ for group, prefix, url in STICKER_SOURCES:
         }
     sticker_data[group] = numeric_key_order(mapping)
 
+# A tournament's souvenir charm is one charm (kc_aus2025, ...) carrying a highlight reel, and the reel
+# is what it is named and sold by: "Souvenir Charm | Austin 2025 Highlight | chopper Double Kill". The
+# reel's index is the charm's highlight_reel field, and is each entry's def_index here.
+highlights = {}
+for entry in fetch_json(HIGHLIGHTS_SOURCE):
+    def_index = entry.get('def_index')
+    parts = (entry.get('market_hash_name') or '').split(' | ', 2)
+    if def_index is None or len(parts) != 3 or parts[0] != 'Souvenir Charm':
+        continue
+    highlights[str(def_index)] = {'event': parts[1], 'name': parts[2], 'image': entry.get('image') or ''}
+print(f'Fetched {len(highlights)} highlights')
+sticker_data['highlights'] = numeric_key_order(highlights)
+
 with open(STICKERS_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(sticker_data, ensure_ascii=False, separators=(',', ':')) + '\n')
 print(f'Wrote {len(sticker_data["stickers"])} stickers / '
       f'{len(sticker_data["keychains"])} keychains / '
-      f'{len(sticker_data["patches"])} patches to {STICKERS_PATH}')
+      f'{len(sticker_data["patches"])} patches / '
+      f'{len(sticker_data["highlights"])} highlights to {STICKERS_PATH}')
 
 with open(SKIN_IMAGES_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(skin_images, ensure_ascii=False, separators=(',', ':')) + '\n')

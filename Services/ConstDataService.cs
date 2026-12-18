@@ -84,6 +84,18 @@ namespace CSGOSkinAPI.Services
 
         public StickerKit? ResolveKeychain(uint keychainId) => Resolve(_stickers.Keychains, keychainId);
 
+        // A tournament souvenir charm is one charm per event; the highlight reel on it is what it is
+        // called and sold as. Named "<reel> | <event>" like a sticker's "<name> | <event>".
+        public StickerKit? ResolveHighlight(uint reel) =>
+            _stickers.Highlights != null && _stickers.Highlights.TryGetValue(reel.ToString(), out var h)
+                ? new StickerKit
+                {
+                    Name = $"{h.Name} | {h.Event}",
+                    Image = h.Image,
+                    MarketHashName = $"Souvenir Charm | {h.Event} | {h.Name}",
+                }
+                : null;
+
         // What an agent wears. A patch arrives in the item's `stickers` like a sticker does and
         // shares the stickers' id space (no id is both), but it is named and sold as a patch.
         public StickerKit? ResolvePatch(uint patchId) => Resolve(_stickers.Patches, patchId);

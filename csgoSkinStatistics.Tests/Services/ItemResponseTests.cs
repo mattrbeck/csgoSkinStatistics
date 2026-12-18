@@ -186,6 +186,43 @@ public class ItemResponseTests(ConstDataFixture fixture) : IClassFixture<ConstDa
     }
 
     [Fact]
+    public void MakeKeychainDto_SouvenirCharmIsNamedByItsHighlightReel()
+    {
+        // Every Austin 2025 souvenir charm is keychain 36; reel 1 is the one it carries. The keychain
+        // catalog has no entry for 36, so without the reel it would be an unnamed "Charm #36".
+        var charm = new CEconItemPreviewDataBlock.Sticker { slot = 0, sticker_id = 36, highlight_reel = 1 };
+
+        var json = ToJson(ItemResponse.MakeKeychainDto(charm, _constData));
+
+        Assert.Equal("chopper Double Kill | Austin 2025 Highlight", json.GetProperty("name").GetString());
+        Assert.Contains("steamstatic.com", json.GetProperty("image").GetString());
+        Assert.False(json.GetProperty("slab").GetBoolean());
+    }
+
+    [Fact]
+    public void SelfDecal_LooseSouvenirCharm_IsSoldUnderTheReel()
+    {
+        var item = new CEconItemPreviewDataBlock { defindex = 1355 };
+        item.keychains.Add(new CEconItemPreviewDataBlock.Sticker { slot = 0, sticker_id = 83, highlight_reel = 703 });
+
+        var self = ItemResponse.SelfDecal(item, _constData);
+
+        Assert.NotNull(self);
+        Assert.Equal("Souvenir Charm", self.Type);
+        Assert.Equal("Souvenir Charm | Budapest 2025 Highlight | Vitality on the SF stage", self.MarketHashName);
+    }
+
+    [Fact]
+    public void MakeKeychainDto_UnknownHighlightReelFallsBackToTheCharm()
+    {
+        var charm = new CEconItemPreviewDataBlock.Sticker { slot = 0, sticker_id = StickerAndKeychainId, highlight_reel = 999999 };
+
+        var json = ToJson(ItemResponse.MakeKeychainDto(charm, _constData));
+
+        Assert.Equal(_constData.ResolveKeychain(StickerAndKeychainId)!.Name, json.GetProperty("name").GetString());
+    }
+
+    [Fact]
     public void MakeKeychainDto_PlacementFieldsAreNullWhenAbsent()
     {
         var charm = new CEconItemPreviewDataBlock.Sticker { slot = 0, sticker_id = StickerAndKeychainId, wear = 0f };

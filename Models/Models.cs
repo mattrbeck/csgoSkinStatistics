@@ -120,11 +120,24 @@ namespace CSGOSkinAPI.Models
         public Dictionary<string, StickerKit>? Stickers { get; set; }
         public Dictionary<string, StickerKit>? Keychains { get; set; }
         public Dictionary<string, StickerKit>? Patches { get; set; }
+        // Highlight reel index -> the reel on a tournament souvenir charm, which is what the charm is
+        // named and sold by.
+        public Dictionary<string, HighlightReel>? Highlights { get; set; }
     }
 
     public class StickerKit
     {
         public string Name { get; set; } = string.Empty;
+        public string Image { get; set; } = string.Empty;
+        // Set where the name it sells under is not "<type> | <Name>" (a highlight reel).
+        [JsonIgnore]
+        public string? MarketHashName { get; init; }
+    }
+
+    public class HighlightReel
+    {
+        public string Event { get; set; } = string.Empty;   // "Austin 2025 Highlight"
+        public string Name { get; set; } = string.Empty;    // "chopper Double Kill"
         public string Image { get; set; } = string.Empty;
     }
 
