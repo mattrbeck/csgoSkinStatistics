@@ -124,6 +124,9 @@ jobs:
         output: 'trivy-results.sarif'
         # Fail the build on actionable high/critical findings; the SARIF still uploads below.
         severity: 'CRITICAL,HIGH'
+        # Without this the action drops `severity` for SARIF output, and a finding of any severity
+        # fails the build.
+        limit-severities-for-sarif: true
         exit-code: '1'
 
     - name: Upload Trivy scan results to GitHub Security tab
