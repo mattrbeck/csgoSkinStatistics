@@ -1,0 +1,81 @@
+name: Skin data
+
+# Runs scripts/update_skin_data.py every evening and opens a pull request when Valve has added or
+# renamed something. Nothing reaches the site from here: a person merges it, then deploys.
+on:
+  schedule:
+    # 9:17 pm Pacific in winter, 10:17 pm in summer (cron here is UTC). Of the 55 game updates the
+    # source published from November 2025 to December 2026, most were out by then the same day. Off
+    # the hour, when GitHub starts scheduled runs late or drops them.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write       # push the branch
+  pull-requests: write  # open the pull request
+  actions: write        # start CI on it
+
+concurrency:
+  group: skin-data
+
+env:
+  BRANCH: automation/skin-data
+  FILES: const.json skin-images.json stickers.json wwwroot/float-ranges.json
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Nothing is installed here: this job can write to the repository, and both scripts need only the
+    # Python that is already on the runner. The tests run in CI, which cannot.
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        ref: master
+
+    - name: Refresh the data
+      run: python3 scripts/update_skin_data.py
+
+    # The branch is made afresh from master each time, so do not add commits to it. It also remembers
+    # what was last offered: a night that adds nothing to that leaves the pull request alone, and one
+    # closed without merging stays closed until there is something new (keep the branch for that).
+    - name: Open or update the pull request
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python3 scripts/summarize_skin_data.py > "$RUNNER_TEMP/summary.md"
+        if [ ! -s "$RUNNER_TEMP/summary.md" ]; then
+          echo "Nothing new." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        if git fetch --quiet --depth=1 origin "$BRANCH"; then
+          python3 scripts/summarize_skin_data.py FETCH_HEAD > "$RUNNER_TEMP/since.md"
+          offered=$(gh pr list --head "$BRANCH" --state all --json headRefOid --jq '.[].headRefOid')
+          # (Pushed but never offered: the run stopped in between, so go on and offer it.)
+          if [ ! -s "$RUNNER_TEMP/since.md" ] && grep -q "$(git rev-parse FETCH_HEAD)" <<< "$offered"; then
+            echo "Nothing new since $BRANCH was last pushed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        fi
+
+        title=$(head -n 1 "$RUNNER_TEMP/summary.md")
+        tail -n +3 "$RUNNER_TEMP/summary.md" > "$RUNNER_TEMP/body.md"
+        cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git switch --quiet --force-create "$BRANCH"
+        git add -- $FILES
+        git commit --quiet -m "$title"
+        git push --quiet --force origin "$BRANCH"
+
+        open=$(gh pr list --head "$BRANCH" --base master --state open --json number --jq '.[0].number // empty')
+        if [ -n "$open" ]; then
+          gh pr edit "$open" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+        else
+          gh pr create --head "$BRANCH" --base master --title "$title" --body-file "$RUNNER_TEMP/body.md"
+        fi
+        # GitHub does not start CI for a pull request a workflow opened, unless it is asked to.
+        gh workflow run ci.yml --ref "$BRANCH"

@@ -17,7 +17,8 @@
 #     numeric sticker_id (and, for Sticker Slabs, a wrapped sticker id); this is the lookup.
 #
 # Run from the repo root: python3 scripts/update_skin_data.py
-# The script prints every change it makes; review the diff before committing.
+# The script prints every change it makes; review the diff before committing. .github/workflows/skin-data.yml
+# runs it every evening and opens a pull request with what is new.
 
 import json
 import re

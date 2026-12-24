@@ -5,6 +5,7 @@ on:
     branches: [ master, main, develop ]
   pull_request:
     branches: [ master, main ]
+  workflow_dispatch: # skin-data.yml starts it on the pull request it opens
 
 # Least privilege by default; jobs opt into more where needed.
 permissions:
