@@ -62,6 +62,9 @@ jobs:
 
         title=$(head -n 1 "$RUNNER_TEMP/summary.md")
         tail -n +3 "$RUNNER_TEMP/summary.md" > "$RUNNER_TEMP/body.md"
+        # The run started below is not among the checks GitHub lists on the pull request.
+        printf '\n[CI on this branch](%s): GitHub does not list it below, and the run it shows as awaiting approval is a second copy.\n' \
+          "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/ci.yml?query=branch%3A${BRANCH/\//%2F}" >> "$RUNNER_TEMP/body.md"
         cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
         git config user.name 'github-actions[bot]'
@@ -77,5 +80,5 @@ jobs:
         else
           gh pr create --head "$BRANCH" --base master --title "$title" --body-file "$RUNNER_TEMP/body.md"
         fi
-        # GitHub does not start CI for a pull request a workflow opened, unless it is asked to.
+        # On a pull request a workflow opened, GitHub holds CI until somebody approves it. This one runs.
         gh workflow run ci.yml --ref "$BRANCH"
