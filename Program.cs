@@ -261,9 +261,9 @@ app.UseForwardedHeaders(forwardedHeaderOptions);
 // bootstrap script and the stylesheet media-swap onload handlers still rely on - Steam CDN images,
 // and Google Fonts. frame-ancestors / X-Frame-Options block clickjacking. (See L9: if this ever
 // runs behind a proxy that already sets these, drop the middleware.)
-var connectSources = app.Services.GetRequiredService<StaticAssetManifest>().View3dScene is { } view3dScene
-    ? "'self' " + view3dScene.GetLeftPart(UriPartial.Authority)   // the 3D view's files, where they are kept elsewhere
-    : "'self'";
+var view3dSource = app.Services.GetRequiredService<StaticAssetManifest>().View3dScene is { } view3dScene
+    ? " " + view3dScene.GetLeftPart(UriPartial.Authority)   // the 3D view's files, where they are kept elsewhere; its panel's pictures are among them
+    : "";
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
@@ -277,8 +277,8 @@ app.Use(async (context, next) =>
             "script-src 'self' 'unsafe-inline'; " +
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "font-src 'self' https://fonts.gstatic.com; " +
-            "img-src 'self' data: https://*.steamstatic.com; " +
-            $"connect-src {connectSources}; " +
+            $"img-src 'self' data: https://*.steamstatic.com{view3dSource}; " +
+            $"connect-src 'self'{view3dSource}; " +
             "frame-ancestors 'none'; " +
             "base-uri 'self'; " +
             "object-src 'none'";

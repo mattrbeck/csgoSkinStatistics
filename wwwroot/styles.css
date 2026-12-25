@@ -1412,9 +1412,13 @@ body.mode-item #item-card-outer {
     margin-bottom: 0;
   }
 
+  /* As wide as the column whatever its height is held to, and on a phone on its side no taller
+     than the screen. */
   .card-image-frame {
+    box-sizing: border-box;
+    width: 100%;
     min-height: 0;
-    max-height: 420px;
+    max-height: min(420px, 84svh);
     aspect-ratio: 4 / 3;
   }
 }

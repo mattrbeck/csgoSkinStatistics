@@ -60,15 +60,33 @@ const CSS = `
 @media (hover:hover){.s3-chip:hover{color:var(--text,currentColor);border-color:currentColor}}
 .s3-chip svg{display:none;width:13px;height:13px}
 .s3-chip.back span{display:none}
-.s3-chip.back svg,.s3-hand svg{display:block}
-.s3-hand[aria-pressed=true]{color:var(--text,currentColor);border-color:currentColor}
+.s3-chip.back svg{display:block}
+.s3-chip:is([aria-pressed=true],[aria-expanded=true]){color:var(--text,currentColor);border-color:currentColor}
+.s3-tools.acts{right:auto;left:12px}
+.s3-chip{position:relative}
+@media (pointer:coarse){.s3-chip{min-height:26px;padding:4px 11px}.s3-tools{gap:10px}.s3-chip::before{content:"";position:absolute;inset:-9px -5px}}
+.s3-chip.i svg{display:block}
+.card-image-frame.live.fp{overflow:hidden}
+.fp .card-3d{animation:none}
+.fp .s3-3d{visibility:hidden}
+.card-image-frame.wide{touch-action:none;position:fixed;inset:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;aspect-ratio:auto;background-color:var(--stage);color:inherit}
+.wide .s3-3d{display:none}
+.wide .s3-tools{bottom:max(12px,env(safe-area-inset-bottom))}
+.wide>.s3-set{top:auto;bottom:calc(52px + env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:12px;max-width:min(640px,46vw);box-sizing:border-box;max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:portrait){.wide>.s3-set{top:calc(44px + env(safe-area-inset-top));bottom:auto;max-width:none}}
+.away .card-3d{opacity:0!important;transition-duration:.15s!important}
+.s3-back{position:absolute;inset:0;border-radius:inherit;background-repeat:repeat-x;opacity:0;transition:opacity .45s;pointer-events:none}
+.s3-back.on{opacity:1}
+.s3-back::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(rgb(9 12 15/72%),rgb(9 12 15/50%) 34px,#0000 96px);box-shadow:inset 0 -3px var(--rc,#0000)}
+.item-card:has(>.s3-set){position:relative}
+.item-card>.s3-set{grid-area:media}
 @starting-style{.s3-chip{opacity:0}}
 .s3-chip[data-busy]::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border:1.5px solid currentColor;border-right-color:#0000;border-radius:50%;animation:s3-turn .8s linear infinite}
 @keyframes s3-turn{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.card-3d{transition:none;animation:none}}
 .s3-seat{position:absolute;inset:0;border-radius:inherit;outline:0;pointer-events:none}
 .s3-seat:focus-visible{outline:2px solid var(--pop);outline-offset:-2px}
-@media print{.card-3d,.s3-tools{display:none}.card-image-frame.live .card-image{visibility:visible!important}}`;
+@media print{.card-3d,.s3-tools,.s3-back{display:none}.card-image-frame.live .card-image{visibility:visible!important}}`;
 
 let worker = null, crew = null, live = null, styled = false, opens = 0, losses = 0;
 /* A machine with no graphics card to draw on (the worker finds out: siteloader.js) is not asked again, nor sent the files, for as long as the tab is open. */
@@ -89,6 +107,8 @@ const howOf = override => {
    (#skin3d-scene in index.html: the scene's own, the rest being beside it). */
 const SCENE = (document.getElementById('skin3d-scene') || { href: new URL('r/1/', document.baseURI).href }).href, BASE = SCENE.slice(0, SCENE.lastIndexOf('/') + 1), lists = new Map(), held = new Map(), sent = new Set();
 const fetched = (url, signal) => fetch(BASE + url, { priority: 'low', signal }).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r; });
+/* Could it be drawn at all: it has a finish, or is a weapon or a knife without one (their numbers in the game). post.js asks the same before it asks for this. */
+const has3d = ({ paintindex, defindex }) => Number(paintindex) > 0 || defindex < 70 || defindex >= 500 && defindex < 600;
 /* An item's list, or a rejection: there is nothing to draw it from. */
 function listOf(info) {
   const url = 'i/' + info.defindex + '_' + info.paintindex + '.json';
@@ -125,6 +145,7 @@ const script = () => (document.getElementById('skin3d-worker') || { href: 'skin3
 function staff() {
   return crew || (crew = fetch(script()).then(r => r.arrayBuffer()).catch(() => {}).then(() => {
     const w = worker = new Worker(script(), { type: 'module' });
+    w.postMessage({ t: 'start', base: BASE, cold: howOf().cold });   /* its shaders, while the item's picture is still coming up */
     w.onerror = () => dismiss(w, 'worker');
     w.onmessage = ({ data }) => { if (live) live.hear(data); else if (data.t === 'lost') dismiss(w); };   /* lost with nothing on the stage: the next item has a new one */
     return w;
@@ -188,7 +209,7 @@ export function browse(grid) {
   const over = (el, wait, press) => {
     const card = el && el.closest && el.closest('inventory-item'), info = card && card.details;
     if (card === on && !press || barred) return;
-    on = card; clearTimeout(timer); if (!info || !(info.paintindex > 0)) return;
+    on = card; clearTimeout(timer); if (!info || !has3d(info)) return;
     listOf(info).catch(() => {});
     timer = setTimeout(() => { bring(info); if (press) staff(); }, wait);
   };
@@ -206,6 +227,31 @@ const stickersOf = info => (info.stickers || []).filter(s => s && s.sticker_id !
    One that does not say where it hangs, which a made-up link may not, has no `at`: the worker finds it a place. */
 const charmsOf = info => (info.keychains || []).filter(c => c && c.sticker_id != null).map(c => ({ id: c.sticker_id, at: (c.offset_x ?? c.offset_y ?? c.offset_z) == null ? null : [c.offset_x || 0, c.offset_y || 0, c.offset_z || 0], seed: c.pattern || 0, seal: c.wrapped_sticker || 0 }));
 
+/* What items are looked at in, as last chosen in the panel (setting.js) and kept for the next visit: the map whose light falls on them, and
+   for the first-person view the gloves and the agent. One never chosen is not there. */
+let chosen = {};
+const recall = () => { try { const was = JSON.parse(localStorage.getItem('skin3d')); if (was && typeof was === 'object' && !Array.isArray(was)) chosen = was; } catch { /* no storage, or not ours */ } };
+const choose = (what, id) => { recall(); chosen[what] = id; try { localStorage.setItem('skin3d', JSON.stringify(chosen)); } catch { /* for this page only */ } };   /* onto what another tab may have kept since */
+recall();
+/* The list of what there is to choose from, and with the panel's code. One that would not come is asked for anew the next time, and code
+   by another name then: a browser may hold on to a module's failure. */
+let had = null, set = null, tries = 0;
+const listed = () => had || (had = fetched('set.json').then(r => r.json()).catch(e => { had = null; throw e; }));
+const setting = () => set || (set = Promise.all([import((document.getElementById('skin3d-setting') || { href: new URL('skin3d-setting.js', document.baseURI).href }).href + (tries++ ? '#' + tries : '')), listed()])
+  .then(([code, lists]) => ({ sheet: code.sheet, lists })).catch(e => { set = null; throw e; }));
+/* The worker's own later part: a map's light, and the first-person view. */
+const MORE = () => (document.getElementById('skin3d-more') || { href: new URL('skin3d-more.js', document.baseURI).href }).href;
+/* Into the browser's cache, for the worker to find there: that part, and who and what the first-person view has. */
+const ahead = new Set();
+const store = url => { if (ahead.has(url)) return; ahead.add(url); fetch(url, { priority: 'low' }).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).catch(() => ahead.delete(url)); };
+const reach = bare => {   /* bare: the item is gloves, and none are chosen for it */
+  store(MORE()); listed().then(l => l.hands && store(BASE + 'f/' + l.hands.index)).catch(() => {});
+  if (!bare && typeof chosen.gloves === 'string' && /^\d+_\d+$/.test(chosen.gloves)) { const [defindex, paintindex] = chosen.gloves.split('_'); listOf({ defindex, paintindex }).then(m => store(BASE + m.k)).catch(() => {}); }   /* the largest of them */
+};
+/* The weapons only the terrorists are sold: held by one of theirs until the visitor says otherwise. */
+const T_SIDE = [4, 7, 11, 13, 17, 29, 30, 39];
+const ICON = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 /* The two layers: 0: lit as the icon; 1: the showcase light, faded in over it. They are the page's, and go from one item's stage to
    the next: a canvas keeps the last frame it was given, some 8 MB, for as long as anything holds on to it, and an item looked at
    earlier is kept to be shown again. */
@@ -221,7 +267,7 @@ function wipe() { sheets.forEach(({ c, pen }, i) => { c.remove(); pen.transferFr
 export function mount(card, info, override) {
   const stage = card.querySelector('.card-image-frame'), img = stage && stage.querySelector('.card-image');
   if (live) live.end();
-  if (barred || !img || !img.src || !(Number(info.paintindex) > 0) || !self.OffscreenCanvas || !self.Worker || !self.createImageBitmap) return null;
+  if (barred || !img || !img.src || !has3d(info) || !self.OffscreenCanvas || !self.Worker || !self.createImageBitmap) return null;
   const how = howOf(override);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, saving = !!(navigator.connection && navigator.connection.saveData);
   if (!styled) { styled = true; document.head.append(Object.assign(document.createElement('style'), { textContent: CSS })); }
@@ -232,15 +278,27 @@ export function mount(card, info, override) {
   const bar = how.loading === 'bar' ? add('i', 's3-bar', layers[1]) : null;
   /* the chip: asked for before the item is drawn only where that is how it starts or how its loading shows */
   const tools = add('div', 's3-tools', layers[1]), button = cls => { const e = Object.assign(document.createElement('button'), { className: cls, type: 'button' }); tools.append(e); return e; };
-  const grip = button('s3-chip s3-hand'), chip = button('s3-chip');
+  const grip = button('s3-chip i s3-hand'), chip = button('s3-chip s3-3d');
+  /* in the other corner, what it is looked at in; and in the hand, what the hand can do */
+  const acts = add('div', 's3-tools acts', layers[1]), act = (name, title, icon) => { const e = Object.assign(document.createElement('button'), { className: 's3-chip i', type: 'button', title, hidden: true, innerHTML: ICON(icon) }); e.setAttribute('aria-label', name); acts.append(e); return e; };
+  const GEAR = [['Light', 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'], ['Light, gloves and agent', 'M4 7h9M17 7h3M13 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M4 17h3M11 17h9M7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0']];
+  const gear = act(GEAR[0][0], GEAR[0][0], GEAR[0][1]);
+  const spin = act('Inspect', 'Inspect it, as F does in the game', 'M4 12a8 4.5 0 0 1 14.5-2.7M20 12a8 4.5 0 0 1-14.5 2.7M18.8 5.5v4h-4M5.2 18.5v-4h4');
+  const pull = act('Draw', 'Put it away and draw it again', 'M12 20V7M7 12l5-5 5 5M5 3.5h14');
+  const wide = act('Fill the window', 'Fill the window', 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  gear.setAttribute('aria-expanded', 'false');
   grip.hidden = true; grip.setAttribute('aria-label', 'In-hand view'); grip.setAttribute('aria-pressed', 'false');
-  grip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.5M11.5 11V3.5M15 11V4.5M18.5 12.5V7.5M8 12v2.2l-2.2-2.4a1.6 1.6 0 0 0-2.4 2.1l3.6 4.7A6.4 6.4 0 0 0 12 21h1a5.5 5.5 0 0 0 5.5-5.5v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  grip.innerHTML = ICON('M8 12V5.5M11.5 11V3.5M15 11V4.5M18.5 12.5V7.5M8 12v2.2l-2.2-2.4a1.6 1.6 0 0 0-2.4 2.1l3.6 4.7A6.4 6.4 0 0 0 12 21h1a5.5 5.5 0 0 0 5.5-5.5v-3');
   chip.title = 'Draw this exact item: its own pattern and wear';
   chip.innerHTML = '<span>3D</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   chip.hidden = !(how.loading === 'chip' || how.start === 'click');
   const t0 = performance.now(), stats = stage._3d = { how, t0: Math.round(t0) };
   let id = 0, ready = false, started = false, over = false, hot = false, held = null, pinned = false, box = null, yaw = 0, pitch = 0, show = 0, ended = false;
   let due = false, sized = '', zoom = 1, turned = false, pinch = null, slide = null, rolling = 0, rolls = false; const fingers = new Map();   /* due: to be begun once the stage is on the screen; sized: the size the worker was last told; zoom: how many times its size it is asked for at; turned: by the visitor, and not only looked at from closer */
+  /* The artwork at the size the game has it, some hundred KB that the item as it first stands would not show: for whoever looks closer. */
+  let sharp = false; const closer = () => { if (sharp || saving) return; sharp = true; const n = id; listOf(info).then(m => { if (ended || n !== id || !m.h) return; sent.delete(m.h); give(m.h); worker.postMessage({ t: 'sharp', url: m.h }); }).catch(() => {}); };
+  let inView = true;
+  let fp = false, going = 0, dressed = '', ways = [0, 0];   /* fp: in the first-person view; going: the turn of the way into it or out; dressed: the hands last asked for; ways: how far the viewer has turned there, to the right and up, radians */
   let hold = 0, hand = 0;   /* hold: the worker's word that the item has an in-hand pose (a gun or a knife; not gloves, nor the Dual Berettas); hand: whether it is in the hand now */
 
   /* Where the picture itself is on the stage: the image's box, less what fitting a 4:3 picture
@@ -260,11 +318,111 @@ export function mount(card, info, override) {
   const size = () => {
     const s = spot(), k = Math.min(devicePixelRatio || 1, +how.size), w = Math.max(Math.min(Math.round(s.w * k), 1600), 64), d = document.documentElement, b = stage.getBoundingClientRect();
     const x = b.left + stage.clientLeft + s.x + scrollX, y = b.top + stage.clientTop + s.y + scrollY, f = s.w ? w / s.w : 0, bar = document.getElementById('site-header');
-    return { w, h: Math.max(Math.round(w * 3 / 4), 48), k: f, room: [x, d.clientWidth - x - s.w, y - (bar ? bar.getBoundingClientRect().bottom + scrollY : 0), d.scrollHeight - y - s.h].map(v => Math.max(0, Math.floor(v * f))) };
+    const edge = [s.x, stage.clientWidth - s.x - s.w, s.y, stage.clientHeight - s.y - s.h].map(v => Math.max(0, Math.round(v * f)));   /* from the frame to the stage's own edges: the first-person view fills it */
+    return { w, h: Math.max(Math.round(w * 3 / 4), 48), k: f, edge, room: [x, d.clientWidth - x - s.w, y - (bar ? bar.getBoundingClientRect().bottom + scrollY : 0), d.scrollHeight - y - s.h].map(v => Math.max(0, Math.floor(v * f))) };
   };
   const aim = (home, snap, at) => worker.postMessage({ t: 'aim', home, snap, at, goal: { yaw, pitch, show, hand, held: +!!(held || pinch || slide), spin: over && !held && !pinned && how.hover === 'spin' && !calm ? 0.6 : 0 } });
   /* which light, from where the pointer is and whether the item has been turned by hand */
-  const light = () => { if (how.show === 'hover') show = +(hot || pinned); else if (how.show === 'drag') show = +(pinned || !!held); else if (how.show === 'off') show = 0; };
+  const light = () => { if (map || fp) show = 1; else if (how.show === 'hover') show = +(hot || pinned); else if (how.show === 'drag') show = +(pinned || !!held); else if (how.show === 'off') show = 0; };
+  /* A map's light, once its file is in: the item is lit by it and by no other, wherever the pointer is, and what is seen of the map
+     lies behind it, turned as the view is. An earlier choice whose file comes later than the next one's is dropped. */
+  let map = '', back = null;
+  const placeOf = async id => id && (await listed()).place.flatMap(g => g.all).find(m => m.id === id);
+  async function setPlace(id) {
+    const at = await placeOf(id); if (ended || (chosen.place || '') !== (id || '')) return;
+    if (at) { give(at.file); scenery(at); }
+    spots.set(at ? id : '', at); worker.postMessage({ t: 'place', map: at ? id : '', url: at && at.file, more: MORE(), shade: +!!chosen.shade });
+  }
+  /* What lies behind the item, fetched along with the light and not after it. */
+  const scenery = at => { at.seen = at.seen || Object.assign(new Image(), { src: BASE + at.back }); };
+  /* The map chosen on an earlier visit, or for an earlier item: its files are asked for as the last of the item's own come in, while the item is made
+     ready, so that it stands in that light as soon as it is there. */
+  const early = () => { if (chosen.place && !saving) { store(MORE()); placeOf(chosen.place).then(at => { if (at && !ended) { give(at.file); scenery(at); } }).catch(() => {}); } };
+  /* The worker has it: from its next frame the item is lit so, and what lies behind it changes with it. */
+  const spots = new Map();
+  function placed(id) {
+    const at = spots.get(id); map = id; light(); aim(false, false);
+    if (at && !back) { back = document.createElement('i'); back.className = 's3-back'; img.before(back); made.push(back); }
+    if (back) { if (at) { back.style.backgroundImage = `url("${BASE + at.back}")`; facing(); } const up = () => map === id && back.classList.toggle('on', !!at); if (at && !at.seen.complete) for (const t of ['load', 'error']) at.seen.addEventListener(t, up, { once: true, signal }); else up(); }
+  }
+  /* The strip goes once round in its width, and from 45 degrees below the level to 45 above it in its height, a quarter of that; the
+     view is 47 high (the game's own, firstperson.js). */
+  const level = up => Math.max(-0.37, Math.min(0.37, up));   /* and no further than the strip goes */
+  const facing = () => {
+    const at = spots.get(map); if (!back || !at) return;
+    const w = stage.clientWidth, h = stage.clientHeight, high = h * 90 / 47, round = high * 4, to = a => a * 180 / Math.PI;
+    Object.assign(back.style, { backgroundSize: `${round}px ${high}px`, backgroundPosition: `${(w / 2 - ((at.face + to(ways[0])) / 360 % 1) * round).toFixed(1)}px ${((h - high) / 2 + to(ways[1]) / 90 * high).toFixed(1)}px` });
+  };
+  /* Into the hands of an agent, as the game shows it to whoever holds it, and back. The hands are fetched first, with the item still as it was
+     and the button saying so; then it goes out of sight and is pulled out. What the game has no such view of, and a visitor who is saving
+     data, gets the plain in-hand pose. */
+  const side = T_SIDE.includes(+info.defindex) ? 't' : 'ct';
+  async function dress() {
+    const bare = (await listOf(info)).n === 'g'; reach(bare); const lists = await listed(), known = !bare && chosen.gloves && lists.gloves.some(g => g.all.some(x => x.id === chosen.gloves)), gloves = known && chosen.gloves.split('_'), own = known && mineOf(chosen.gloves);
+    if (!lists.hands || !lists.hands.held.includes(+info.defindex)) throw new Error('no view of it');
+    const want = { agent: +chosen.agent || side, hold: side, index: lists.hands.index, more: MORE(), gloves: gloves ? { defindex: +gloves[0], paintindex: +gloves[1], seed: own ? Number(own.paintseed) || 0 : 0, wear: own ? Number(own.paintwear_float) || 0 : 0.1 } : null };
+    wants = { gloves: known ? chosen.gloves : '', agent: chosen.agent || '' };
+    if (JSON.stringify(want) === dressed) return hear({ data: { t: 'hands', ok: true } });
+    dressed = JSON.stringify(want); worker.postMessage({ t: 'hands', ...want });
+  }
+  let wants = {}, worn = {}, dressing = 0;   /* the gloves and the agent asked for, and those last seen; dressing: the wait before they are, for whoever runs along a row */
+  const redress = () => { clearTimeout(dressing); if (panel) panel.busy(true); dressing = setTimeout(() => { if (!ended && fp) dress().catch(() => handed(false)); }, 150); };
+  function enterHands() { const n = ++going; grip.dataset.busy = '1'; dress().catch(() => { if (n === going) plain(); }); }
+  /* The hands are here, or will not be. */
+  function handed(ok) {
+    delete grip.dataset.busy; if (ok) worn = wants; else dressed = '';
+    if (panel) { panel.busy(false); if (!ok && fp) { panel.mark('gloves', worn.gloves); panel.mark('agent', worn.agent); } }   /* what the hands still have, and so the other can be pressed again */
+    if (fp || !going) return;
+    if (!ok) return plain(); cross(true);
+  }
+  function cross(on) {
+    const n = ++going, go = () => { if (ended || n !== going) return; if (on) look(1, [0, 0], [0, 0]); fp = on; stage.classList.toggle('fp', on); light(); aim(false, true); worker.postMessage({ t: 'hold', on, draw: !calm }); };
+    if (calm) go(); else { stage.classList.add('away'); setTimeout(go, 160); }
+  }
+  function crossed(on) {
+    if (on) closer(); going = 0; stage.classList.remove('away'); spin.hidden = pull.hidden = !on; wide.hidden = !on || !stage.showPopover; ways = [0, 0]; facing(); hand = +on; pinned = turned = !!on; yaw = pitch = 0; tell(); light();
+    const [name, icon] = GEAR[+!!on]; gear.title = name; gear.setAttribute('aria-label', name); gear.innerHTML = ICON(icon);
+    if (panel) { shut(); onGear(); }   /* there is more to choose now, or less */
+  }
+  const leaveHands = () => { fill(false); cross(false); };
+  /* The whole window for it, and on a phone held sideways that is the game's own picture. The stage goes over the page where it is
+     (a popover: nothing round it is moved or can cut it off) and the page is as it was when it comes back. */
+  let full = false, from = 0;
+  function fill(on, gone) {   /* gone: the page has moved on, and is where it should be */
+    if (on === full || !stage.showPopover) return;
+    if (panel) shut(); full = on; wide.setAttribute('aria-pressed', String(on)); if (on) from = scrollY;
+    if (on) { stage.popover = 'manual'; stage.showPopover(); } else { stage.hidePopover(); stage.removeAttribute('popover'); }
+    stage.classList.toggle('wide', on); document.documentElement.style.overflow = on ? 'hidden' : ''; if (!on && !gone) scrollTo(0, from); fit(); facing();
+  }
+  const face = held => { facing(); worker.postMessage({ t: 'face', heading: ways[0], pitch: ways[1], held: !!held }); };
+  const plays = kind => { if (fp && !going) worker.postMessage({ t: 'act', kind }); };
+  /* The panel (setting.js), under the stage. */
+  let panel = null, opening = 0;
+  const mineOf = id => id ? [...document.querySelectorAll('inventory-item')].map(c => c.details).find(d => d && d.defindex + '_' + d.paintindex === id) : null;
+  const owned = () => {   /* the gloves and the agents of the inventory the item was opened from: a visitor's own go first */
+    const mine = [...document.querySelectorAll('inventory-item')].map(c => c.details).filter(Boolean);
+    return lists => { const from = what => { const seen = new Set(), all = new Map(lists[what].flatMap(g => g.all).map(x => [x.id, x]));
+      for (const d of mine) { const x = all.get(what === 'agent' ? String(d.defindex) : d.defindex + '_' + d.paintindex); if (x) seen.add(x); } return [...seen]; };
+      const none = { place: 'Studio', gloves: 'The agent’s own', agent: 'The side’s default' }, out = {};
+      for (const what of ['place', 'gloves', 'agent']) { const own = what === 'place' ? [] : from(what); out[what] = [{ title: '', all: [{ id: '', name: none[what] }] }, { title: 'In this inventory', all: own }, ...lists[what]]
+        .map(g => ({ title: g.title, all: g.all.map(x => x.pic ? { ...x, pic: BASE + x.pic } : x) })); }
+      return out; };
+  };
+  const shut = back => { opening++; if (panel) { panel.close(); panel = null; } gear.setAttribute('aria-expanded', 'false'); if (back) gear.focus(); };
+  async function onGear() {
+    if (panel) return shut();
+    const n = ++opening; gear.dataset.busy = '1';
+    try {
+      const [{ sheet, lists }, { n: kind }] = await Promise.all([setting(), listOf(info)]); if (ended || n !== opening) return; recall();
+      panel = sheet(stage, { within: full, lists: owned()(lists), chosen, hand, bare: kind === 'g', pick: (what, id) => { choose(what, id); if (what === 'place' || what === 'shade') setPlace(chosen.place).catch(() => panel && panel.mark('place', map)); else if (fp) redress(); } });
+      gear.setAttribute('aria-expanded', 'true');
+    } catch { /* it may be pressed again */ } finally { delete gear.dataset.busy; }
+  }
+  /* A press anywhere but on it and on the stage, and Escape, put it away: the item can be turned while it is open. */
+  document.addEventListener('pointerdown', e => { if (panel && !panel.el.contains(e.target) && !stage.contains(e.target)) shut(); }, { signal, capture: true });
+  document.addEventListener('keydown', e => { if (panel && e.key === 'Escape') { shut(panel.el.contains(document.activeElement)); e.stopPropagation(); } }, { signal, capture: true });
+  /* Back, or on, from here: the window is the page's again. */
+  addEventListener('popstate', () => { fill(false, true); if (panel) shut(); }, { signal });
   const progress = f => { if (bar) bar.style.transform = `scaleX(${f})`; };
 
   /* Ask the worker for this item, at the size the picture is shown. Its files are on their way
@@ -290,9 +448,14 @@ export function mount(card, info, override) {
     if (m.t === 'lost') {   /* the picture again, and then this anew once someone is looking; a browser that keeps at it is let be */
       const src = img.src, again = () => { if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else if (!live && img.src === src && img.isConnected) mount(card, info, override); };
       dismiss(worker, 'lost'); if (++losses < 4) again();
-    } else if (m.t === 'stage') progress(m.s === 'list' ? 0.3 : 0.7);   /* nothing shows for an item there is no 3D data for */
+    } else if (m.t === 'stage') { progress(m.s === 'list' ? 0.3 : 0.7); if (m.s === 'files') early(); }   /* nothing shows for an item there is no 3D data for */
     else if (m.t === 'ready') { hold = m.hold || 0; Object.assign(stats, m.ms, { bytes: m.bytes, mesh: m.n, hold }); }
     else if (m.t === 'warm') stats.warm = m.ms;
+    else if (m.t === 'hands') { stats.hands = m.ms; if (m.err) stats.handsErr = m.err; handed(m.ok); }
+    else if (m.t === 'hold') crossed(m.on);
+    else if (m.t === 'miss') { stats.missed = m.what + ': ' + m.err; if (m.what === 'sharp') sharp = false; else if (panel) panel.mark('place', map); }
+    else if (m.t === 'sharp') stats.sharp = { ms: m.ms, bytes: m.bytes };
+    else if (m.t === 'place') { stats.place = m.ms; placed(m.map); }
     else if (m.t === 'extra') stats[m.what] = { n: m.n, of: m.of, ms: m.ms, bytes: m.bytes, err: m.err };
     else if (m.t === 'count') stats.count = m;
     else if (m.t === 'frame') {
@@ -326,8 +489,9 @@ export function mount(card, info, override) {
     let asked = false; const settle = () => { if (!ended && !asked) { asked = true; worker.postMessage({ t: 'lit' }); } };
     layers[0].classList.add('on');
     if (calm) settle(); else { layers[0].addEventListener('transitionend', settle, { once: true, signal }); setTimeout(settle, 500); }   /* a fade the browser skipped still ends */
-    delete chip.dataset.busy; chip.hidden = false; grip.hidden = !hold; tell();
+    delete chip.dataset.busy; chip.hidden = false; grip.hidden = saving && !hold; gear.hidden = saving; tell(); worker.postMessage({ t: 'seen', on: inView });
     stage.dispatchEvent(new CustomEvent('skin3d', { bubbles: true, detail: stats })); tally('drawn');
+    if (chosen.place && !saving) setPlace(chosen.place).catch(() => {});
     if (over) enter();
     /* with a pointer that can hover, have the showcase light ready before it is asked for */
     else if (how.show !== 'off' && matchMedia('(hover: hover)').matches && !saving) setTimeout(() => { if (!ended && !show && worker) worker.postMessage({ t: 'warm' }); }, 400);
@@ -361,6 +525,9 @@ export function mount(card, info, override) {
       const x = Math.abs(e.clientX - held.x), y = Math.abs(e.clientY - held.y); if (Math.max(x, y) < 3) return;
       if (y > x) return onUp(e); mine = true;
     }
+    if (held && fp) {   /* it stays in the hands, and whoever holds it looks about; the sun and what lies around go by */
+      ways = [held.ways[0] - (e.clientX - held.x) * 0.006, level(held.ways[1] + (e.clientY - held.y) * 0.004)]; return face(true);
+    }
     if (held) {
       if (!pinned && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 3) return;   /* a click is not a turn */
       turned = true; if (!pinned) { pinned = true; tell(); light(); }
@@ -368,13 +535,14 @@ export function mount(card, info, override) {
       yaw = held.yaw + (e.clientX - held.x) * k; pitch = Math.max(-1.2, Math.min(1.2, held.pitch + (e.clientY - held.y) * k)); aim();
     } else if (!pinned && how.hover === 'tilt' && !calm && e.pointerType !== 'touch') { yaw = ((e.clientX - box.left) / box.width - 0.5) * 0.7; pitch = ((e.clientY - box.top) / box.height - 0.5) * 0.4; aim(); }
   };
+  const inTools = t => tools.contains(t) || acts.contains(t) || !!panel && panel.el.contains(t);
   const onDown = e => {
-    if (!ready || tools.contains(e.target)) return;
+    if (!ready || inTools(e.target)) return;
     const push = zoom > 1 && (e.button === 1 || e.button === 2 || !e.button && e.shiftKey); if (e.button && !push) return;
     box = stage.getBoundingClientRect(); stage.setPointerCapture(e.pointerId); stage.classList.add('held');
-    if (e.pointerType === 'touch') { fingers.set(e.pointerId, e); if (fingers.size === 2) { held = null; pinch = spread(); return aim(); } if (fingers.size > 2) return; }
-    if (push) slide = spotAt(e); else held = { x: e.clientX, y: e.clientY, yaw, pitch };
-    light(); aim(false, false, spotAt(e));
+    if (e.pointerType === 'touch') { fingers.set(e.pointerId, e); if (fingers.size === 2 && !fp) { held = null; pinch = spread(); return aim(); } if (fingers.size > 2) return; }
+    if (push) slide = spotAt(e); else held = { x: e.clientX, y: e.clientY, yaw, pitch, ways };
+    if (fp) return; light(); aim(false, false, spotAt(e));
   };
   const onUp = e => {
     fingers.delete(e.pointerId);
@@ -383,7 +551,8 @@ export function mount(card, info, override) {
       const [f] = fingers.values(); pinch = null; if (zoom < 1.06) look(1, [0, 0], [0, 0], !calm);
       if (f) { held = { x: f.clientX, y: f.clientY, yaw, pitch }; aim(); return aim(false, false, spotAt(f)); }
     } else if (!held && !slide) return;
-    held = slide = null; stage.classList.remove('held'); if (!over && !pinned) rest(); else { light(); aim(); }
+    if (fp && held && e.type === 'pointercancel') ways = held.ways;   /* it was the page's */
+    held = slide = null; stage.classList.remove('held'); if (fp) return face(); if (!over && !pinned) rest(); else { light(); aim(); }
   };
   /* Looking closer. Two fingers: apart and together for the size, and to the side with both. The wheel, or a pinch on a
      trackpad, where the pointer is; then the middle button, the right one or Shift to push it aside, or on a trackpad two fingers. A double
@@ -394,7 +563,7 @@ export function mount(card, info, override) {
   const spread = () => { const [a, b] = fingers.values(); return { d: Math.max(Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), 24), at: spotAt({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }) }; };
   const look = (z, from, to, ease) => {
     z = Math.min(Math.max(z, 1), CLOSE); if (z === 1 && zoom === 1) return;
-    const was = zoom; zoom = z; if (z > 1 !== was > 1) beyond();
+    closer(); const was = zoom; zoom = z; if (z > 1 !== was > 1) beyond();
     stage.classList.toggle('zoomed', z > 1); worker.postMessage({ t: 'zoom', z, from, to, ease });
     const keeps = z > 1 || turned || !!hand; if (keeps !== pinned) { pinned = keeps; tell(); light(); aim(); }
   };
@@ -403,21 +572,21 @@ export function mount(card, info, override) {
      small steps: after one, the wheel is two fingers moving, which is to push and not to zoom. */
   let pad = false;
   const onWheel = e => {
-    if (!ready || !woke) return;
+    if (!ready || !woke || fp) return;
     const t = performance.now(); if (e.ctrlKey) { rolls = true; pad = pad || Math.abs(e.deltaY) < 40 && !e.deltaMode; } else if (t - rolling > 200) rolls = zoom > 1 || !pad && e.deltaY < 0 && scrollY <= 0;
     rolling = t; if (!rolls) return;
     if (pad && !e.ctrlKey) { e.preventDefault(); const s = spot(), at = spotAt(e); return look(zoom, at, [at[0] - e.deltaX / s.w * 2, at[1] + e.deltaY / s.h * 2]); }
     e.preventDefault(); const by = Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 16 : 1))), at = spotAt(e); look(zoom * Math.exp(-by * (e.ctrlKey ? 0.01 : 0.003)), at, at, !calm && !e.ctrlKey);
   };
   /* Safari says a trackpad's pinch its own way, and on a phone would enlarge the page by one as well. */
-  let was = 1; const onPinch = e => { if (!ready) return; e.preventDefault(); if (fingers.size) return; pad = true; if (e.type === 'gesturestart') was = zoom; else { const at = spotAt(e); look(was * e.scale, at, at); } };
+  let was = 1; const onPinch = e => { if (!ready || fp) return; e.preventDefault(); if (fingers.size) return; pad = true; if (e.type === 'gesturestart') was = zoom; else { const at = spotAt(e); look(was * e.scale, at, at); } };
   /* Is a finger the item's, or does it scroll the page? The item's if it came down on it, or within a fingertip of it, and anywhere on
      the stage once the item has been turned or brought closer; and two always are. The browser would go by the way a finger moves
      alone (touch-action), and take any that goes up or down, a turn that had set out sideways among them. */
   let mine = false;
   const onTouch = e => {
-    if (!ready || tools.contains(e.target)) return;
-    if (e.type === 'touchstart') mine = pinned || e.touches.length > 1 || onItem(e.touches[0]);
+    if (!ready || inTools(e.target) || fp && !full) return;   /* in the hands, sideways is to look round and up and down is the page's, until it fills the window */
+    if (e.type === 'touchstart') mine = pinned || full || e.touches.length > 1 || onItem(e.touches[0]);
     if ((e.touches.length > 1 || mine && e.type === 'touchmove') && e.cancelable) e.preventDefault();
   };
   const onItem = ({ clientX: x, clientY: y }, r = 20) => {
@@ -436,7 +605,7 @@ export function mount(card, info, override) {
   const under = () => { peek = 0; const t = last.target; document.body.classList.toggle('s3-under', zoom > 1 && !stage.contains(t) && !(t.closest && t.closest('#site-header')) && onItem(last, 2)); };
   const onPage = e => {
     if (e.type === 'pointermove') { if (e.pointerType === 'mouse' && !e.buttons) { last = e; peek = peek || setTimeout(under, 50); } return; }
-    if (stage.contains(e.target) || e.target.closest && e.target.closest('#site-header')) { if (e.type === 'pointerdown' || e.type === 'wheel') theirs = e.type === 'wheel'; return; }
+    if (stage.contains(e.target) || e.target.closest && e.target.closest('#site-header,.s3-set')) { if (e.type === 'pointerdown' || e.type === 'wheel') theirs = e.type === 'wheel'; return; }
     const roll = e.type === 'wheel', way = e.type.startsWith('gesture'); if (zoom === 1) { if (roll || way) beyond(); else if (e.type !== 'click' && e.type !== 'dblclick') return; }
     if (e.type === 'pointerdown' || e.type === 'gesturestart' || roll && performance.now() - rolling > 200) theirs = onItem(e, e.pointerType === 'touch' ? 20 : 2);
     if (!theirs) { if (roll) rolling = performance.now(); return; }
@@ -448,14 +617,16 @@ export function mount(card, info, override) {
   };
   const ears = to => { if (to[0] === 'r') { clearTimeout(peek); peek = 0; document.body.classList.remove('s3-under'); } for (const t of ['pointermove', 'pointerdown', 'mousedown', 'touchstart', 'touchmove', 'click', 'dblclick', 'contextmenu', 'wheel', 'gesturestart', 'gesturechange']) document[to](t, onPage, { capture: true, passive: false }); };
   const beyond = () => { clearTimeout(quiet); if (zoom > 1) ears('addEventListener'); else { document.body.classList.remove('s3-under'); quiet = setTimeout(ears, 400, 'removeEventListener'); } };
-  const onTwice = e => { if (ready && woke && !pinned && !tools.contains(e.target)) { const at = spotAt(e); look(2.5, at, at, !calm); } else home(); };
-  const onMenu = e => { if (zoom > 1 && !tools.contains(e.target)) e.preventDefault(); };
+  const onTwice = e => { if (fp) { if (!inTools(e.target)) plays('inspect'); return; } if (ready && woke && !pinned && !inTools(e.target)) { const at = spotAt(e); look(2.5, at, at, !calm); } else home(); };
+  const onMenu = e => { if (zoom > 1 && !inTools(e.target)) e.preventDefault(); };
   const onPress = e => { if (e.button === 1) onMenu(e); };   /* or the middle button would set the page scrolling by itself */
   /* The keyboard: the arrows turn it, with Shift they push it aside; + and - for the size; Escape puts it back. */
   const onKey = e => {
     if (!ready || e.altKey || e.ctrlKey || e.metaKey) return;
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], near = { '+': 1.25, '=': 1.25, '-': 0.8, _: 0.8 }[e.key];
-    if (way && e.shiftKey && zoom > 1) look(zoom, [0, 0], [way[0] * 0.2, -way[1] * 0.2], !calm);
+    if (fp) {
+      if (way) { ways = [ways[0] + way[0] * 0.25, level(ways[1] - way[1] * 0.2)]; face(calm); } else return;
+    } else if (way && e.shiftKey && zoom > 1) look(zoom, [0, 0], [way[0] * 0.2, -way[1] * 0.2], !calm);
     else if (way) { if (!turned) { turned = true; if (!pinned) { yaw = pitch = 0; pinned = true; } tell(); light(); } yaw += way[0] * 0.2; pitch = Math.max(-1.2, Math.min(1.2, pitch + way[1] * 0.2)); aim(false, calm); }
     else if (near) look(zoom * near, [0, 0], [0, 0], !calm);
     else if (e.key === 'Escape' && pinned) home(); else return;
@@ -464,19 +635,33 @@ export function mount(card, info, override) {
   const rest = () => { yaw = 0; pitch = 0; light(); if (ready) aim(); };
   const onLeave = () => { over = false; hot = false; if (!held && !pinned) rest(); };
   /* back to the icon's pose, by the short way round; under the pointer it leans again from its next move */
-  const home = () => { if (!ready || !pinned) return; look(1, [0, 0], [0, 0], !calm); pinned = turned = false; hand = 0; tell(); yaw = 0; pitch = 0; light(); aim(true, calm); };
+  const home = () => { if (!ready || !pinned) return; if (fp) return leaveHands(); look(1, [0, 0], [0, 0], !calm); pinned = turned = false; hand = 0; tell(); yaw = 0; pitch = 0; light(); aim(true, calm); };
   /* Into the hand: the item turns from its icon's pose to the way the game holds it in first
      person, and is then the visitor's to turn from there, like any pose they dragged it to. */
-  const onGrip = () => { if (!ready || !hold) return; if (hand) return home(); look(1, [0, 0], [0, 0], !calm); hand = 1; pinned = turned = true; tell(); yaw = 0; pitch = 0; light(); aim(true, calm); };
+  const onGrip = () => {
+    if (!ready || going) return; if (hand) return home(); look(1, [0, 0], [0, 0], !calm); if (saving) plain(); else enterHands();
+  };
+  const plain = () => { going = 0; delete grip.dataset.busy; if (!hold) { grip.hidden = true; return; } look(1, [0, 0], [0, 0], !calm); hand = 1; pinned = turned = true; tell(); yaw = 0; pitch = 0; light(); aim(true, calm); };
   const onChip = () => { if (!started) begin(); else if (!ready) return; else if (pinned) home(); else if (how.show === 'toggle') { show = show ? 0 : 1; aim(); } else if (!calm) worker.postMessage({ t: 'nod' }); };
   const on = (t, f, o) => stage.addEventListener(t, f, o || { passive: true });
   const hears = [['pointerenter', onEnter], ['pointermove', onMove], ['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onUp], ['pointerleave', onLeave], ['dblclick', onTwice],
     ...[['wheel', onWheel], ['gesturestart', onPinch], ['gesturechange', onPinch], ['touchstart', onTouch], ['touchmove', onTouch], ['contextmenu', onMenu], ['mousedown', onPress]].map(h => [...h, { passive: false }])];
   hears.forEach(h => on(...h));
-  chip.addEventListener('click', onChip); grip.addEventListener('click', onGrip);
+  chip.addEventListener('click', onChip); grip.addEventListener('click', onGrip); gear.addEventListener('click', onGear);
+  spin.addEventListener('click', () => plays('inspect')); pull.addEventListener('click', () => plays('draw')); wide.addEventListener('click', () => fill(!full)); wide.hidden = true; spin.setAttribute('aria-keyshortcuts', 'F');
+  /* In the hands: F as in the game, and Escape for one step back; wherever the focus is but where something is being written, for a press on the
+     stage leaves it nowhere. */
+  document.addEventListener('keydown', e => {
+    if (!fp || !img.offsetWidth || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.target.closest && e.target.closest('input:not([type=radio],[type=checkbox]),textarea,select,[contenteditable]')) return;
+    if (e.key.toLowerCase() === 'f') plays('inspect'); else if (e.key !== 'Escape') return; else if (full) fill(false); else leaveHands();
+    e.preventDefault();
+  }, { signal });
+  /* Hands are never quite still, so off the screen they are not drawn: scrolled away, or the page back at the inventory. */
+  const eye = new IntersectionObserver(seen => { inView = seen[seen.length - 1].isIntersecting; if (ready && worker) worker.postMessage({ t: 'seen', on: inView }); }); eye.observe(stage);
+  if (!saving) for (const [b, f] of [[gear, setting], [grip, async () => reach((await listOf(info)).n === 'g')]]) for (const t of ['pointerenter', 'pointerdown', 'focus']) b.addEventListener(t, () => f().catch(() => {}), { once: true });
   const fit = () => {
     if (!img.offsetWidth) return; if (due) { due = false; return begin(); }
-    layers.forEach(place); if (!ready || !worker) return;
+    layers.forEach(place); facing(); if (!ready || !worker) return;
     const s = size(), as = JSON.stringify(s); if (as !== sized) { sized = as; worker.postMessage(Object.assign({ t: 'size' }, s)); }
   };
   /* The window, for the room there is round the stage; and how many pixels to a CSS pixel, which the browser's zoom changes, and another screen, without the stage's size changing for it (and looked at again as the pointer comes: onEnter). */
@@ -488,9 +673,9 @@ export function mount(card, info, override) {
   /* Take back everything this added. The picture was never removed, only hidden, so the stage
      is exactly as post.js left it: this is also what any failure falls back to. */
   function end() {
-    if (ended) return; ended = true; watch.disconnect(); clearTimeout(quiet); ears('removeEventListener'); until.abort(); if (layers[0].parentNode === stage) wipe(); delete stage._3dLive;
+    if (ended) return; fill(false); ended = true; watch.disconnect(); eye.disconnect(); clearTimeout(quiet); clearTimeout(dressing); ears('removeEventListener'); until.abort(); if (layers[0].parentNode === stage) wipe(); delete stage._3dLive;
     for (const [t, f] of hears) stage.removeEventListener(t, f);
-    made.forEach(e => e.remove()); img.style.visibility = ''; stage.classList.remove('live', 'held', 'zoomed');
+    if (panel) shut(); made.forEach(e => e.remove()); img.style.visibility = ''; stage.classList.remove('live', 'held', 'zoomed', 'fp', 'away', 'wide');
     if (live && live.end === end) live = null;
   }
   live = { stage, end, fail, hear: data => hear({ data }), stats, begin, count: () => worker && worker.postMessage({ t: 'count' }) };

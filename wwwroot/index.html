@@ -138,8 +138,10 @@
     <link rel="stylesheet" href="inventory.css" media="print" onload="this.media='screen'" />
     <noscript><link rel="stylesheet" href="styles.css" /></noscript>
     <noscript><link rel="stylesheet" href="inventory.css" /></noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap" media="print" onload="this.media='screen'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap"></noscript>
+    <!-- the font of the numbers: only the characters they are written in, a third of it. One that is not here is drawn in the system's -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" media="print" onload="this.media='screen'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&text=$%2B,./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz&display=swap" media="print" onload="this.media='screen'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&text=$%2B,./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz&display=swap"></noscript>
 
     <!-- defer: don't block the first paint on these. The body (search box) renders immediately
          and the inline early-input shim below the form captures any paste+search that happens
@@ -153,7 +155,24 @@
          is asked for. -->
     <link rel="lazy" id="skin3d" href="skin3d.js">
     <link rel="lazy" id="skin3d-worker" href="skin3d-worker.js">
+    <link rel="lazy" id="skin3d-setting" href="skin3d-setting.js">
+    <link rel="lazy" id="skin3d-more" href="skin3d-more.js">
     <link rel="lazy" id="skin3d-scene" href="r/1/scene.bin">
+    <!-- On a page opened on an item (__asked, above) the first of these comes while the item is looked up, and the
+         way to the files is opened where they are another host's: post.js has yet to arrive and could only ask after it. -->
+    <script>
+      (function () {
+        var at = document.getElementById("skin3d-scene").href, saving = navigator.connection && navigator.connection.saveData;
+        if (!window.__asked || saving || at.indexOf("?v=") < 0) return;
+        function hint(rel, href) {
+          var link = document.createElement("link");
+          link.rel = rel; link.href = href; link.crossOrigin = "anonymous"; link.fetchPriority = "low";
+          document.head.appendChild(link);
+        }
+        hint("modulepreload", document.getElementById("skin3d").href);
+        if (new URL(at).origin !== location.origin) hint("preconnect", new URL(at).origin);
+      })();
+    </script>
     <script src="decals.js" type="text/javascript" defer></script>
     <script src="special-chip.js" type="text/javascript" defer></script>
     <script src="inventory-item.js" type="text/javascript" defer></script>

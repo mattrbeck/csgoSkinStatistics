@@ -9,10 +9,17 @@ const INFO = {
   stickers: [{ slot: 2, sticker_id: 55, wear: 0.1, rotation: 12 }, { slot: 3 }],
   keychains: [{ sticker_id: 9, offset_x: 1.5, pattern: 4021 }],
 };
-const LIST = { s: 'scene.bin?v=1', w: 'w/7.hd.2.bin', k: 'k/44.3.bin', t: 'st.4.bin', r: [0, 0.5], x: ['w/7.hd.stk.5.bin'], c: ['c/w/7.6.json'], n: 'bl' };
+const LIST = { h: 'h/44.10.bin', s: 'scene.bin?v=1', w: 'w/7.hd.2.bin', k: 'k/44.3.bin', t: 'st.4.bin', r: [0, 0.5], x: ['w/7.hd.stk.5.bin'], c: ['c/w/7.6.json'], n: 'bl' };
+/* What there is to look at an item in: one map, one pair of gloves, one agent, and hands for the AK-47 and nothing else. */
+const SET = {
+  place: [{ title: '', all: [{ id: 'de_dust2', name: 'Dust II', pic: 'v/d.avif', file: 'm/dust2.7.bin', back: 'm/dust2.8.avif' }] }],
+  gloves: [{ title: 'Sport', all: [{ id: '5030_10037', name: "Pandora's Box", pic: 'v/g.avif' }] }],
+  agent: [{ title: 'T', all: [{ id: '4726', name: 'Sir Bloody', pic: 'v/a.avif' }] }],
+  hands: { index: 'index.9.json', held: [7] },
+};
 const PICTURE = 'https://cdn.example/ak.png';
 
-let skin3d, workers, asked, stopped, missing, settings, frames, told, density, touched;
+let skin3d, workers, asked, stopped, missing, settings, frames, told, density, touched, seen, panel;
 
 class FakeWorker {
   constructor(url) { this.url = url; this.said = []; workers.push(this); }
@@ -34,16 +41,17 @@ beforeEach(() => {
     const status = settings.down || (missing.has(url.replace('http://localhost/', '')) ? 404 : 200);
     return new Promise((yes, no) => {
       signal?.addEventListener('abort', () => { stopped.push(url.replace('http://localhost/', '')); no(new Error('aborted')); });
-      yes({ ok: status === 200, status, json: async () => LIST, arrayBuffer: async () => new ArrayBuffer(8) });
+      yes({ ok: status === 200, status, json: async () => (url.endsWith('set.json') ? SET : LIST), arrayBuffer: async () => new ArrayBuffer(8) });
     });
   });
   window.Worker = FakeWorker;
   window.OffscreenCanvas = class {};
   window.createImageBitmap = () => {};
   window.ResizeObserver = class { observe() {} disconnect() {} };
+  window.IntersectionObserver = class { constructor(f) { seen = f; } observe() {} disconnect() {} };
   window.matchMedia = (query) => ({ matches: !!settings[query], addEventListener: (type, f) => /resolution/.test(query) && density.push(f) });
   navigator.sendBeacon = (url) => told.push(String(url).replace('http://localhost/', ''));
-  sessionStorage.clear();
+  sessionStorage.clear(); localStorage.clear();
   window.requestIdleCallback = (f) => setTimeout(f, 0);
   jest.spyOn(document.head, 'append').mockImplementation(() => {});   // the stage's styles: jsdom cannot read them, and says so at length
   Element.prototype.getAnimations = () => [];
@@ -57,6 +65,8 @@ beforeEach(() => {
   document.head.innerHTML = '<link id="skin3d-scene" href="r/scene.bin?v=1"><link id="skin3d-worker" href="skin3d-worker.js?v=9">';
   window.history.replaceState(null, '', '/');
   jest.resetModules();
+  panel = null;
+  jest.doMock('http://localhost/skin3d-setting.js', () => ({ sheet: jest.fn((at, of) => (panel = { of, el: document.createElement('div'), close: jest.fn(), mark: jest.fn(), busy: jest.fn() })) }), { virtual: true });
   skin3d = require('../wwwroot/skin3d.js');
 });
 let shown = null;   /* the item a test left on its stage: while close it listens to the whole page */
@@ -130,7 +140,7 @@ describe('putting an item on the stage', () => {
 
   test('leaves an item with no paint, or a browser that cannot draw it, alone', () => {
     const { el } = card();
-    expect(skin3d.mount(el, { ...INFO, paintindex: 0 })).toBeNull();
+    expect(skin3d.mount(el, { ...INFO, defindex: 4001, paintindex: 0 })).toBeNull();   // a case
     delete window.OffscreenCanvas;
     expect(skin3d.mount(el, INFO)).toBeNull();
   });
@@ -157,7 +167,7 @@ describe('putting an item on the stage', () => {
     Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
     const { stage } = await opened();
     expect(workers).toHaveLength(0);
-    stage.querySelector('.s3-chip:not(.s3-hand)').click();
+    stage.querySelector('.s3-3d').click();
     await settle();
     expect(workers[0].of('open')).toHaveLength(1);
   });
@@ -407,10 +417,11 @@ describe('the pointer', () => {
     expect(worker.of('aim')).toHaveLength(0);
   });
 
-  test('puts the item in the hand and takes it back out', async () => {
-    const { stage, worker } = await drawn(), grip = stage.querySelector('.s3-hand');
+  test('an item the game has no hands for turns to the way it is held, and back', async () => {
+    const { stage, worker } = await drawn({ ...INFO, defindex: 9, paintindex: 344, stickers: [], keychains: [] }), grip = stage.querySelector('.s3-hand');
     expect(grip.hidden).toBe(false);
-    grip.click();
+    grip.click(); await settle();
+    expect(worker.of('hands')).toHaveLength(0);
     expect(worker.aim).toMatchObject({ home: true, goal: { hand: 1 } });
     expect(grip.getAttribute('aria-pressed')).toBe('true');
     grip.click();
@@ -419,7 +430,7 @@ describe('the pointer', () => {
 
   test('a click on the mark turns the item once', async () => {
     const { stage, worker } = await drawn();
-    stage.querySelector('.s3-chip:not(.s3-hand)').click();
+    stage.querySelector('.s3-3d').click();
     expect(worker.of('nod')).toHaveLength(2);
   });
 
@@ -441,7 +452,7 @@ describe('the pointer', () => {
 describe('looking closer', () => {
   const touch = (stage, type, id, x, y) => point(stage, type, x, y, { pointerId: id, pointerType: 'touch' });
   const wheel = (stage, more) => { const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 256, clientY: 192, ...more }); stage.dispatchEvent(e); return e.defaultPrevented; };
-  const chip = (stage) => stage.querySelector('.s3-chip:not(.s3-hand)');
+  const chip = (stage) => stage.querySelector('.s3-3d');
   const last = (worker) => worker.of('zoom').at(-1);
 
   /* What the browser may do with a touch: true, and the page scrolls by it. */
@@ -691,5 +702,224 @@ describe('the inventory', () => {
     Object.defineProperty(navigator, 'connection', { configurable: true, value: { effectiveType: '3g' } });
     const g = grid(); skin3d.browse(g); point(g.children[0], 'pointerover'); await settle(200);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('what it is looked at in', () => {
+  /* An item in the hands of an agent, the pull-out over. */
+  async function inHands(info) {
+    const v = await drawn(info), grip = v.stage.querySelector('.s3-hand');
+    grip.click(); await settle();
+    v.hear({ t: 'hands', ok: true }); await settle(200); v.hear({ t: 'hold', on: 1 });
+    return { ...v, grip };
+  }
+
+  test('the hand button fetches the hands first, and only then takes the item out of sight', async () => {
+    const { stage, worker, hear } = await drawn(), grip = stage.querySelector('.s3-hand');
+    grip.click(); await settle();
+    expect(worker.of('hands')).toEqual([expect.objectContaining({ agent: 't', hold: 't', gloves: null, index: 'index.9.json' })]);
+    expect(grip.dataset.busy).toBe('1');
+    expect(stage.classList.contains('away')).toBe(false);
+    hear({ t: 'hands', ok: true });
+    expect(grip.dataset.busy).toBeUndefined();
+    expect(stage.classList.contains('away')).toBe(true);
+    expect(worker.of('hold')).toHaveLength(0);
+    await settle(200);
+    expect(worker.of('hold')).toEqual([{ t: 'hold', on: true, draw: true }]);
+    hear({ t: 'hold', on: 1 });
+    expect(stage.className).toContain('fp');
+    expect(stage.classList.contains('away')).toBe(false);
+    expect(grip.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('hands that will not come leave the plain in-hand pose', async () => {
+    const { stage, worker, hear } = await drawn(), grip = stage.querySelector('.s3-hand');
+    grip.click(); await settle();
+    hear({ t: 'hands', ok: false });
+    expect(worker.of('hold')).toHaveLength(0);
+    expect(worker.aim).toMatchObject({ goal: { hand: 1 } });
+    expect(stage.classList.contains('fp')).toBe(false);
+  });
+
+  test('in the hands a drag looks about, F inspects and Escape goes back', async () => {
+    const { stage, worker, hear } = await inHands(), turns = worker.of('aim').length;
+    point(stage, 'pointerenter', 280, 210);
+    point(stage, 'pointerdown', 280, 210); point(stage, 'pointermove', 180, 210); point(stage, 'pointerup', 180, 210);
+    expect(worker.of('face')[0]).toMatchObject({ held: true });
+    expect(worker.of('face')[0].heading).toBeGreaterThan(0.5);   // pulled to the left: what was to the right comes into view
+    expect(worker.of('face').at(-1)).toMatchObject({ held: false });
+    expect(worker.of('aim').slice(turns).every((m) => !m.goal.yaw && !m.goal.held)).toBe(true);
+    const press = (key) => stage.querySelector('.s3-hand').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    press('f');
+    expect(worker.of('act')).toEqual([{ t: 'act', kind: 'inspect' }]);
+    stage.querySelector('[aria-label=Draw]').click();
+    expect(worker.of('act').at(-1)).toEqual({ t: 'act', kind: 'draw' });
+    stage.querySelector('.s3-seat').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle(200);
+    expect(worker.of('hold').at(-1)).toMatchObject({ on: false });
+    hear({ t: 'hold', on: 0 });
+    expect(stage.classList.contains('fp')).toBe(false);
+    expect(stage.querySelector('[aria-label=Inspect]').hidden).toBe(true);
+  });
+
+  test('a finger going up or down there scrolls the page, until the view fills the window; and it never looks past what lies behind', async () => {
+    const { stage, worker } = await inHands();
+    HTMLElement.prototype.showPopover = HTMLElement.prototype.hidePopover = () => {}; window.scrollTo = () => {};
+    const touch = (type) => { const e = new Event(type, { bubbles: true, cancelable: true }); e.touches = [{ clientX: 280, clientY: 210 }]; stage.dispatchEvent(e); return e.defaultPrevented; };
+    touch('touchstart');
+    expect(touch('touchmove')).toBe(false);
+    point(stage, 'pointerdown', 280, 210); point(stage, 'pointermove', 280, 190); point(stage, 'pointercancel', 280, 190);
+    expect(worker.of('face').at(-1)).toMatchObject({ pitch: 0, held: false });   // what it had turned by then is taken back
+    stage.querySelector('[aria-label="Fill the window"]').click();
+    expect(stage.classList.contains('wide')).toBe(true);
+    touch('touchstart');
+    expect(touch('touchmove')).toBe(true);
+    point(stage, 'pointerdown', 280, 210); point(stage, 'pointermove', 280, 900); point(stage, 'pointerup', 280, 900);
+    expect(worker.of('face').at(-1).pitch).toBeCloseTo(0.37);
+    const press = () => stage.querySelector('.s3-seat').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    press();                                                      // one step at a time: the window, then the hands
+    expect(stage.classList.contains('wide')).toBe(false);
+    expect(stage.classList.contains('fp')).toBe(true);
+    delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover;
+  });
+
+  test('with no motion asked for, it is there at once and nothing is pulled out', async () => {
+    settings['(prefers-reduced-motion: reduce)'] = true;
+    const { stage, worker, hear } = await drawn();
+    stage.querySelector('.s3-hand').click(); await settle(); hear({ t: 'hands', ok: true });
+    expect(worker.of('hold')).toEqual([{ t: 'hold', on: true, draw: false }]);
+  });
+
+  test('hands off the screen are not drawn', async () => {
+    const { worker } = await inHands();
+    seen([{ isIntersecting: false }]);
+    expect(worker.of('seen').at(-1)).toEqual({ t: 'seen', on: false });
+  });
+
+  test('an item is drawn on after the one before it was left out of sight, and one that is itself out of sight is not', async () => {
+    const first = await drawn();
+    seen([{ isIntersecting: false }]); first.view.end();
+    const { worker } = await opened();
+    expect(worker.of('seen').at(-1)).toEqual({ t: 'seen', on: false });   // of the first; the worker takes the next `open` for an item in sight
+    seen([{ isIntersecting: true }, { isIntersecting: false }]);          // the last of several is how things are
+    worker.onmessage({ data: { id: worker.of('open').at(-1).id, t: 'ready', hold: 1, ms: {} } });
+    worker.onmessage({ data: { id: worker.of('open').at(-1).id, t: 'frame', layer: 0, pad: [0, 0, 0, 0], bmp: { width: 1024, height: 768 } } });
+    expect(worker.of('seen').slice(-1)).toEqual([{ t: 'seen', on: false }]);
+    expect(worker.said.findLastIndex((m) => m.t === 'seen')).toBeGreaterThan(worker.said.findLastIndex((m) => m.t === 'open'));
+  });
+
+  test('the map last chosen lights the next item, once its light is in and with what lies behind it', async () => {
+    localStorage.setItem('skin3d', '{"place":"de_dust2"}');
+    jest.resetModules(); skin3d = require('../wwwroot/skin3d.js');
+    let behind; jest.spyOn(window, 'Image').mockImplementation(function () { return (behind = document.createElement('img')); });
+    const { stage, worker, hear } = await drawn();
+    expect(paths()).toEqual(expect.arrayContaining(['set.json', 'm/dust2.7.bin'].map((f) => expect.stringContaining(f))));
+    expect(worker.of('place')).toEqual([expect.objectContaining({ map: 'de_dust2', url: 'm/dust2.7.bin' })]);
+    expect(stage.querySelector('.s3-back')).toBeNull();
+    hear({ t: 'place', map: 'de_dust2' });
+    expect(worker.aim.goal.show).toBe(1);
+    expect(stage.querySelector('.s3-back').className).not.toContain('on');   // half a picture is not shown
+    behind.dispatchEvent(new Event('load'));
+    expect(stage.querySelector('.s3-back').className).toContain('on');
+  });
+
+  test('its files are asked for as the last of the item\'s come in, not after it is drawn', async () => {
+    localStorage.setItem('skin3d', '{"place":"de_dust2"}');
+    jest.resetModules(); skin3d = require('../wwwroot/skin3d.js');
+    const { hear } = await opened();
+    expect(paths().filter((f) => /set\.json|dust2/.test(f))).toEqual([]);
+    hear({ t: 'stage', s: 'files' }); await settle();
+    expect(paths().filter((f) => /set\.json|dust2/.test(f)).map((f) => f.split('/').pop())).toEqual(['set.json', 'dust2.7.bin']);
+  });
+
+  /* Opens the panel, and gives what a choice in it does. */
+  async function choosing(stage) { stage.querySelector('.s3-chip[aria-label^=Light]').click(); await settle(); return panel.of.pick; }
+
+  test('what is chosen is kept onto what another tab has kept since, and whatever else was there is no trouble', async () => {
+    const { stage } = await drawn(), pick = await choosing(stage);
+    localStorage.setItem('skin3d', '{"agent":"4726"}');
+    pick('place', 'de_dust2');
+    expect(JSON.parse(localStorage.getItem('skin3d'))).toEqual({ agent: '4726', place: 'de_dust2' });
+    for (const junk of ['5', '"x"', '[1]', 'null', '{']) {
+      localStorage.setItem('skin3d', junk);
+      pick('place', 'de_dust2');
+      expect(JSON.parse(localStorage.getItem('skin3d')).place).toBe('de_dust2');
+    }
+  });
+
+  test('gloves kept from before that are no longer to be had are none', async () => {
+    localStorage.setItem('skin3d', '{"gloves":"1_2"}');
+    jest.resetModules(); skin3d = require('../wwwroot/skin3d.js');
+    const { stage, worker } = await drawn();
+    stage.querySelector('.s3-hand').click(); await settle();
+    expect(worker.of('hands')).toEqual([expect.objectContaining({ gloves: null })]);
+  });
+
+  test('whoever runs along a row has the hands changed once, for the last of it', async () => {
+    const { stage, worker, hear } = await inHands(), pick = await choosing(stage);
+    pick('gloves', '5030_10037'); pick('agent', '4726');
+    expect(panel.busy).toHaveBeenLastCalledWith(true);
+    expect(worker.of('hands')).toHaveLength(1);
+    await settle(200);
+    expect(worker.of('hands').slice(1)).toEqual([expect.objectContaining({ gloves: expect.objectContaining({ defindex: 5030, paintindex: 10037 }), agent: 4726 })]);
+    hear({ t: 'hands', ok: false });
+    expect(panel.busy).toHaveBeenLastCalledWith(false);
+    expect(panel.mark.mock.calls).toEqual([['gloves', ''], ['agent', '']]);   // what the hands still have
+    pick('agent', '4726'); await settle(200);
+    expect(worker.of('hands')).toHaveLength(3);                               // and it can be asked for again
+  });
+
+  test('a map whose light will not come is not said to be in use', async () => {
+    const { stage, hear } = await drawn(), pick = await choosing(stage);
+    pick('place', 'de_dust2'); await settle();
+    hear({ t: 'miss', what: 'place', map: 'de_dust2', err: 'files' });
+    expect(panel.mark).toHaveBeenLastCalledWith('place', '');
+  });
+
+  test('hands that cannot be asked for leave the button to be pressed again', async () => {
+    missing.add('r/set.json');
+    const { stage, worker } = await drawn(), grip = stage.querySelector('.s3-hand');
+    grip.click(); await settle();
+    expect(grip.dataset.busy).toBeUndefined();
+    expect(worker.aim).toMatchObject({ goal: { hand: 1 } });
+    expect(stage.querySelector('.s3-chip[aria-label^=Light]').hidden).toBe(false);
+  });
+
+  test('the keys work after a press on the stage has left the focus nowhere, and not while something is written', async () => {
+    const { worker } = await inHands(), press = (from, key) => from.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    const box = document.body.appendChild(document.createElement('input'));
+    press(box, 'f'); press(box, 'Escape'); await settle(200);
+    expect(worker.of('act')).toHaveLength(0);
+    press(document.body, 'f');
+    expect(worker.of('act')).toEqual([{ t: 'act', kind: 'inspect' }]);
+    press(document.body, 'Escape'); await settle(200);
+    expect(worker.of('hold').at(-1)).toMatchObject({ on: false });
+  });
+
+  test('Back from a view that fills the window gives the page its scrolling back, where it is', async () => {
+    const { stage } = await inHands();
+    HTMLElement.prototype.showPopover = HTMLElement.prototype.hidePopover = () => {}; window.scrollTo = jest.fn();
+    stage.querySelector('[aria-label="Fill the window"]').click();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover;
+  });
+
+  test('a pointer on its way to the hand button has what the press will need fetched', async () => {
+    const { stage } = await drawn();
+    point(stage.querySelector('.s3-hand'), 'pointerenter'); await settle();
+    expect(paths().slice(-3).map((f) => f.split('/').pop())).toEqual(expect.arrayContaining(['skin3d-more.js', 'set.json', 'index.9.json']));
+  });
+
+  test('the artwork at full size is asked for by whoever looks closer, once, and by nobody else', async () => {
+    const { stage, worker, hear } = await drawn();
+    expect(paths()).not.toContain('h/44.10.bin');
+    stage.dispatchEvent(Object.assign(new MouseEvent('dblclick', { bubbles: true, clientX: 280, clientY: 210 }))); await settle();
+    stage.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, bubbles: true, cancelable: true })); await settle();
+    expect(worker.of('sharp')).toEqual([{ t: 'sharp', url: 'h/44.10.bin' }]);
+    expect(paths().filter((f) => f.endsWith('h/44.10.bin'))).toHaveLength(1);
+    hear({ t: 'miss', what: 'sharp', err: 'files' });
+    expect(stage.classList.contains('live')).toBe(true);   // an extra that will not come takes nothing away
   });
 });

@@ -88,7 +88,7 @@ public class View3dTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await factory.CreateClient().GetAsync("/");
         var html = await response.Content.ReadAsStringAsync();
         return (Regex.Match(html, "id=\"skin3d-scene\" href=\"([^\"]*)\"").Groups[1].Value,
-            Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "connect-src [^;]*").Value);
+            Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "img-src [^;]*; connect-src [^;]*").Value);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class View3dTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (link, policy) = await PageWith("https://files.example/skins/1/scene.bin?v=0123456789ab");
         Assert.Equal("https://files.example/skins/1/scene.bin?v=0123456789ab", link);
-        Assert.Equal("connect-src 'self' https://files.example", policy);
+        Assert.Equal("img-src 'self' data: https://*.steamstatic.com https://files.example; connect-src 'self' https://files.example", policy);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class View3dTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (link, policy) = await PageWith("");
         Assert.StartsWith("r/1/scene.bin", link);
-        Assert.Equal("connect-src 'self'", policy);
+        Assert.Equal("img-src 'self' data: https://*.steamstatic.com; connect-src 'self'", policy);
     }
 
     [Theory]
