@@ -137,6 +137,14 @@ def fetch_json(url):
         sys.exit(1)
 
 
+# The skins that have the same picture as another, in groups.
+def shared_pictures(images):
+    holders = {}
+    for key, image in images.items():
+        holders.setdefault(image, []).append(key)
+    return [keys for keys in holders.values() if len(keys) > 1]
+
+
 source_skins = fetch_json(SOURCE)
 print(f'Fetched {len(source_skins)} weapon-skin entries')
 
@@ -178,6 +186,39 @@ if conflicts:
     # Has never happened in practice; a paint kit has one wear range by definition.
     print('WARNING: conflicting float ranges for paint indexes:\n  '
           + '\n  '.join(conflicts), file=sys.stderr)
+
+# One picture for two skins is the wrong picture for one of them: a skin's icon is a file of its
+# own, named for its weapon and its paint kit. Six knife finishes are two paint kits apiece (Forest
+# DDPAT 5 and 1478, Crimson Web 12 and 1479, Blue Steel 42 and 1480, Stained 43 and 1481, Case
+# Hardened 44 and 1482, Boreal Forest 77 and 1483). A knife is of either kit and the two are drawn
+# differently, but they go by one name on Steam's market, and the market is where the source's
+# pictures come from: ByMykel/counter-strike-image-tracker asks it for a name and files the answer
+# under every icon that goes by that name. The market answers with the newer kit's icon, so the
+# older kit's entry is given it too whenever that entry is filled again: 23 of the 120 knives and
+# finishes so far. Nothing fetched here has the older kit's own picture any more. This table has
+# it, from before the newer kits came, so it is read before it is written: a skin handed a picture
+# that another skin is handed too keeps the one the table has for it, if that one is no other
+# skin's. With the table gone, a run can only say which skins share a picture; their own are in
+# this file's history. Only the painted skins are in hand at this point, and it has to stay so:
+# medals and pins do share pictures.
+try:
+    with open(SKIN_IMAGES_PATH, encoding='utf-8') as f:
+        own_images = json.load(f)
+except FileNotFoundError:
+    own_images = {}
+given = set(skin_images.values())
+kept = [key for keys in shared_pictures(skin_images) for key in keys
+        if key in own_images and own_images[key] not in given]
+for key in kept:
+    skin_images[key] = own_images[key]
+if kept:
+    print(f'Kept the table\'s own picture for {len(kept)} skins the source pictures as another: '
+          + ' '.join(kept))
+still_shared = shared_pictures(skin_images)
+if still_shared:
+    print('WARNING: one picture for two skins, and the table has none of its own to keep. One of '
+          'each is wrong:\n  '
+          + '\n  '.join(' '.join(keys) for keys in still_shared), file=sys.stderr)
 
 for source in EXTRA_ITEM_SOURCES:
     entries = fetch_json(source)
