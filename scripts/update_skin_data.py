@@ -43,10 +43,12 @@ RANGES_PATH = 'wwwroot/float-ranges.json'
 # Server-side, repo-root catalog (like stickers.json): the item page's decoded item carries
 # no image, so the server resolves one here. Keyed "<weapon_id>_<paint_index>" because a paint
 # kit (e.g. Case Hardened, idx 44) spans many weapons with a different image on each. The things
-# with no paint that can still be inspected - agents, medals, coins, pins - are "<defindex>_0".
+# with no paint that can still be inspected - weapons with no finish, agents, medals, coins, pins -
+# are "<defindex>_0".
 SKIN_IMAGES_PATH = 'skin-images.json'
-# The weapons with no finish on them. The site shows none of these: they are fetched to tell when
-# a skin has been handed its weapon's picture in place of its own, which SKIN_IMAGE_FIXES mends.
+# The weapons with no finish on them, stock guns and vanilla knives alike: pictures of their own, and
+# the way to tell when a skin has been handed its weapon's picture in place of its own, which
+# SKIN_IMAGE_FIXES mends.
 BASE_WEAPONS_SOURCE = (
     'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/base_weapons.json')
 # Skins that Steam itself pictures with no finish: Dual Berettas | Retribution, MAC-10 | Curse,
@@ -291,7 +293,8 @@ print(f'Wrote {len(sticker_data["stickers"])} stickers / '
 # A skin pictured as its bare weapon is one Steam has lost the icon of (see SKIN_IMAGE_FIXES).
 # Steam's name for an economy image follows the icon's path in the game's files, so pictures from
 # one folder have names that open alike: the bare weapons share an opening no painted skin has.
-bare_images = [entry['image'] for entry in fetch_json(BASE_WEAPONS_SOURCE)
+base_weapons = fetch_json(BASE_WEAPONS_SOURCE)
+bare_images = [entry['image'] for entry in base_weapons
                if '/economy/image/' in (entry.get('image') or '')]
 bare_prefix = common_prefix(bare_images) if bare_images else ''
 unpainted = {key for key, image in skin_images.items()
@@ -318,6 +321,9 @@ else:
 for key, (icon, sha1) in SKIN_IMAGE_FIXES.items():
     skin_images[key] = f'{OLD_ICONS}{icon}_light_large.{sha1}.png'
 print(f'Replaced {len(SKIN_IMAGE_FIXES)} skin images Steam shows without their finish')
+# The bare weapons themselves go in last: to the check above, each would be a skin with no finish.
+skin_images.update({f'{entry["def_index"]}_0': entry['image'] for entry in base_weapons
+                    if entry.get('def_index') is not None and steam_image(entry.get('image'))})
 
 with open(SKIN_IMAGES_PATH, 'w', encoding='utf-8') as f:
     f.write(json.dumps(skin_images, ensure_ascii=False, separators=(',', ':')) + '\n')

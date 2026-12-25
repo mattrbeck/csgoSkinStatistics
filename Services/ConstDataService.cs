@@ -103,8 +103,8 @@ namespace CSGOSkinAPI.Services
         private static StickerKit? Resolve(Dictionary<string, StickerKit>? map, uint id)
             => map != null && map.TryGetValue(id.ToString(), out var kit) ? kit : null;
 
-        // Representative image for a skin, or "" for vanilla/unknown combos (paintindex 0 and
-        // anything the catalog predates).
+        // Representative image for a skin, or for an item with no paint (paintindex 0); "" for
+        // whatever the catalog has no picture of.
         public string ResolveSkinImage(uint defindex, uint paintindex)
             => _skinImages.TryGetValue($"{defindex}_{paintindex}", out var image) ? image : "";
 

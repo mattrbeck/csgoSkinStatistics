@@ -78,6 +78,26 @@ public class ConstDataServiceTests
         }
     }
 
+    // A weapon with no finish - a vanilla knife, a stock gun - is an item of its own, and its picture
+    // is the only one the page has for it when it is opened by inspect link. Gloves, which are never
+    // without one, have the definitions from 4725 up.
+    [Fact]
+    public void ShippedCatalog_HasAPictureOfEveryWeaponWithNoFinish()
+    {
+        var root = FixtureModeFactory.RepositoryRoot;
+        using var images = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "skin-images.json")));
+        var weapons = images.RootElement.EnumerateObject()
+            .Select(entry => uint.Parse(entry.Name.Split('_')[0]))
+            .Where(defindex => defindex < 600)
+            .Distinct().ToArray();
+        var service = new ConstDataService(root);
+
+        Assert.Contains(7u, weapons);
+        Assert.Contains(507u, weapons);
+        Assert.All(weapons, defindex =>
+            Assert.Matches(@"^https://[^/]+\.steamstatic\.com/", service.ResolveSkinImage(defindex, 0)));
+    }
+
     [Fact]
     public void GetItemInformation_ShouldReturnCorrectItemInformation()
     {
