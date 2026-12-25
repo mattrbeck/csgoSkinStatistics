@@ -1,7 +1,7 @@
 """The pack as a page would be sent it: a few small files per item, instead of the bench's whole
 catalogue and PNGs.
 
-    python -I tools/build_site.py <pack> <render dir> <out dir> [--items 7_44,9_344 | --bench] [--jobs N] [--cache <dir>]
+    python -I tools/build_site.py <pack> <render dir> <out dir> [--items 7_44,9_344 | --bench] [--keep] [--jobs N] [--cache <dir>]
 
 It all goes in <out dir>/<FORMAT>/: raise FORMAT with any change that the site's script as it was could
 not read, and leave the old folder where it is for the tabs that are still open.
@@ -13,13 +13,21 @@ What one item reads (site/siteloader.js is the other half of this):
     w/<weapon>.<body>.bin            the body: mesh, its materials' textures, camera and lights
     w/<weapon>.<body>.pos.bin        the body's spray positions, for the finishes that project a pattern
     k/<paintindex>.bin               the finish: its record, paint values and textures
+    h/<paintindex>.bin               its artwork at the size the game has it (tools/sharp.py), where that shows: for
+                                     someone who looks closely, after the first frame (the list's h)
+    i/<defindex>_0.json              the same with no finish: a vanilla knife, a stock gun (tools/bare.py), on the
+                                     body's own files, and k/0.bin or, where the bare weapon has a colour
+                                     picture of its own, k/0.<defindex>.bin
     st.bin                           the StatTrak counter (tools/stattrak.py): only a StatTrak item asks for it
+    n/plate.bin                      the name tag (tools/nametag.py): only an item with a name asks for it; its
+                                     address is in the item's list (l)
     c/<charm>.json, c/m/, c/t/       a charm's record, its shape and its pictures (tools/charms.py): only an item with one asks
 
 A file has the hash of what is in it in its name, before its ending (w/7.hd.3fa9c1d0b2e4.bin), so whatever
 serves it may call it good for ever. Those that others are found by cannot: the .json of an item, a
 sticker and a charm, to be asked after each time, and scene.bin, which index.html names with a ?v=.
 To put a new build up, send the .json last: they name the rest. Files an older build named may stay.
+A whole build clears out the ones it has no use for; --keep leaves them.
 
 A .bin is  'SKB1' | u32 length | JSON header | payload, the header naming each payload file
 as [offset, length, mime]. A picture with transparency is two, its colour and then its
@@ -46,6 +54,7 @@ ROLE = {
     'base': (512, 45), 'ao': (512, 58), 'exponent': (512, 50), 'masks': (512, 45), 'occ': (512, 45), 'normal': (1024, 54, 'xy'),
     'pattern': (512, 70), 'rmp': (512, 58), 'ov': (512, 60), 'ovMask': (512, 58), 'ramp': (256, 85), 'glitter': None,
     'wear': (1024, 40), 'grunge2': (256, 45),
+    'nt.color': (512, 60), 'nt.rm': (256, 55),
     'st.color': (256, 55), 'st.rm': (256, 55), 'st.ao': (256, 58),
     'glove.map': (512, 62), 'glove.normal': (512, 76), 'glove.layer': (256, 58), 'glove.layernormal': (256, 74), 'glove.id': None,
 }
@@ -350,8 +359,23 @@ def main():
     cat = json.load(open(os.path.join(pack, 'catalog2.json')))
     J = lambda n: json.load(open(os.path.join(render, n)))
     paint, rig, era, cams, fits, scene = J('cs2paint.json')['kits'], J('iconrig.json'), J('iconera.json'), J('iconcams.json'), J('iconfit.json'), J('iconscene.json')
+    # how each weapon's own material goes over from dull to metal, where not as most do (cs2paint.json: bias)
+    bias = J('cs2paint.json').get('bias') or {}
+    for w in cat['weapons'].values():
+        for b in (w.get('bodies') or {}).values():
+            for p in b['parts']:
+                if bias.get(p['mat']): p['mb'] = bias[p['mat']]
     S = cat['shared']
     pairs = [(wk, str(k)) for wk, w in cat['weapons'].items() for k in w.get('skins', []) if str(k) in cat['kits'] and w.get('bodies')]
+    # paint index 0: every gun and knife with no finish on it
+    bp = os.path.join(pack, 'bare.json'); bare = json.load(open(bp)) if os.path.exists(bp) else None
+    if bare:
+        cat['kits']['0'] = bare['kit']; paint['0'] = bare['paint']
+        for wb, row in bare['base'].items():
+            wk, b = wb.split('|')
+            for p, name in zip(cat['weapons'][wk]['bodies'][b]['parts'], row):
+                if name: p['bare'] = name
+        pairs += [(wk, '0') for wk, w in cat['weapons'].items() if w.get('cls') != 'glove' and w.get('bodies')]
     whole = len(pairs)
     if '--items' in args:
         keep = set(args[args.index('--items') + 1].split(','))
@@ -368,10 +392,11 @@ def main():
 
     # what each body and each finish reads (SkinRenderer.setItem); a finish's own masks, normal
     # and occlusion stand in for its weapon's on the main material
+    own = lambda wk, kid, b: '0.%s' % cat['weapons'][wk]['defindex'] if kid == '0' and any(p.get('bare') for p in cat['weapons'][wk]['bodies'][b]['parts']) else kid      # which file of k/
     bodies, kits = {}, {}
     for wk, kid in pairs:
         w, k = cat['weapons'][wk], cat['kits'][kid]; glove = w.get('cls') == 'glove'; b = body_of(w, k)
-        bt = bodies.setdefault((wk, b), set()); kt = kits.setdefault(kid, set())
+        bt = bodies.setdefault((wk, b), set()); kt = kits.setdefault(own(wk, kid, b), set())
         if glove:
             for g in ('glove2', 'glove3'):
                 for key, v in (k.get(g) or {}).get('t', {}).items():
@@ -386,6 +411,7 @@ def main():
             for key in ('ao', 'base', 'exponent', 'normal', 'masks') if p.get('paint') else ('ao', 'base', 'exponent', 'normal'):
                 if X.get(key): bt.add(T.want(X[key], key))
             if p.get('paint') and X.get('occ'): bt.add(T.want(X['occ'], 'occ'))
+            if kid == '0' and p.get('bare'): kt.add(T.want(p['bare'], 'base'))
         for key, role in (('pattern', 'pattern'), ('masks', 'masks'), ('normal', 'normal'), ('ao', 'occ'), ('rmp', 'rmp'), ('ov', 'ov'), ('ovMask', 'ovMask'), ('ramp', 'ramp'), ('wear', 'wear'), ('grunge2', 'grunge2')):
             if k.get(key): kt.add(T.want(k[key], role))
         if (cq(kid) or {}).get('glit'): kt.add(T.want(S['glitter'], 'glitter'))
@@ -416,6 +442,13 @@ def main():
             spec = ROLE.get('st.' + key); dst = os.path.join(cache, name[:-4] + ('.x' if spec is None else '.%d.%d' % spec))
             encode((os.path.join(sd, name), dst, spec)); files.append((name,) + kept(dst))
         st_url = put('st.bin', bundle(dict(mesh=stk['mesh'], materials=stk['materials'], tex=stk['tex']), files))
+    # the name tag: one small bundle for every weapon, each one's mount points with it, as few items have a name
+    ntp, plate, nt = os.path.join(pack, 'nametag', 'nametag.json'), None, dict(mounts={})
+    if os.path.exists(ntp):
+        nt, nd = json.load(open(ntp)), os.path.dirname(ntp); os.makedirs(os.path.join(out, 'n'), exist_ok=True); files = [('mesh', open(os.path.join(nd, 'mesh.bin'), 'rb').read(), 'application/octet-stream')]
+        for key, name in nt['tex'].items():
+            spec = ROLE['nt.' + key]; dst = os.path.join(cache, name[:-4] + '.%d.%d' % spec); encode((os.path.join(nd, name), dst, spec)); files.append((name,) + kept(dst))
+        plate = put('n/plate.bin', bundle(dict(layout=nt['mesh'], mounts=nt['mounts'], left=nt['left'], text=nt['text'], tex=nt['tex']), files))
     mount = lambda wk, b: ((stk or {}).get('mounts', {}).get(wk) or {}).get(b)
     ihp = os.path.join(pack, 'inhand.json'); held = json.load(open(ihp)) if os.path.exists(ihp) else {}     # tools/inhand.py: how the game holds each body
 
@@ -495,7 +528,8 @@ def main():
         kc_w = {wk: put('c/w/%s.json' % cat['weapons'][wk]['defindex'], json.dumps(v, separators=(',', ':')).encode()) for wk, v in KC['hang'].items()}
     hang = lambda wk, b: b if b in ((KC or {}).get('hang', {}).get(wk) or {}) else None      # which of the gun's lists is this body's
 
-    unp = os.path.join(pack, 'unseen.json'); hidden = json.load(open(unp)) if os.path.exists(unp) else {}      # tools/unseen.mjs
+    unp = next((p for p in (os.path.join(pack, 'fp', 'unseen.json'), os.path.join(pack, 'unseen.json')) if os.path.exists(p)), None)
+    hidden = json.load(open(unp)) if unp else {}      # tools/unseen.mjs, less what a pulled bolt shows (tools/firstperson.py unseen)
     wurl, order = {}, {}
     for (wk, b), names in sorted(bodies.items()):
         w = cat['weapons'][wk]; meta = dict(w['bodies'][b]); old = meta.pop('old', None)
@@ -542,32 +576,47 @@ def main():
 
     kurl = {}
     for kid, names in sorted(kits.items()):
-        k = dict(cat['kits'][kid]); files = tex(names)
+        name, kid = kid, kid.split('.')[0]; k = dict(cat['kits'][kid]); files = tex(names)
         for wk, pm in (k.get('posmap') or {}).items():      # a finish's own position map, per vertex of one body, in that body's new order
             if (wk, pm['body']) in order:
                 oq = np.frombuffer(zlib.decompress(open(os.path.join(pack, pm['file']), 'rb').read()), '<u2').reshape(-1, 3)
                 files.append((pm['file'], deflate(guessed(even(oq, pm['omin'], pm['omax']), order[(wk, pm['body'])])), 'application/octet-stream'))
-        kurl[kid] = put('k/%s.bin' % kid, bundle(dict(id=kid, kit=k, paint=cq(kid)), files))
+        kurl[name] = put('k/%s.bin' % name, bundle(dict(id=kid, kit=k, paint=cq(kid)), files))
+
+    # ---- a finish's own pictures at the size the game has them (tools/sharp.py), where the difference shows: a file of its own,
+    # asked for by someone who looks closely (siteloader.js: sharpen). `kit` is what of the finish's record it stands in for.
+    shp = os.path.join(pack, 'sharp.json'); SH = json.load(open(shp)) if os.path.exists(shp) else {}; hurl, hsize = {}, []
+    if SH: os.makedirs(os.path.join(out, 'h'), exist_ok=True)
+    for kid in sorted({k for _, k in pairs} & set(SH)):
+        files, stands = [], {}
+        for m, f in sorted(SH[kid].items()):
+            b = open(os.path.join(pack, 'sharp', f), 'rb').read(); a = os.path.join(pack, 'sharp', f + '.a'); a = open(a, 'rb').read() if os.path.exists(a) else b''
+            stands[m] = f + '.avif'; files.append((stands[m], b + a, 'image/avif', int(m == 'normal'), len(a)))
+        hurl[kid] = put('h/%s.bin' % kid, bundle(dict(id=kid, kit=stands), files)); hsize.append(written[hurl[kid]])
 
     sizes = []
     for wk, kid in pairs:
         w, k = cat['weapons'][wk], cat['kits'][kid]; b = body_of(w, k); c = cq(kid) or {}; u = wurl[(wk, b)]
-        m = dict(s=scene_url, w=u['w'], k=kurl[kid], r=k['wearRemap'])      # r: the wear it can have (skin3d.js: real)
+        m = dict(s=scene_url, w=u['w'], k=kurl[own(wk, kid, b)], r=k['wearRemap'])      # r: the wear it can have (skin3d.js: real)
         if c.get('style') in (2, 5) or (c.get('ch') or {}).get('tri') or (k.get('posmap') or {}).get(wk): m['p'] = u['p']
         e = era.get(wk + '.' + b) or era.get(wk)
         if 'o' in u and e and kid not in (e.get('current') or []) and (e.get('old') or {}).get('pose'): m['o'] = u['o']
         if k.get('glove3'): m['g'] = g3[k['glove3']['fs']]
         if st_url and mount(wk, b): m['t'] = st_url
+        if plate and wk in nt['mounts']: m['l'] = plate
         if 'x' in u: m['x'] = u['x']
+        if kid in hurl: m['h'] = hurl[kid]
         if kc_v and hang(wk, b): m['c'] = [kc_w[wk], kc_v]
         # which builds of the shading program draw it (SkinRenderer._use): compiled while the files come in
-        m['n'] = 'g' if w.get('cls') == 'glove' else 'f' if not c else 'bl' if all(p.get('paint') for p in w['bodies'][b]['parts']) else 'bm'
+        m['n'] = 'g' if w.get('cls') == 'glove' else 'm' if kid == '0' else 'f' if not c else 'bl' if all(p.get('paint') for p in w['bodies'][b]['parts']) else 'bm'
         put('i/%s_%s.json' % (w['defindex'], kid), json.dumps(m, separators=(',', ':')).encode(), named=False)
         n = lambda url: written[url.split('?')[0]]
         sizes.append((w.get('cls') == 'glove', n(m['w']) + (n(m['p']) if 'p' in m else 0) + (n(m['o']) if 'o' in m else 0), n(m['k']), '%s_%s' % (w['defindex'], kid)))
-    if len(pairs) == whole:      # what an earlier build left that this one has no use for
-        for d, _, fl in os.walk(out):
+    if len(pairs) == whole and '--keep' not in args:      # what an earlier build left that this one has no use for; the folders other tools fill (m, f, v, set.json) are not this one's to clear
+        for d, sub, fl in os.walk(out):
+            if d == out: sub[:] = [n for n in sub if n in ('w', 'k', 'h', 'i', 's', 'c', 'n')]
             for f in fl:
+                if d == out and f.split('.')[0] not in ('scene', 'st', 'glove3', 'sizes'): continue
                 if os.path.relpath(os.path.join(d, f), out) not in written: os.remove(os.path.join(d, f))
     print('for View3d:Scene in appsettings.json, after the address they are served from: %d/%s' % (FORMAT, scene_url))
     json.dump(dict(scene=written['scene.bin'], items={i: [a, b] for _, a, b, i in sizes}), open(os.path.join(out, 'sizes.json'), 'w'))
@@ -575,6 +624,7 @@ def main():
     kb = lambda v: '%4.0f' % (v / 1e3)
     print('%d items: %d bodies, %d finishes; %.1f MB on disk without the cache' % (len(pairs), len(bodies), len(kits), sum(written.values()) / 1e6))
     print('scene.bin %s KB (reflections %s KB)' % (kb(written['scene.bin']), kb(len(envb))))
+    if hsize: print('%d finishes sharper: %.1f MB, median %s KB (p90 %s), largest %s KB' % (len(hsize), sum(hsize) / 1e6, kb(st.median(hsize)), kb(sorted(hsize)[len(hsize) * 9 // 10]), kb(max(hsize))))
     for glove in (False, True):
         rows = [r for r in sizes if r[0] == glove]
         if not rows: continue

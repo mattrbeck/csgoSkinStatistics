@@ -13,7 +13,7 @@ Tiger Tooth is (66, 40, 5) in items_game and (198, 136, 55) here.
 Reads ~/code/cs2-depot/extract (CS2_EXTRACT): vcompmat/, vmats/, and templates/data/*.kv3 - the
 DATA block of each workshop/paintkits/templates/*_template.vmat_c, printed with the VRF CLI
 (-b DATA; they do not decompile without archives the depot plan leaves out).
-Writes cs2paint.json beside the renderer: { kits: { <id>: { src, style, c, bright, rough, ... } } }
+Writes cs2paint.json beside the renderer: { bias: { <weapon material>: n }, kits: { <id>: { src, style, c, bright, rough, ... } } }
 with colours as sRGB 0-255, the encoding both sources and items_game use.
 """
 import glob, json, math, os, re, sys
@@ -21,14 +21,6 @@ import glob, json, math, os, re, sys
 RENDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EX = os.environ.get('CS2_EXTRACT', os.path.expanduser('~/code/cs2-depot/extract'))
 VMATS = os.path.join(EX, 'vmats/materials/models/weapons/customization/paints/vmats')
-
-
-# A recipe's "Use Roughness By Color" switch: the paint has a roughness per colour only where it is ticked, and else the one
-# number. read_loose takes what the recipe sets under that condition as if it always held, so 46 finishes that have it unticked
-# are given the four (all 0.6, the recipe's untouched default) for their own number (mostly 0.3). Put right here for the one
-# whose icons were checked when it was added (Zeus x27 Swamp DDPAT: colour difference 2.9 -> 2.0 light, 3.1 -> 2.3 medium,
-# 2.5 -> 2.4 heavy). Of the 45 others 37 come closer too and 8 further off (most that bring a roughness picture as well): still to do.
-BY_COLOUR_OFF = {'1297'}
 
 
 def num(s):
@@ -65,8 +57,12 @@ def read_template(path):
 
 
 def read_loose(text):
-    """Every loose variable of a composite recipe, last one wins. Colours come as 0-255."""
-    out = {}
+    """Every loose variable of a composite recipe, last one wins. Colours come as 0-255.
+    Only what stands before the recipe's mutators: those SET values too, each under a condition
+    (a roughness per colour only where "Use Roughness By Color" is ticked), and read as if they
+    always held they gave 45 finishes the recipe's four untouched defaults for their one
+    roughness. The switches they test are loose variables themselves, and record() asks those."""
+    out = {}; text = text.split('m_vecPropertyMutators', 1)[0]
     for blk in re.split(r'\n\s*\{\s*\n\s*m_strName = ', text)[1:]:
         name = re.match(r'"([^"]+)"', blk)
         typ = re.search(r'm_nVariableType = "LOOSE_VARIABLE_TYPE_([A-Z0-9_]+)"', blk)
@@ -188,7 +184,8 @@ def spray(p, tpl):
     recipe when "use paint by number masks" is unticked). ht: the halftone screen
     (F_SPRAYPAINT_HALFTONE, set by the sp_halftone recipes) - the pattern's alpha sampled three
     more times at the pattern's rotation plus an offset each, weighed by the cavity and cut at
-    two thresholds; the levels are stored the way the shader's expression turns them
+    two thresholds; cut is where the cavity stops counting as open, read only when the screen sits
+    in the cavities; the levels are stored the way the shader's expression turns them
     (-x, -log2(1 - y), 2 - z)."""
     out = {}
     if p.get('g_bUsePaintByNumberMasks'):
@@ -197,6 +194,7 @@ def spray(p, tpl):
         lv = (p.get('g_vHalftonePatternLevels') or [0, 0.5, 1])[:3]
         th = (p.get('g_vHalftoneThresholds') or [0, 1])[:2]
         out['ht'] = dict(cav=1 if p.get('g_bHalftoneInCavity') else 0,
+                         cut=round(float(p.get('g_fHalftoneCavityCutoff', 1)), 4) if p.get('g_bHalftoneInCavity') else 1,
                          lv=[round(-lv[0], 4), round(-math.log2(max(1e-4, 1 - lv[1])), 4), round(2 - lv[2], 4)],
                          th=[round(x, 4) for x in th],
                          rot=[round(float(p.get('g_flHalftoneRotationOffset' + a, 0)), 2) for a in 'ABC'])
@@ -237,7 +235,7 @@ def record(src, p, style, fx=None):
     for key, name in (('soft', 'g_fWearSoftness'), ('pearlMetal', 'g_bPearlescentOnMetallicOnly'), ('bias', 'g_bBiasSpray')):
         if p.get(name):
             r[key] = round(p[name], 4) if isinstance(p[name], float) else p[name]
-    if p.get('F_PEARLESCENCE_MASK') and isinstance(p.get('TexturePearlescenceMask', p.get('g_tPearlescenceMask')), str) and 'default' not in p.get('TexturePearlescenceMask', p.get('g_tPearlescenceMask')):
+    if p.get('F_PEARLESCENCE_MASK') and p.get('g_bUsePearlescenceMask', 1) and isinstance(p.get('TexturePearlescenceMask', p.get('g_tPearlescenceMask')), str) and 'default' not in p.get('TexturePearlescenceMask', p.get('g_tPearlescenceMask')):
         r['pearlTex'] = 1
     # a texture of its own for roughness or metalness: the scalar is then not the whole story
     tex = lambda flag, name: bool(p.get(flag)) and isinstance(p.get(name), str) and 'default' not in p[name]
@@ -278,8 +276,6 @@ def main():
             # item schema's style says otherwise for sixteen of them (Rose Nacre is 'custom paint' there).
             loose = read_loose(text); p = dict(templates[tpl]); p.update(loose)
             r = record('tpl:' + tpl.replace('_template', ''), p, 0, copied(text, dict(exposed_params=loose, paint=templates[tpl])))
-            if kid in BY_COLOUR_OFF and not p.get('g_bUseRoughnessByColor'):
-                r.pop('roughBy', None)
             for key, v in (('ov', overlay(p, text)), ('ch', hardening(p, text))):
                 if v:
                     r[key] = v
@@ -305,8 +301,16 @@ def main():
             if roll:
                 r['roll'] = roll
         out[kid] = r; kinds[r['src']] = kinds.get(r['src'], 0) + 1
-    json.dump(dict(note='CS2 paint values per finish, from tools/cs2paint.py. Colours are sRGB 0-255. style is CS2\'s F_PAINT_STYLE (the CS:GO style less one).', kits=out),
+    # How a weapon's own material splits its colour between dull and metal: colour x (1 - metalness)
+    # to this power. Two for nearly all; the finish's composite keeps the weapon's.
+    bias, mats = {}, {p['mat'] for w in cat['weapons'].values() if w['cls'] != 'glove' for b in w['bodies'].values() for p in b['parts']}
+    for f in glob.glob(os.path.join(EX, 'game/**/*.vmat'), recursive=True):
+        n = os.path.basename(f)[:-5]; m = n in mats and 'composite' not in f and re.search(r'g_flMetalnessTransitionBias"?\s+"([\d.]+)"', open(f, errors='replace').read())
+        if m and float(m[1]) != 2:
+            bias[n] = float(m[1])
+    json.dump(dict(note='CS2 paint values per finish, from tools/cs2paint.py. Colours are sRGB 0-255. style is CS2\'s F_PAINT_STYLE (the CS:GO style less one). bias: the metalness bias of the weapon materials whose own is not 2.', bias=dict(sorted(bias.items())), kits=out),
               open(os.path.join(RENDER, 'cs2paint.json'), 'w'), separators=(',', ':'))
+    print('metalness bias:', bias)
     print(len(out), 'finishes;', kinds, '; missing', miss)
     print(sum('roll' in r for r in out.values()), 'with their own roll bounds:', [k for k, r in out.items() if 'roll' in r])
     print(sum('ov' in r for r in out.values()), 'with an overlay,', sum('ch' in r for r in out.values()), 'with a case-hardening ramp,',

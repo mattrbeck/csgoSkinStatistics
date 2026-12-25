@@ -10,6 +10,8 @@
    z up - because that is the space the icon rig is written in. `p2s` takes packed to Source. */
 
 import { CHARMS } from './charms.js';
+import { NAMETAG } from './nametag.js';
+import { MAPS } from './mapscene.js';
 
 const DEG = Math.PI / 180;
 const INCH = 0.0254;
@@ -171,6 +173,17 @@ void main(){
   gl_Position=uBake==1?vec4((aUV-uBakeTile)*2.0-1.0,0.0,1.0):uViewProj*vec4(vPos,1.);
 }`;
 
+/* A map's own tone step, from exposed light to the screen (post_process.vcs; tools/mapscene.py: Tone): the filmic curve, sRGB, then
+   the map's colour table, which lies in layer 8 of its surroundings' texture as 8 by 4 slices of 32 x 32, blue from slice to slice. */
+export const MAP_TONE = `uniform vec4 uTone[2];   /* A, B, C x B, the white scale (0: no map); D x E, D x F, E / F, whether there is a table */
+vec3 mapSlice(vec2 p, float n){ return textureLod(tEnv,vec3(p+vec2(mod(n,8.0)*0.125,floor(n*0.125)*0.25),8.0),0.0).rgb; }
+vec3 mapTone(vec3 c){
+  c=max(c,0.0)*2.8;
+  c=l2s(((c*(uTone[0].x*c+uTone[0].z)+uTone[1].x)/(c*(uTone[0].x*c+uTone[0].y)+uTone[1].y)-uTone[1].z)*uTone[0].w);
+if(uTone[1].w<0.5) return c;
+  c*=31.0; float n=min(floor(c.b),30.0); vec2 p=(c.rg+0.5)/vec2(256.0,128.0);
+return mix(mapSlice(p,n),mapSlice(p,n+1.0),c.b-n);
+}`;
 const FS = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
@@ -249,7 +262,7 @@ uniform float uChOn, uChTri; uniform vec3 uCh; uniform vec4 uChBy;
    Halftone: the pattern's alpha at three more rotations is a screen of dots; each layer shows
    where its dots, weighed by how open the surface is, pass two thresholds. Bias: the surface
    normal that picks between the three projections is read gamma-encoded. */
-uniform float uAllMasks, uHt, uHtCav, uSprayBias; uniform vec4 uHtM[3]; uniform vec2 uHtT[3]; uniform vec3 uHtLv; uniform vec2 uHtTh;
+uniform float uAllMasks, uHt, uHtCav, uHtCut, uSprayBias; uniform vec4 uHtM[3]; uniform vec2 uHtT[3]; uniform vec3 uHtLv; uniform vec2 uHtTh;
 uniform float uLMinR[6];   /* per light: the least roughness its highlight is drawn with - how the game gives a light a size */
 /* the icon scene itself (iconscene.json, read from the game's map): what a surface mirrors, one layer per roughness;
    the turn from our frame into the scene's; the ambient probe; what the game divides the mirror picture by */
@@ -316,6 +329,7 @@ vec3 envCube(vec3 d, float r){
   float l=clamp(r,0.0,1.0)*7.0, l0=floor(l);
   return mix(texture(tEnv,vec3(uv,l0)).rgb, texture(tEnv,vec3(uv,min(l0+1.0,7.0))).rgb, l-l0);
 }
+${MAP_TONE}
 float D_ggx(float nh, float a){ float a2=a*a; float d=nh*nh*(a2-1.0)+1.0; return a2/(3.14159265*d*d+1e-6); }
 float V_smith(float nl, float nv, float a){ float k=a*0.5; return 0.25/((nl*(1.0-k)+k)*(nv*(1.0-k)+k)+1e-5); }
 vec3 F_schlick(vec3 f0, float vh){ return f0+(1.0-f0)*pow(1.0-vh,5.0); }
@@ -348,6 +362,13 @@ vec4 sprayTap(vec3 P, vec2 bl, vec4 m, vec2 t){
   vec4 tZ=texture(tPat,vec2(dot(P.yx,m.xy),dot(P.yx,m.zw))+t);
   return mix(mix(tX,tY,bl.x),tZ,bl.y);
 }
+/* the finish's own roughness and pearlescence mask on sprayed paint are projected as its pattern is */
+vec3 sprayKit(vec3 P, vec2 bl, vec4 m, vec2 t){
+  vec3 tX=texture(tKit,vec2(dot(P.yz,m.xy),dot(P.yz,m.zw))+t).rgb;
+  vec3 tY=texture(tKit,vec2(dot(P.xz,m.xy),dot(P.xz,m.zw))+t).rgb;
+  vec3 tZ=texture(tKit,vec2(dot(P.yx,m.xy),dot(P.yx,m.zw))+t).rgb;
+  return mix(mix(tX,tY,bl.x),tZ,bl.y);
+}
 const vec3 LV_OV=vec3(0.045,0.737,0.85);
 vec3 ovLevel(vec3 n, float top){
   return max((n*LV_OV.x*1.732/length(n))/dot(n,LUM), n*mix(LV_OV.x,LV_OV.z,clamp(pow(max(top,0.0),LV_OV.y),0.0,1.0)));
@@ -374,9 +395,29 @@ vec2 envBRDF(float r, float nv){
 }
 
 #pragma EXTRA_BLOCK
+#ifdef SPEC_WET
+uniform vec3 uRain;   /* seconds it has rained; how hard; how wet it leaves things */
+#define tDrops tOvMask
+#endif
 void main(){
   vec2 bUV=fract(vUV);
   vec2 dUVx=dFdx(vUV), dUVy=dFdy(vUV);
+#ifdef SPEC_WET
+  /* ---- rain, from csgo_weapon's own code (the block on g_flRainExposureToSkyWetness). One picture of drops is laid over the
+     weapon's UVs: their slope in r and g, where each stands in its ten-second turn in b, their height in a. A drop is there from one
+     moment to the next, dries over two and a half seconds, and the texture under it is seen through it. Drawn for a map where it
+     rains, at a spot under the sky (mapscene.js); the picture is in the place of a texture nothing reads by then. ---- */
+  float wK, wDrop, wPhase; vec2 wN;
+  {
+    float per=length(cross(vec3(dUVx,0.0),vec3(dUVy,0.0)))/max(6.4516e-8,length(cross(dFdx(vPos),dFdy(vPos))));   /* of the picture, over so much of the weapon: metres here, inches in the game */
+    vec4 d=texture(tDrops,vUV*(per<0.002*1550.0031?7.5:2.5));
+    wN=d.xy*2.0-1.0; wN.y=-wN.y; wPhase=d.z;
+    wK=clamp((uRain.z*0.25-fract(wPhase+uRain.x*0.1*uRain.y*uRain.y))*5.0/(uRain.z+0.001),0.0,1.0)*clamp(((uScene*normalize(vNrm)).z+0.75)*4.0,0.0,1.0);
+    wDrop=wK*d.w;
+  }
+  vec2 wetUV=vUV-wN*0.02*wDrop;
+#define vUV wetUV
+#endif
   vec3 albedo; float paintMask; float rough; float metal; vec3 f0; float aoLight=1.0; float mGain=1.0; float phExp=16.0; float phK=0.0; float sheen=0.0; float lvl=1.0; vec3 dbg=vec3(0.0); float pearlM=0.0; float cloth=0.0; vec3 gloveTn=vec3(0.0,0.0,1.0); float cutA=1.0;
 
 #ifdef SPEC_STICKER
@@ -477,8 +518,9 @@ void main(){
       float pw=uSprayPow<0.0?7.0:uSprayPow;
       vec2 bl=vec2(pow(abs(ON.y),pw)*min(uSprayBlend.x,1.0),pow(abs(ON.z),pw)*min(uSprayBlend.y,1.0));
       pat=sprayTap(P,bl,uSprayM,uSprayT);
+      if(cs==2&&uKitUV.x+uKitUV.z>0.5){ kitT=mix(kitT,sprayKit(P,bl,uSprayM,uSprayT),step(0.5,uKitUV)*vec3(1.0,0.0,1.0)); kRough=mix(uPRough,kitT.r,uKitHas.x); }
       if(ht){
-        float lev=hstep(uHtLv.x,uHtLv.z,pow(max(cav*ao2*2.0,0.0),uHtLv.y));
+        float lev=hstep(uHtLv.x,uHtLv.z,pow(max(min(cav,uHtCut)*ao2*2.0,0.0),uHtLv.y));
         float k=((uHtCav>0.5)==(uHtTh.x>uHtTh.y))?lev:1.0-lev;
         vec3 v=pat.rgb*k*vec3(sprayTap(P,bl,uHtM[0],uHtT[0]).a,sprayTap(P,bl,uHtM[1],uHtT[1]).a,sprayTap(P,bl,uHtM[2],uHtT[2]).a);
         pat.rgb=vec3(hstep(uHtTh.x,uHtTh.y,v.r),hstep(uHtTh.x,uHtTh.y,v.g),hstep(uHtTh.x,uHtTh.y,v.b));
@@ -687,7 +729,7 @@ void main(){
       }
     }
     /* where pearlescence acts: the paint that is left, times the finish's own mask if it has one */
-    pearlM=paintMask; if(uKitHas.z>0.5){ float pm=paintMask*kitT.b; pearlM=uKitUV.z>0.5?pm:pm*pm; }
+    pearlM=paintMask; if(uKitHas.z>0.5){ float pm=paintMask*kitT.b; pearlM=uKitUV.z>0.5||uCsStyle==0?pm:pm*pm; }
     if(hasOv) pearlM=max(0.0,mix(pearlM,uOvMat.z-ovW,ovK));     /* the overlay brings its own */
     if(uNoPaint>0.5){ albedo=cBase; rough=rmB.x; metal=rmB.y; paintMask=0.0; pearlM=0.0; }   /* scopes, lenses, shells: the bare material */
     rough=clamp(rough,0.0,1.0); metal=clamp(metal,0.0,1.0);
@@ -834,6 +876,19 @@ void main(){
   }
 #endif
 
+#ifdef SPEC_WET
+  /* what the water does to the surface: wet paint is darker and deeper in colour, and smooth */
+  float wGlob=clamp(uRain.z,0.0,1.0), wDull=clamp((rough-0.75)*4.0,0.0,1.0);
+#ifdef SPEC_STICKER
+  wDull=0.0;   /* a sticker lies on the wet surface with its own colour and gloss: only the drops show on it */
+#endif
+  float wDamp=(clamp(wDrop+wGlob*0.5,0.0,1.0)*(wDull*0.75+0.25))*wGlob;
+  wK*=1.0-wDull; float wBead=wDrop*(1.0-wDull);
+#ifndef SPEC_STICKER
+  albedo=mix(albedo,pow(max(albedo,0.0),vec3(1.6))*0.6,wDamp);
+  rough=mix(rough,0.1,aoLight*clamp(wBead*4.0+(cos((wPhase+uRain.x*0.2)*6.2831853)*0.5+0.5)*wGlob*0.2+uRain.z*0.4,0.0,1.0));
+#endif
+#endif
   vec3 Ng=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 V=normalize(uEye-vPos);
   if(dot(Ng,V)<0.0) Ng=-Ng;
@@ -842,7 +897,7 @@ void main(){
   if(dot(N,Ng)<0.0) N=-N;
   N=normalize(mix(N,Ng,uFlatNormals));
   /* N0: the shading normal before glitter tilts it; Nvx: the surface's own, with no normal map */
-  vec3 N0=N, Nvx=N, glR=vec3(0.0); float glZ=1.0, glW=0.0;
+  vec3 N0=N, Nvx=N, Nc=N, glR=vec3(0.0);   /* Nc: what the highlights go by. The water's surface, where there is water; everywhere else, N */ float glZ=1.0, glW=0.0;
   float gI=uCs2==1&&uIsGlove==0?pearlM*min(1.0,uGlit.x):0.0;
   if(uNrmMap>0.0){
     vec3 tn=texture(tNrm,vUV).xyz*2.0-1.0; tn.y*=uNrmFlip;
@@ -850,7 +905,7 @@ void main(){
 #ifdef SPEC_STICKER
     tn=vec3(skNt.x,skNt.y*uNrmFlip,skNt.z);   /* the weapon's own relief, coarsened, with the sticker's on it */
 #endif
-    vec3 dp1=dFdx(vPos), dp2=dFdy(vPos); vec2 du1=dFdx(vUV), du2=dFdy(vUV);
+    vec3 dp1=dFdx(vPos), dp2=dFdy(vPos); vec2 du1=dUVx, du2=dUVy;
     vec3 p2=cross(dp2,N), p1=cross(N,dp1);
     vec3 T=p2*du1.x+p1*du2.x, B=p2*du1.y+p1*du2.y;
     float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
@@ -870,7 +925,18 @@ void main(){
       glZ=gn.z*gn.z; glW=g.w;
       tm+=g4*(0.04*gI*clamp(1.0-min(gd.x,gd.y)*40.0,0.0,1.0));
     }
+#ifdef SPEC_WET
+    float wz=sqrt(1.0-clamp(dot(wN,wN),0.0,1.0)); vec3 wn=vec3(wN.x,wN.y*uNrmFlip,wz), wB=N0;
+#ifdef SPEC_STICKER
+    vec3 wt=texture(tNrm,vUV).xyz*2.0-1.0; wt.y*=uNrmFlip; wB=normalize(TBN*wt);   /* the water lies on the weapon's relief, not the sticker's */
+#endif
+    Nc=mix(normalize(mix(N,wB,1.0+wDamp*1.5)),normalize(TBN*wn),wK);
+    tm=mix(tm,wn*vec3(-1.0,-1.0,1.0),wK*0.25);
+#endif
     N=normalize(TBN*tm);
+#ifndef SPEC_WET
+    Nc=N;
+#endif
   }
 
   if(uMode==1){ frag=vec4(l2s(albedo),1.0); return; }
@@ -895,7 +961,7 @@ void main(){
        dims the ambient light and ALL specular light, direct included, but not direct diffuse.
        What is not in the shader files is the scene: the ambient probe, the reflection cube
        and the tone curve are fitted stand-ins. ---- */
-    float nvr=dot(N,V), nv2=max(nvr,0.0);
+    float nvr=dot(Nc,V), nv2=max(nvr,0.0);
     vec3 alb=albedo;
     if(uPearl!=0.0){
       /* pearlescence: the paint's hue turned about the grey axis by an angle that grows
@@ -971,10 +1037,16 @@ void main(){
       att*=shadowOf(i); if(att<=0.0) continue;
       vec3 H=normalize(L+V);
       float ri=max(r,uLMinR[i]), al=ri*ri; float kk=(ri+1.0)*(ri+1.0)*0.125;
-      float nh=dot(N,H), d=al/(nh*nh*(al*al-1.0)+1.0);
+      float nh=dot(Nc,H), d=al/(nh*nh*(al*al-1.0)+1.0);
       vec3 F=F0+(1.0-F0)*pow(max(1e-6,1.0-max(0.0,dot(L,H))),5.0);
       vec3 lc=uLCol[i]*att;
+#ifdef SPEC_WET
+      /* a drop is lit from inside: brighter on its far side, and round it */
+      float wb=clamp(wBead*2.0,0.0,1.0), we=dot(Nc,L);
+      dAcc+=mix(nl,((0.5+nl*0.5)+pow(1.0-clamp(we,0.0,1.0),4.0))*clamp((we+0.2)*4.0,0.0,1.0)*clamp(mix(dot(mix(N,Nc,10.0),L),1.0,wb),0.0,1.0),wb)*lc;
+#else
       dAcc+=nl*lc;
+#endif
       float sp=d*d/(4.0*(nl*(1.0-kk)+kk)*(nv2*(1.0-kk)+kk));
       if(cloth>0.0){ float ac=max(ri*ri,1e-5), nvc=clamp(nv2+0.001,0.0,1.0); sp=mix(sp,(((2.0+1.0/ac)*pow(max(1.0-nh*nh,0.0),0.5/ac))/((nl+nvc)-(nl*nvc)))*0.125*nl,cloth); }
       sAcc+=F*sp*nl*lc;
@@ -1001,7 +1073,7 @@ void main(){
     col+=sAcc*uSpecGain*mix(1.0+F0*(2.0*r*r*r*r)*nv2,vec3(1.0),cloth)*aoLight*ct;
     /* the reflection: toward the mirror direction for a smooth surface, the normal for a rough one */
     float r2=r*r, sm=clamp(1.0-r2,0.0,1.0);
-    vec3 Rr=normalize(mix(N,reflect(-V,N),sm*(sqrt(sm)+r2)));
+    vec3 Rr=normalize(mix(Nc,reflect(-V,Nc),sm*(sqrt(sm)+r2)));
     vec3 env=mix(studio(Rr,r),amb0*max(1.0+dot(Rr,uAmbDir),0.0),uEnvFlat);
     /* the scene's cube, scaled the way the game does: by the ambient light on this face over
        the cube's own light on it, and no further than a cap that rises with roughness,
@@ -1010,7 +1082,7 @@ void main(){
        on one turned up (the cube is dim overhead), and 0.6 to 0.9 on a face turned sideways,
        as a weapon's are in its icon: uEnvCap is (A, B, a multiplier on the scale), and
        (0, 1, 1) would be the cube never scaled above 1 (DEFAULT_LOOK.envCapA) */
-    if(uEnvReal>0.5) env=envCube(uScene*Rr,r)*mix(1.0,min(uEnvCap.z*dot(ambS,vec3(0.2125,0.7154,0.0721))/max(dot(uEnvNorm,Ns),1e-4),max(r*uEnvCap.x+uEnvCap.y,1.0)),uEnvNormOn);
+    if(uEnvReal>0.5) env=envCube(uScene*Rr,r)*mix(1.0,min(uEnvCap.z*dot(ambS,vec3(0.2125,0.7154,0.0721))/max(dot(uEnvNorm,vec4(uScene*Nc,1.0)),1e-4),max(r*uEnvCap.x+uEnvCap.y,1.0)),uEnvNormOn);
     col+=env*uEnvGain*(sw+ms)*aoLight*ct;
     col+=albedo*uSt.x;
 #ifdef SPEC_STICKER
@@ -1031,7 +1103,7 @@ void main(){
     col=mix(col, col/(1.0+col)*(1.0+uToneShoulder), step(1e-4,uToneShoulder)*0.999);
   /* or, given as a negative number, a knee: straight up to it, so the middle keeps its contrast, then bent to approach white */
   if(uToneShoulder<0.0){ float k=-uToneShoulder; col=mix(col, k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))), step(vec3(k),col)); }
-    frag=vec4(l2s(col),uSt.y>0.0?clamp((cutA-uSt.y)/max(fwidth(cutA),1e-4)+0.5,0.0,1.0):1.0);
+    frag=vec4(uTone[0].w>0.0?mapTone(col):l2s(col),uSt.y>0.0?clamp((cutA-uSt.y)/max(fwidth(cutA),1e-4)+0.5,0.0,1.0):1.0);
 #ifdef SPEC_STICKER
     frag.a=skA;
 #endif
@@ -1087,7 +1159,7 @@ void main(){
   col=mix(col, col/(1.0+col)*(1.0+uToneShoulder), step(1e-4,uToneShoulder)*0.999);
   /* or, given as a negative number, a knee: straight up to it, so the middle keeps its contrast, then bent to approach white */
   if(uToneShoulder<0.0){ float k=-uToneShoulder; col=mix(col, k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))), step(vec3(k),col)); }
-  frag=vec4(l2s(col),1.0);
+  frag=vec4(uTone[0].w>0.0?mapTone(col):l2s(col),1.0);
 }`;
 
 /* The depth-only pass a shadow map is drawn with, and the matrix a light sees the item through:
@@ -1142,9 +1214,9 @@ void main(){
   input_5=vec3(0.0,0.0,1.0); input_6=vec4(1.0,0.0,0.0,1.0);
   gl_Position=vec4(uv*2.0-1.0,0.0,1.0);
 }`;
-const GLOVE3_MAPS = ['LayerId', 'TintId', 'ObjectProperties', 'Normal', 'Pattern', 'PatternProperties'];
-const GLOVE3_LAYERS = ['Surface', 'SurfaceNormal', 'SurfaceProperties', 'Substrate', 'SubstrateNormal', 'SubstrateProperties', 'Damage', 'Grime'];
-const GLOVE3_SRGB = ['Surface', 'Substrate', 'Grime', 'Pattern'];   /* colour: the game reads these through an sRGB format */
+export const GLOVE3_MAPS = ['LayerId', 'TintId', 'ObjectProperties', 'Normal', 'Pattern', 'PatternProperties'];
+export const GLOVE3_LAYERS = ['Surface', 'SurfaceNormal', 'SurfaceProperties', 'Substrate', 'SubstrateNormal', 'SubstrateProperties', 'Damage', 'Grime'];
+export const GLOVE3_SRGB = ['Surface', 'Substrate', 'Grime', 'Pattern'];   /* colour: the game reads these through an sRGB format */
 
 /* Fills the texels of a baked composite that no triangle covered from the covered ones around
    them, uStep texels away: run a few times with a growing step, each UV island grows a margin. */
@@ -1327,6 +1399,14 @@ function lightMatrix(l, c, r) {
   return m4mul(proj, view);
 }
 
+/* The way the lights were set up in, for a viewer who has since turned `heading` degrees to the right and `pitch` up (the first-person
+   view): the camera's own basis is where they look now, and the lights stay where they were. */
+function faced(b, { heading = 0, pitch = 0 }) {
+  if (!heading && !pitch) return b;
+  const [h, p] = [heading, pitch].map(x => x * Math.PI / 180), mix = (u, x, v, y) => u.map((c, i) => c * x + v[i] * y);
+  const level = mix(b.fwd, Math.cos(p), b.up, -Math.sin(p));
+  return { right: mix(b.right, Math.cos(h), level, Math.sin(h)), up: mix(b.up, Math.cos(p), b.fwd, Math.sin(p)), fwd: mix(level, Math.cos(h), b.right, -Math.sin(h)) };
+}
 /* The showcase rig: three directional lights fixed to the CAMERA, so the weapon is lit the
    same way from any angle - a broad key from upper left, a weak fill from the right, and a
    cool light from behind that edges the outline. Each is [right, up, toward-camera]. */
@@ -1559,6 +1639,9 @@ export const showLook = style => Object.assign({}, SHOW_LOOK, SHOW_STYLE[style =
    the frame 1.64 in down, 0.06 in left. Why the game's differs is not in the files read so far. */
 const GLOVE_STAGE = { dolly: 2.67, shift: [-0.06, -1.64] };
 
+/* the builds of the program that light a weapon, its stickers or what hangs on it (see _link) */
+const WETS = ['light', 'mixed', 'sticker'];
+
 export class SkinRenderer {
   constructor(canvas, packUrl, catalog, cams, fits, opts = {}) {
     this.canvas = canvas; this.packUrl = packUrl; this.catalog = catalog; this.cams = cams; this.fits = fits || {}; this.era = {};
@@ -1589,7 +1672,7 @@ export class SkinRenderer {
     const j = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
     const opt = u => u ? j(u).catch(() => ({})) : {};
     const [catalog, cams, fits, phong, spray, metal, paint, rig2, era] = await Promise.all([j(packUrl + catalogName), j(camsUrl), opt(fitsUrl), opt(phongUrl), opt(sprayUrl), opt(metalUrl), opt(paintUrl), opt(rigUrl), opt(eraUrl)]);
-    const R = new SkinRenderer(canvas, packUrl, catalog, cams, fits); R.phong = phong; R.spray = spray.weapons || {}; R.catch = metal.weapons || {}; R.paint = paint.kits || {}; R.rig2 = rig2; R.era = era;
+    const R = new SkinRenderer(canvas, packUrl, catalog, cams, fits); R.phong = phong; R.spray = spray.weapons || {}; R.catch = metal.weapons || {}; R.paint = paint.kits || {}; R.rig2 = rig2; if (paint.bias) for (const w of Object.values(catalog.weapons)) for (const b of Object.values(w.bodies || {})) for (const p of b.parts) if (paint.bias[p.mat]) p.mb = paint.bias[p.mat]; R.era = era;
     /* a finish's second kit (tools/add_twins.py) paints as the first: it takes that kit's entries where it has none of its own */
     for (const [id, k] of Object.entries(catalog.kits)) if (k.twin) for (const t of [R.phong, R.paint]) if (t && t[k.twin] && !t[id]) t[id] = t[k.twin];
     if (sceneUrl) await R._scene(sceneUrl).catch(e => console.warn('icon scene', e));
@@ -1623,9 +1706,10 @@ export class SkinRenderer {
        bake    only composites a weapon's finish into its texture
        light   only lights what was composited (every part of the weapon is painted)
        mixed   lights it, and composites the unpainted parts per pixel
-       full    everything: gloves, the CS:GO shading, the bench's other views */
-  _link(kind) {
-    const gl = this.gl, def = { full: '', bake: '#define SPEC_CS2\n#define SPEC_BAKE 1\n', light: '#define SPEC_CS2\n#define SPEC_BAKE 2\n', mixed: '#define SPEC_CS2\n', glove: '#define SPEC_GLOVE\n#define SPEC_BAKE 0\n',
+       full    everything: gloves, the CS:GO shading, the bench's other views
+     and those that light, once more with -wet after the name: the same, in the rain */
+  _link(name) {
+    const gl = this.gl, wet = name.endsWith('-wet'), kind = wet ? name.slice(0, -4) : name, def = (wet ? '#define SPEC_WET\n' : '') + { full: '', bake: '#define SPEC_CS2\n#define SPEC_BAKE 1\n', light: '#define SPEC_CS2\n#define SPEC_BAKE 2\n', mixed: '#define SPEC_CS2\n', glove: '#define SPEC_GLOVE\n#define SPEC_BAKE 0\n',
       sticker: '#define SPEC_CS2\n#define SPEC_BAKE 2\n#define SPEC_STICKER\n', liquid: '#define SPEC_CS2\n#define SPEC_BAKE 2\n#define SPEC_LIQUID\n' }[kind];
     const prog = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([type, src]) => {
       const x = gl.createShader(type); gl.shaderSource(x, src.replace('#pragma EXTRA_BLOCK', kind === 'sticker' ? this._stkSrc : kind === 'liquid' ? this._lqSrc : '').replace('\n', '\n' + def)); gl.compileShader(x); gl.attachShader(prog, x); return x; });
@@ -1633,7 +1717,7 @@ export class SkinRenderer {
     return { prog, sh, u: null };
   }
   _use(kind) {
-    const gl = this.gl, P = this._progs[kind] || (this._progs[kind] = this._link(kind));
+    const gl = this.gl, wet = this._wet = this._rains && WETS.includes(kind), name = wet ? kind + '-wet' : kind, P = this._progs[name] || (this._progs[name] = this._link(name));
     if (!P.u) {
       if (!gl.getProgramParameter(P.prog, gl.LINK_STATUS)) throw new Error(kind + ': ' + (P.sh.map(x => gl.getShaderInfoLog(x)).join('') || gl.getProgramInfoLog(P.prog)));
       gl.useProgram(P.prog); P.u = {};
@@ -1665,7 +1749,7 @@ export class SkinRenderer {
   }
   /* Which build draws the current item (see _use). */
   _kind(it, look, mode) {
-    if (this._over) return this._over;   /* a pass over the frame before it: its stickers, or a charm's liquid */
+    if (this._over) return this._over === 'hands' ? 'glove' : this._over;   /* a pass over the frame before it: its stickers, a charm's liquid, or the hands that hold it (firstperson.js) */
     if (!this.split || it._wide) return 'full';
     if (it.glove) return (it.g2tex || it.g3) && look.glove2 !== 0 ? 'glove' : 'full';   /* a glove lit from the game's own composite: none of the weapon paint */
     if (!this.paint[it.kitId] || !(look.pbr ?? 1) || !(look.bake ?? 1)) return 'full';
@@ -1902,7 +1986,7 @@ export class SkinRenderer {
     gl.bindVertexArray(this._gvao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST);
     for (let i = 0; i < it.g3.tex.length; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(i < GLOVE3_MAPS.length ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, null); }
-    if (this._env) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._env); }   /* this program reads fourteen textures: give the scene's own back its unit */
+    if (this._env) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._envNow || this._env); }   /* this program reads fourteen textures: give the scene's own back its unit */
     tgt.tex.forEach(t => { gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); });
     tgt.key = key; tgt.placed = { layers: v.slice(0, 8), pattern: [v[9], v[10], v[8]], damage: [v[12], v[13], v[11]], grime: [v[15], v[16], v[14]], flip };
     return tgt;
@@ -2130,7 +2214,7 @@ export class SkinRenderer {
   _stDraw(it, st, L) {
     const gl = this.gl, U = n => this.U(n), S = this._st, T = S.tex;
     gl.bindVertexArray(st.vao);
-    gl.uniform1i(U('uBake'), 2); gl.uniform1f(U('uHasOcc'), 1); gl.uniform4f(U('uGlit'), 0, 0, 0, 0); gl.uniform3f(U('uIrid'), 0, 0, 0); gl.uniform1f(U('uPearl'), 0);
+    gl.uniform1i(U('uBake'), 2); gl.uniform1f(U('uHasOcc'), 1); gl.uniform4f(U('uGlit'), 0, 0, 0, 0); gl.uniform3f(U('uIrid'), 0, 0, 0); gl.uniform1f(U('uPearl'), 0); gl.uniform1f(U('uMetalBias'), L.metalBias);
     const part = (name, col, rm, ao, nrm, bump, emit, cut) => {
       [[3, col], [4, rm], [8, ao], [7, nrm]].forEach(([u, t]) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); });
       gl.uniform1f(U('uNrmMap'), bump); gl.uniform2f(U('uSt'), emit, cut);
@@ -2148,11 +2232,14 @@ export class SkinRenderer {
   }
 
   /* Load everything one (weapon, kit) needs. Resolves when it can be drawn. */
-  async setItem(weaponKey, kitId) {
+  /* again: the item that is on already, from other pictures (siteloader.js: sharpen). It stays itself, with all it wears. */
+  async setItem(weaponKey, kitId, again) {
     const w = this.catalog.weapons[weaponKey], k = this.catalog.kits[kitId];
     if (!w) throw new Error('no weapon ' + weaponKey); if (!k) throw new Error('no kit ' + kitId);
     const glove = w.cls === 'glove', S = this.catalog.shared, body = this.bodyFor(w, k);
-    const recs = body ? w.bodies[body].parts : [{ first: 0, paint: true, uvscale: w.uvscale, length: w.length, tex: w.tex }];
+    const all = body ? w.bodies[body].parts : [{ first: 0, paint: true, uvscale: w.uvscale, length: w.length, tex: w.tex }];
+    /* no finish at all (a vanilla knife, a stock gun: tools/bare.py): every part is the model's own material, as a scope or a lens always is */
+    const recs = k.bare ? all.map(p => p.paint ? Object.assign({}, p, { paint: false, tex: Object.assign({}, p.tex, { ao: p.tex.occ, base: p.bare || p.tex.base }) }) : p) : all;
     const main = recs.findIndex(p => p.paint);
     const opts = [{}, {}, { wrap: k.patternWrap || null }, {}, {}, glove ? { nearest: true } : {}, {}, {}, {}, {} /* the game reads these three repeating, whatever the pattern does */, {}, {}, { wrap: [1, 1] }];
     /* an overlay on the pattern's placement or its own covers every painted part; one on the weapon's UVs is drawn for the main material */
@@ -2187,8 +2274,8 @@ export class SkinRenderer {
     /* the glitter facets, for the finishes that have any: unfiltered, as the game reads them */
     const glit = S.glitter && cp.glit && !glove ? await this._tex(S.glitter, { nearest: true }) : null;
     const pm = k.posmap && k.posmap[weaponKey], posVao = pm && pm.body === body && !(era && era.pose) ? await this._posVao(mesh, pm) : null;
-    this._stDrop(this.item); this._kcDrop(this.item);
-    this.item = { weaponKey, kitId, w, k, mesh, posVao, glove, body, era, parts, main, grunge2, g2tex, g3, glit, tex: texs.flat().concat(grunge2 || [], g2tex || [], g3 ? g3.tex : [], glit || []) };
+    if (!again) { this._stDrop(this.item); this._kcDrop(this.item); if (this.item && this.item.nt) this._ntDrop(this.item); }   /* nametag.js */
+    this.item = Object.assign(again || {}, { weaponKey, kitId, w, k, mesh, posVao, glove, body, era, parts, main, grunge2, g2tex, g3, glit, tex: texs.flat().concat(grunge2 || [], g2tex || [], g3 ? g3.tex : [], glit || []) });
     return this.item;
   }
 
@@ -2542,14 +2629,17 @@ export class SkinRenderer {
     for (const part of it.parts) this._part(mesh, v.groups, part.rec, put);
     if (st && it.w.cls !== 'knife') { const b = this._st.parts.body; if (v.groups) put(v.groups[mesh.meta.held.st || 0]); gl.bindVertexArray(st.vao); gl.drawElements(gl.TRIANGLES, b[1], gl.UNSIGNED_SHORT, b[0] * 2); }
     if (it.kc && charms) this._kcCast(put);
+    if (v.hands) v.hands(put);
   }
   draw(o = {}) {
     const { seed = 0, wear = 0, view = { mode: 'icon' }, look = {}, mode = 0, fit = null, spray = null, turn = null, pad = null, stattrak = null, shade = null } = o;
     const it = this.item; if (!it) return false;
+    if (view.mode === 'fp') { if (!this._fp || !this._fp.on) return !!this._fpDraw && this._fpDraw(o); } else if (this._fp) this._fpRest();   /* firstperson.js */
     /* a StatTrak item's counter: the count, or true where it is not known (nothing lit) */
     const st = stattrak != null && stattrak !== false && mode === 0 ? this._stFor(it) : null;
     const gl = this.gl, U = n => this.U(n), { w, k, mesh } = it;
-    this._use(this._kind(it, look, mode));
+    this._rains = look.rig === 'map' && mode === 0 && this._ms && this._ms.rain && this._drops;
+    this._use(this._kind(it, look, mode)); if (this._wet) gl.uniform3f(U('uRain'), this.rainTime || 0, ...this._ms.rain);
     const narrow = this.kind !== 'full';
     const W = this.canvas.width, H = this.canvas.height;
     /* pad: [x, y, dx, dy]. The icon's own frame is only part of the canvas - x of its width and y
@@ -2561,7 +2651,7 @@ export class SkinRenderer {
     gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     if (!this._over) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);   /* a pass over a frame draws on what it follows */
     gl.useProgram(this.prog);
-    const v = view.mode === 'orbit' ? this.orbitView(it.weaponKey, aspect, view.yaw, view.pitch, view.zoom) : this.iconView(it.weaponKey, aspect, fit);
+    const v = view.mode === 'fp' ? this._fpView(aspect, view) : view.mode === 'orbit' ? this.orbitView(it.weaponKey, aspect, view.yaw, view.pitch, view.zoom) : this.iconView(it.weaponKey, aspect, fit);
     this.lastView = v;
     this._turn(v, turn, mesh);
     this._kcPlace(v);
@@ -2637,6 +2727,7 @@ export class SkinRenderer {
     /* lights, straight from the icon rig */
     const g2 = it.glove && (it.g2tex || it.g3) && look.glove2 !== 0;   /* the game's own glove composite, lit the way the game lights weapons */
     const L = Object.assign(matchLook(w.cls, k.style), this.paint[it.kitId] || g2 ? null : LEGACY_LOOK, look);
+    const map = L.rig === 'map' ? this._mapLook(L) : null;   /* a map's light (mapscene.js) */
     gl.uniform1i(U('uIsGlove'), g2 ? 2 : it.glove ? 1 : 0);
     gl.uniform1f(U('uGSheen'), g2 ? (k.glove3 ? k.glove3.sheen : k.glove2.p.g_flSheenScale ?? 0.667) : 0); gl.uniform1f(U('uClothOn'), g2 && (k.glove3 || k.glove2).cloth ? L.cloth : 0); gl.uniform1f(U('uGloveNrmFlip'), L.gloveNormalFlip); gl.uniform1f(U('uGRoughPow'), L.gloveRoughPow); gl.uniform1f(U('uGAoPow'), L.gloveAoPow); gl.uniform1f(U('uGNrmMul'), L.gloveNrmMul); gl.uniform1f(U('uGAoDirect'), g2 ? L.gloveAoDirect : 0);
     /* The paint's colours. CS2 shades from its own material for the finish (cs2paint.json), not
@@ -2666,15 +2757,15 @@ export class SkinRenderer {
     gl.uniform1f(U('uAllMasks'), pbr && L.allMasks && cq.style === 2 && cq.all ? 1 : 0);
     gl.uniform1f(U('uSprayBias'), pbr && L.sprayBias && cq.bias && it.body ? 1 : 0);
     gl.uniform1f(U('uHt'), ht ? 1 : 0);
-    if (ht) { gl.uniform1f(U('uHtCav'), ht.cav); gl.uniform3fv(U('uHtLv'), ht.lv); gl.uniform2fv(U('uHtTh'), ht.th); }
+    if (ht) { gl.uniform1f(U('uHtCav'), ht.cav); gl.uniform1f(U('uHtCut'), ht.cut || 1); gl.uniform3fv(U('uHtLv'), ht.lv); gl.uniform2fv(U('uHtTh'), ht.th); }
     const chv0 = ch && L.rampRoll ? visualsForSeed(seed, k, 1, null, ch).ramp : null, chv = chv0 && fit && fit.ramp ? Object.assign(chv0, fit.ramp) : chv0;   /* the seed's own ramp values, where the recipe rolls them */
     if (ch) { gl.uniform3f(U('uCh'), ch.geo, chv ? chv.pat : ch.pat, chv ? chv.off : ch.off); gl.uniform4fv(U('uChBy'), ch.by || [0, 0, 0, 0]); gl.uniform1f(U('uChTri'), ch.tri ? 1 : 0); }
     gl.uniform1f(U('uKitRoughV'), cp && cp.rough != null && L.cs2Rough ? cp.rough : -1);
     gl.uniform1f(U('uCatchLight'), L.catchLight);
     const rigged = L.rig === 'cs2' && this.rig2[it.weaponKey], iv = rigged && view.mode === 'orbit' ? this.iconView(it.weaponKey, aspect, fit) : v;
-    const lights = L.rig === 'show' ? showRig(v.basis, L) : rigged ? this.cs2Lights(it.weaponKey, iv, L, !!it.g3 || !!this.today) : (v.cam.lights || []).slice(0, 4);
+    const lights = map ? this.mapLights(v.basis, L.heading, L) : L.rig === 'show' ? showRig(faced(v.basis, L), L) : rigged ? this.cs2Lights(it.weaponKey, iv, L, !!it.g3 || !!this.today) : (v.cam.lights || []).slice(0, 4);
     /* which way is up in the scene the lights came from: the ambient light leans that way */
-    gl.uniform3fv(U('uAmbDir'), scale(rigged ? this.cs2Carry(it.weaponKey, iv, [0, 0, 1]) : v.basis.up, L.ambUp));
+    gl.uniform3fv(U('uAmbDir'), scale(rigged ? this.cs2Carry(it.weaponKey, iv, [0, 0, 1]) : faced(v.basis, L).up, L.ambUp));
     const lp = [], lc = [], la = [], ln = [], lr = []; let sun = [0, 0, 0];
     /* lightsFollow: carry the rig round with the fitted placement, as if the camera rather
        than the model were what differs from the schema */
@@ -2688,7 +2779,7 @@ export class SkinRenderer {
     }
     while (lp.length < 18) { lp.push(0, 0, 0); lc.push(0, 0, 0); la.push(0, 0, 1); ln.push(1, 0, 0); lr.push(0); }
     /* the shadow maps: the item as each shadowing light sees it */
-    const shOn = mode === 0 && L.shadows > 0 && rigged ? 1 : 0, shLayer = [], shM = new Float32Array(48), shR = [0, 0, 0]; let shGap = 0;
+    const shOn = mode === 0 && L.shadows > 0 && (rigged || map) ? 1 : 0, shLayer = [], shM = new Float32Array(48), shR = [0, 0, 0]; let shGap = 0;
     if (shOn) {
       const mm = mesh.meta, lo = mm.pmin, hi = mm.pmax, cs = [];
       for (let q = 0; q < 8; q++) cs.push(add(m3mulv(v.model, [q & 1 ? hi[0] : lo[0], q & 2 ? hi[1] : lo[1], q & 4 ? hi[2] : lo[2]]), v.trans));
@@ -2700,6 +2791,7 @@ export class SkinRenderer {
         this._kcCorners().forEach(reach);
         c = scale(add(a, z), 0.5); r = Math.hypot(...sub(z, a)) / 2 * 1.02;
       }
+      if (v.ball) [c, r] = v.ball;   /* a view that knows what it shows */
       shGap = L.shadowGap / (2 * r);
       const cast = !this._over;   /* a pass over a frame reads the maps the frame drew */
       if (cast) {
@@ -2730,14 +2822,15 @@ export class SkinRenderer {
     gl.uniform3fv(U('uIrid'), ir ? [ir[0], ir[1] * L.irid, ir[2] + L.iridOff * ir[0]] : [0, 0, 0]);   /* iridOff, iridSun: test only */
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, it.glit || this._white);
     /* the icon scene: only under the game's own rig, whose frame it shares */
-    const real = L.scene && rigged && this.scene && this._env ? 1 : 0;
+    const real = map || L.scene && rigged && this.scene && this._env ? 1 : 0, sc = map || this.scene; this._envNow = map ? this._map : null;
+    gl.uniform4fv(U('uTone'), map ? map.tone : [0, 0, 0, 0, 0, 0, 0, 0]);
     gl.uniform1f(U('uEnvReal'), real); gl.uniform1f(U('uEnvNormOn'), L.envNorm); gl.uniform3f(U('uEnvCap'), L.envCapA, L.envCapB, L.envRatio);
     if (real) {
-      const Bv = angleBasis(...this.rig2[it.weaponKey].camera.angle), b = iv.basis, m = [];
-      for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) m.push(-Bv.left[k] * b.right[j] + Bv.up[k] * b.up[j] + Bv.fwd[k] * b.fwd[j]);
+      const Bv = map ? null : angleBasis(...this.rig2[it.weaponKey].camera.angle), b = iv.basis, m = map ? this._mapTurn(v.basis, L.heading, L.pitch) : [];
+      if (Bv) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) m.push(-Bv.left[k] * b.right[j] + Bv.up[k] * b.up[j] + Bv.fwd[k] * b.fwd[j]);
       gl.uniformMatrix3fv(U('uScene'), false, m);
-      gl.uniform4fv(U('uEnvNorm'), this.scene.env.norm); gl.uniform4fv(U('uAmbSH'), this.scene.ambient.flat());
-      gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._env);
+      gl.uniform4fv(U('uEnvNorm'), sc.env.norm); gl.uniform4fv(U('uAmbSH'), sc.ambient.flat());
+      gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._envNow || this._env);
     }
     gl.uniform1f(U('uExposure'), L.exposure); gl.uniform1f(U('uEnvGain'), L.envGain); gl.uniform1f(U('uSpecGain'), L.specGain);
     gl.uniform1f(U('uDiffGain'), L.diffGain); gl.uniform1f(U('uPaintRough'), L.paintRough); gl.uniform1f(U('uBareRoughBias'), L.bareRoughBias);
@@ -2750,7 +2843,7 @@ export class SkinRenderer {
 
     gl.uniform1f(U('uSprayPow'), it.body ? L.sprayPow : -1);
     gl.uniform1f(U('uNrmMap'), it.body ? L.normalMap : 0); gl.uniform1f(U('uNrmFlip'), L.normalFlip);
-    const baked = g2 ? it.parts.map((_, pi) => this._gloveBake(it, pi, seed, wear, L)) : null;
+    const baked = g2 ? it.parts.map((p, pi) => p.out ? { tex: p.out } : this._gloveBake(it, pi, seed, wear, L)) : null;   /* out: a part that comes ready made, an arm */
     if (baked) { gl.useProgram(this.prog); gl.viewport(0, 0, W, H); }
     const vao = it.posVao && L.kitPos ? it.posVao : mesh.vao;
     const setPart = (pi, part) => {
@@ -2759,15 +2852,16 @@ export class SkinRenderer {
     gl.uniform1f(U('uOldPaint'), (L.oldPaint ?? this.drawnEarlier(k)) ? 1 : 0);
       gl.uniform1f(U('uSep'), (L.sep ?? cq.sep ?? part.rec.separate) ? 1 : 0);   /* a template finish brings its own switch (cs2paint.json: sep); any other takes the weapon's. look.sep: a bench override */
       gl.uniform4f(U('uGlit'), gt ? gt[0] * L.glitter : 0, gt ? L.glitterView * gt[1] * (part.rec.uvscale ?? 1) : 0, gt ? gt[2] : 0, gt ? gt[3] : 0);
-      gl.uniform1f(U('uHasOcc'), part.rec.paint && ((own && k.ao) || T.occ) ? 1 : 0);
-      gl.uniform3fv(U('uKitHas'), own && k.rmp ? (L.kitHas ? k.rmpHas.map((v, i) => v * L.kitHas[i]) : k.rmpHas) : [0, 0, 0]);   /* look.kitHas: a bench switch per map */ gl.uniform3fv(U('uKitUV'), own && k.rmp && L.kitUV ? k.rmpUV || [0, 0, 0] : [0, 0, 0]);
+      if (pbr && !g2) gl.uniform1f(U('uMetalBias'), part.rec.mb ?? L.metalBias);   /* the weapon's own material says how fast its colour goes over from dull to metal */
+      gl.uniform1f(U('uHasOcc'), part.rec.paint && ((own && k.ao) || T.occ) ? 1 : 0); if (part.out) this._fpPart(part);
+      gl.uniform3fv(U('uKitHas'), own && k.rmp ? (L.kitHas ? k.rmpHas.map((v, i) => v * L.kitHas[i]) : k.rmpHas) : [0, 0, 0]);   /* look.kitHas: a bench switch per map */ /* a solid colour's shader has no pattern placement for the roughness and the mask: always the weapon's own UVs */ gl.uniform3fv(U('uKitUV'), own && k.rmp && L.kitUV ? (cq.style === 0 && pbr ? [0, (k.rmpUV || [0, 0, 0])[1], 0] : k.rmpUV || [0, 0, 0]) : [0, 0, 0]);
       gl.uniform1i(U('uOvMode'), ov && part.rec.paint && (own || ov.uv) ? ov.mask : -1); gl.uniform1f(U('uChOn'), ch && part.rec.paint ? 1 : 0);
       /* unit 10 is the scene's reflection cube, so slots 10 to 12 sit one unit up */
-      for (let i = 0; i < 13; i++) { const t = part.tex[i] || this._white; gl.activeTexture(gl.TEXTURE0 + (i < 10 ? i : i + 1)); gl.bindTexture(gl.TEXTURE_2D, baked && i < 3 ? baked[pi].tex[i] : i === 4 && pbr && it.grunge2 ? it.grunge2 : t); }
+      for (let i = 0; i < 13; i++) { const t = i === 11 && this._wet ? this._drops : part.tex[i] || this._white; gl.activeTexture(gl.TEXTURE0 + (i < 10 ? i : i + 1)); gl.bindTexture(gl.TEXTURE_2D, baked && i < 3 ? baked[pi].tex[i] : i === 4 && pbr && it.grunge2 ? it.grunge2 : t); }
     };
     /* look.bake: the size of the texture the composite is run over first, as the game does; 0 composites per screen pixel instead */
-    const bkey = pbr && !it.glove && L.bake ? JSON.stringify([seed, wear, L.bake, this._paintOf(look), fit, spray, !!this.today]) : null;
-    if (narrow && this.kind !== 'glove') {
+    const bkey = pbr && !it.glove && L.bake && !k.bare ? JSON.stringify([seed, wear, L.bake, this._paintOf(look), fit, spray, !!this.today]) : null;
+    if (narrow && this.kind !== 'glove' && !k.bare) {   /* with no finish there is nothing to composite */
       /* a narrow build only draws what it was built for: anything else, and this item goes back to the whole program */
       if (!bkey) { it._wide = true; return this.draw(o); }
       /* the composite is another build's work: run this draw as far as here with that one, then again from the top with this */
@@ -2777,7 +2871,7 @@ export class SkinRenderer {
     if (this._baking) return true;
     if (this.kind === 'light' && bk.some(b => !b)) { it._mixed = true; return this.draw(o); }
     if (bk) { gl.useProgram(this.prog); gl.viewport(0, 0, W, H); }
-    if (this._over) return this._over === 'liquid' ? this._lqDraw(L, v, putLit) : this._stkDraw(it, v, setPart, drawPart, putLit);
+    if (this._over && this._over !== 'hands') return this._over === 'liquid' ? this._lqDraw(L, v, putLit) : this._stkDraw(it, v, setPart, drawPart, putLit);
     /* the soft shadow under the item (SiteRenderer): its blur is worked out before the canvas is drawn in, as leaving it half drawn makes a tiled graphics card put all of it away and fetch it back */
     if (shade) { this.shadeMap(shade, v, pbr ? st : null, pbr); gl.useProgram(this.prog); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); }
     gl.bindVertexArray(vao);
@@ -2791,6 +2885,7 @@ export class SkinRenderer {
     gl.bindVertexArray(null);
     if (st && pbr && stHalf) putLit(stHalf);
     if (st && pbr) { this._stDigits(st, stattrak === true ? -1 : Math.min(Math.max(Math.floor(+stattrak) || 0, 0), 999999)); this._stDraw(it, st, L); }
+    if (it.nt && pbr && mode === 0) { if (halves) putLit(halves[it.nt.half]); this._ntDraw(it, L); }   /* its name tag: nametag.js */
     if (it.kc && pbr && mode === 0 && L.charms !== 0) this._kcDraw(L, putLit);
     /* its stickers, over the finished frame: this draw once more as far as the parts, with the sticker build */
     const again = kind => { this._over = kind; try { this.draw(o); } finally { this._over = null; } };
@@ -2810,7 +2905,7 @@ export class SkinRenderer {
     const it = this.item; if (!it) return showLook(0);
     const key = it.weaponKey + '|' + it.kitId, hit = this._show.get(key); if (hit) return hit;
     const base = showLook(it.k.style), lim = SHOW_GAIN[[4, 5, 6, 8, 9].includes(it.k.style) ? 'metallic' : 'painted'];
-    this.draw({ seed, wear, mode: 4, look: own }); const pm = this.read().data;
+    this.draw({ seed, wear, mode: it.k.bare ? 3 : 4, look: own }); const pm = this.read().data;
     let g = 1;
     for (let pass = 0; pass < 3; pass++) {
       this.draw({ seed, wear, look: Object.assign({}, base, own, { paintGain: g }) }); const px = this.read().data, hist = new Uint32Array(256); let n = 0;
@@ -2831,4 +2926,5 @@ export class SkinRenderer {
     return { data: out, width: W, height: H };
   }
 }
-Object.assign(SkinRenderer.prototype, CHARMS);
+Object.assign(SkinRenderer.prototype, MAPS, CHARMS);
+Object.assign(SkinRenderer.prototype, NAMETAG);
