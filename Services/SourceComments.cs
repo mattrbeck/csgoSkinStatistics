@@ -8,21 +8,20 @@ namespace CSGOSkinAPI.Services
     // written with a great many comments: about two bytes in five. A browser has no use for them,
     // and no compressor makes them free.
     //
-    // This is not a minifier, and is kept from becoming one by two rules that make it safe to run
-    // on source nobody has checked by hand:
+    // This is not a minifier: it renames nothing and rewrites nothing. One rule makes it safe to
+    // run on source nobody has checked by hand: every line stays where it was. A removed comment
+    // leaves its line breaks behind, so line 42 of what the browser runs is line 42 of the file,
+    // an error reported from a visitor's console points at the source as written, and nothing
+    // here ever decides where a statement ends.
     //
-    //   - Only a comment that begins its line goes. A comment after code on the same line stays, so
-    //     nothing here ever decides where a statement ends.
-    //   - Every line stays where it was. A removed comment leaves its line breaks behind, so line
-    //     42 of what the browser runs is line 42 of the file, and an error reported from a
-    //     visitor's console points at the source as written.
+    // A comment opening with `/*!` is kept, which is how a licence notice asks to be. In a
+    // stylesheet, and in the page, only a comment that begins its line goes.
     //
-    // A comment opening with `/*!` is kept, which is how a licence notice asks to be.
-    //
-    // The indentation of what is left goes too, under the same two rules: white space that begins
-    // a line of code or of a stylesheet separates nothing the line break before it does not, and
-    // taking it moves no line. It is a few bytes in a hundred once compressed. A template
-    // literal's text is not code, and keeps every space it was written with.
+    // White space goes too, where it separates nothing: what begins or ends a line of code, and in
+    // a script what stands beside punctuation. Between two words one space stays, and between two
+    // characters that would run together into something else (`a + +b`; see Parts). It is a tenth
+    // of a script once compressed. A template literal's text is not code, and keeps every space it
+    // was written with.
     //
     // To know that `//` begins a comment the scanner has to know it is not inside a string, a
     // template literal or a regular expression, and telling a regular expression from a division
@@ -41,10 +40,10 @@ namespace CSGOSkinAPI.Services
             const int TemplateText = -1;
             frames.Push(0);
 
-            var lineStart = 0;          // index in `output` where the current line began
-            var lineIsBlank = true;     // nothing but whitespace on this line so far
             var previous = '\0';        // the last character of code that was not whitespace
             var previousWord = "";      // and the word it ended, if it ended one
+            var afterRegex = false;     // whether that was the end of a regular expression
+            var apart = false;          // white space, or a comment, came since on this line
 
             var i = 0;
             while (i < source.Length)
@@ -78,9 +77,11 @@ namespace CSGOSkinAPI.Services
                     continue;
                 }
 
-                if (lineIsBlank && c is ' ' or '\t')
+                if (c is ' ' or '\t' or '\r' or '\n')
                 {
-                    i++; // indentation: see the note at the top
+                    if (c == '\n') output.Append('\n');
+                    apart = c != '\n' && (apart || output.Length > 0 && output[^1] != '\n');
+                    i++;
                     continue;
                 }
 
@@ -88,15 +89,7 @@ namespace CSGOSkinAPI.Services
                 {
                     var end = source.IndexOf('\n', i);
                     if (end < 0) end = source.Length;
-                    if (lineIsBlank)
-                    {
-                        output.Length = lineStart; // and the indentation before it
-                        i = end;
-                    }
-                    else
-                    {
-                        Copy(end - i);
-                    }
+                    i = end;
                     continue;
                 }
 
@@ -104,18 +97,23 @@ namespace CSGOSkinAPI.Services
                 {
                     var close = source.IndexOf("*/", i + 2, StringComparison.Ordinal);
                     var end = close < 0 ? source.Length : close + 2;
-                    if (lineIsBlank && Next(2) != '!')
-                    {
-                        output.Length = lineStart;
-                        KeepLineBreaks(i, end);
-                        i = end;
-                    }
-                    else
+                    if (Next(2) == '!')
                     {
                         Copy(end - i);
+                        continue;
+                    }
+                    apart = output.Length > 0 && output[^1] != '\n';
+                    for (; i < end; i++)
+                    {
+                        if (source[i] != '\n') continue;
+                        output.Append('\n');
+                        apart = false;
                     }
                     continue;
                 }
+
+                if (apart && Parts(c)) output.Append(' ');
+                apart = false;
 
                 if (c is '\'' or '"')
                 {
@@ -137,6 +135,7 @@ namespace CSGOSkinAPI.Services
                     CopyRegex();
                     previous = '/';
                     previousWord = "";
+                    afterRegex = true;
                     continue;
                 }
 
@@ -156,51 +155,45 @@ namespace CSGOSkinAPI.Services
                     var start = i;
                     while (i < source.Length && IsWordCharacter(source[i])) i++;
                     output.Append(source, start, i - start);
-                    lineIsBlank = false;
+                    afterRegex = false;
                     previousWord = source[start..i];
                     previous = source[i - 1];
                     continue;
                 }
 
-                if (!char.IsWhiteSpace(c))
-                {
-                    previous = c;
-                    previousWord = "";
-                }
+                previous = c;
+                previousWord = "";
+                afterRegex = false;
                 Copy(1);
             }
             return output.ToString();
 
-            char Next(int offset) => i + offset < source.Length ? source[i + offset] : '\0';
-
-            // Copies `count` characters as they are, keeping track of where lines begin.
-            void Copy(int count)
+            // Whether the space there was between the last of the code and `next` has to stay: they
+            // are two words, or two of a character that means something else doubled, or a regular
+            // expression and a word that would be taken for its flags, or a number and a full stop
+            // that would be taken for its decimal point.
+            bool Parts(char next)
             {
-                var end = Math.Min(source.Length, i + count);
-                for (; i < end; i++)
+                if (IsWordCharacter(next) || next is '\\' or '#')
+                    return previousWord.Length > 0 || previous is '\\' || afterRegex;
+                return next switch
                 {
-                    var ch = source[i];
-                    output.Append(ch);
-                    if (ch == '\n')
-                    {
-                        lineStart = output.Length;
-                        lineIsBlank = true;
-                    }
-                    else if (!char.IsWhiteSpace(ch))
-                    {
-                        lineIsBlank = false;
-                    }
-                }
+                    '+' or '-' => previous == next,
+                    '/' or '*' => previous == '/',
+                    '!' => previous == '<',
+                    '.' => previousWord.Length > 0 && char.IsAsciiDigit(previousWord[0]),
+                    _ => false,
+                };
             }
 
-            void KeepLineBreaks(int from, int to)
+            char Next(int offset) => i + offset < source.Length ? source[i + offset] : '\0';
+
+            // Copies `count` characters as they are.
+            void Copy(int count)
             {
-                for (var at = from; at < to; at++)
-                {
-                    if (source[at] == '\n') output.Append('\n');
-                }
-                lineStart = output.Length;
-                lineIsBlank = true;
+                count = Math.Min(source.Length - i, count);
+                output.Append(source, i, count);
+                i += count;
             }
 
             // A '...' or "..." string, escapes included. It ends at the end of its line whether or

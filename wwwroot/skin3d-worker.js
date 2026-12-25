@@ -12,6 +12,8 @@
 
 
 
+
+
 const DEG = Math.PI / 180;
 const INCH = 0.0254;
 
@@ -171,6 +173,17 @@ vObj=mix(uObjMat*aPos,aObj,uUseObj);
 gl_Position=uBake==1?vec4((aUV-uBakeTile)*2.0-1.0,0.0,1.0):uViewProj*vec4(vPos,1.);
 }`;
 
+/* A map's own tone step, from exposed light to the screen (post_process.vcs; tools/mapscene.py: Tone): the filmic curve, sRGB, then
+   the map's colour table, which lies in layer 8 of its surroundings' texture as 8 by 4 slices of 32 x 32, blue from slice to slice. */
+const MAP_TONE = `uniform vec4 uTone[2];   /* A, B, C x B, the white scale (0: no map); D x E, D x F, E / F, whether there is a table */
+vec3 mapSlice(vec2 p, float n){ return textureLod(tEnv,vec3(p+vec2(mod(n,8.0)*0.125,floor(n*0.125)*0.25),8.0),0.0).rgb; }
+vec3 mapTone(vec3 c){
+  c=max(c,0.0)*2.8;
+  c=l2s(((c*(uTone[0].x*c+uTone[0].z)+uTone[1].x)/(c*(uTone[0].x*c+uTone[0].y)+uTone[1].y)-uTone[1].z)*uTone[0].w);
+if(uTone[1].w<0.5) return c;
+  c*=31.0; float n=min(floor(c.b),30.0); vec2 p=(c.rg+0.5)/vec2(256.0,128.0);
+return mix(mapSlice(p,n),mapSlice(p,n+1.0),c.b-n);
+}`;
 const FS = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
@@ -225,7 +238,7 @@ uniform vec3 uKitHas,uKitUV;uniform vec3 uAmbDir;
 uniform sampler2D tOv,tOvMask,tRamp;
 uniform int uOvBlend,uOvMode;uniform vec4 uOvM;uniform vec2 uOvT;uniform vec4 uOvS;uniform vec3 uOvMat;
 uniform float uChOn,uChTri;uniform vec3 uCh;uniform vec4 uChBy;
-uniform float uAllMasks,uHt,uHtCav,uSprayBias;uniform vec4 uHtM[3];uniform vec2 uHtT[3];uniform vec3 uHtLv;uniform vec2 uHtTh;
+uniform float uAllMasks,uHt,uHtCav,uHtCut,uSprayBias;uniform vec4 uHtM[3];uniform vec2 uHtT[3];uniform vec3 uHtLv;uniform vec2 uHtTh;
 uniform float uLMinR[6];
 uniform sampler2DArray tEnv;uniform mat3 uScene;uniform float uEnvReal,uEnvNormOn;uniform vec4 uEnvNorm;uniform vec4 uAmbSH[3];uniform vec3 uEnvCap;
 uniform highp sampler2DArrayShadow tShadow;uniform mat4 uShM[3];uniform float uShLayer[6];uniform vec4 uShP;uniform float uShR[3];
@@ -274,6 +287,7 @@ vec2 uv=vec2(-atan(d.y,d.x)*0.15915494,acos(clamp(d.z,-1.0,1.0))*0.31830989);
 float l=clamp(r,0.0,1.0)*7.0,l0=floor(l);
 return mix(texture(tEnv,vec3(uv,l0)).rgb,texture(tEnv,vec3(uv,min(l0+1.0,7.0))).rgb,l-l0);
 }
+${MAP_TONE}
 float D_ggx(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.0)+1.0;return a2/(3.14159265*d*d+1e-6);}
 float V_smith(float nl,float nv,float a){float k=a*0.5;return 0.25/((nl*(1.0-k)+k)*(nv*(1.0-k)+k)+1e-5);}
 vec3 F_schlick(vec3 f0,float vh){return f0+(1.0-f0)*pow(1.0-vh,5.0);}
@@ -291,6 +305,12 @@ vec4 sprayTap(vec3 P,vec2 bl,vec4 m,vec2 t){
 vec4 tX=texture(tPat,vec2(dot(P.yz,m.xy),dot(P.yz,m.zw))+t);
 vec4 tY=texture(tPat,vec2(dot(P.xz,m.xy),dot(P.xz,m.zw))+t);
 vec4 tZ=texture(tPat,vec2(dot(P.yx,m.xy),dot(P.yx,m.zw))+t);
+return mix(mix(tX,tY,bl.x),tZ,bl.y);
+}
+vec3 sprayKit(vec3 P,vec2 bl,vec4 m,vec2 t){
+vec3 tX=texture(tKit,vec2(dot(P.yz,m.xy),dot(P.yz,m.zw))+t).rgb;
+vec3 tY=texture(tKit,vec2(dot(P.xz,m.xy),dot(P.xz,m.zw))+t).rgb;
+vec3 tZ=texture(tKit,vec2(dot(P.yx,m.xy),dot(P.yx,m.zw))+t).rgb;
 return mix(mix(tX,tY,bl.x),tZ,bl.y);
 }
 const vec3 LV_OV=vec3(0.045,0.737,0.85);
@@ -316,9 +336,25 @@ vec2 ab=vec2(-1.04,1.04)*a+t.zw;
 return vec2(ab.y,ab.x+ab.y);
 }
 #pragma EXTRA_BLOCK
+#ifdef SPEC_WET
+uniform vec3 uRain;
+#define tDrops tOvMask
+#endif
 void main(){
 vec2 bUV=fract(vUV);
 vec2 dUVx=dFdx(vUV),dUVy=dFdy(vUV);
+#ifdef SPEC_WET
+float wK,wDrop,wPhase;vec2 wN;
+{
+float per=length(cross(vec3(dUVx,0.0),vec3(dUVy,0.0)))/max(6.4516e-8,length(cross(dFdx(vPos),dFdy(vPos))));
+vec4 d=texture(tDrops,vUV*(per<0.002*1550.0031?7.5:2.5));
+wN=d.xy*2.0-1.0;wN.y=-wN.y;wPhase=d.z;
+wK=clamp((uRain.z*0.25-fract(wPhase+uRain.x*0.1*uRain.y*uRain.y))*5.0/(uRain.z+0.001),0.0,1.0)*clamp(((uScene*normalize(vNrm)).z+0.75)*4.0,0.0,1.0);
+wDrop=wK*d.w;
+}
+vec2 wetUV=vUV-wN*0.02*wDrop;
+#define vUV wetUV
+#endif
 vec3 albedo;float paintMask;float rough;float metal;vec3 f0;float aoLight=1.0;float mGain=1.0;float phExp=16.0;float phK=0.0;float sheen=0.0;float lvl=1.0;vec3 dbg=vec3(0.0);float pearlM=0.0;float cloth=0.0;vec3 gloveTn=vec3(0.0,0.0,1.0);float cutA=1.0;
 #ifdef SPEC_STICKER
 float skA,skAo,skAoW,skRough,skMetal;vec3 skAlb,skNt,skGlit,skEmit;
@@ -398,8 +434,9 @@ if(uSprayBias>0.5)ON=normalize(l2s(ON*0.5+0.5)*2.0-1.0);
 float pw=uSprayPow<0.0?7.0:uSprayPow;
 vec2 bl=vec2(pow(abs(ON.y),pw)*min(uSprayBlend.x,1.0),pow(abs(ON.z),pw)*min(uSprayBlend.y,1.0));
 pat=sprayTap(P,bl,uSprayM,uSprayT);
+if(cs==2&&uKitUV.x+uKitUV.z>0.5){kitT=mix(kitT,sprayKit(P,bl,uSprayM,uSprayT),step(0.5,uKitUV)*vec3(1.0,0.0,1.0));kRough=mix(uPRough,kitT.r,uKitHas.x);}
 if(ht){
-float lev=hstep(uHtLv.x,uHtLv.z,pow(max(cav*ao2*2.0,0.0),uHtLv.y));
+float lev=hstep(uHtLv.x,uHtLv.z,pow(max(min(cav,uHtCut)*ao2*2.0,0.0),uHtLv.y));
 float k=((uHtCav>0.5)==(uHtTh.x>uHtTh.y))?lev:1.0-lev;
 vec3 v=pat.rgb*k*vec3(sprayTap(P,bl,uHtM[0],uHtT[0]).a,sprayTap(P,bl,uHtM[1],uHtT[1]).a,sprayTap(P,bl,uHtM[2],uHtT[2]).a);
 pat.rgb=vec3(hstep(uHtTh.x,uHtTh.y,v.r),hstep(uHtTh.x,uHtTh.y,v.g),hstep(uHtTh.x,uHtTh.y,v.b));
@@ -574,7 +611,7 @@ metal=mix(mix(mix(kMetal,rmB.y,wv),metalP,mx),uOvMat.x,ovK);
 paintMask=(1.0-wv)*mix(1.0,mx,uPearlMetal);
 }
 }
-pearlM=paintMask;if(uKitHas.z>0.5){float pm=paintMask*kitT.b;pearlM=uKitUV.z>0.5?pm:pm*pm;}
+pearlM=paintMask;if(uKitHas.z>0.5){float pm=paintMask*kitT.b;pearlM=uKitUV.z>0.5||uCsStyle==0?pm:pm*pm;}
 if(hasOv)pearlM=max(0.0,mix(pearlM,uOvMat.z-ovW,ovK));
 if(uNoPaint>0.5){albedo=cBase;rough=rmB.x;metal=rmB.y;paintMask=0.0;pearlM=0.0;}
 rough=clamp(rough,0.0,1.0);metal=clamp(metal,0.0,1.0);
@@ -683,6 +720,18 @@ sheen=metallicPaint?paintMask*sheenAmt*mix(1.0,uPhongBoost/50.0,uKitBoost)*mix(e
 dbg=vec3(gloss,masksR,ao);if(uMode==10)dbg=vec3(rm.r,rm.g,paintMask);
 }
 #endif
+#ifdef SPEC_WET
+float wGlob=clamp(uRain.z,0.0,1.0),wDull=clamp((rough-0.75)*4.0,0.0,1.0);
+#ifdef SPEC_STICKER
+wDull=0.0;
+#endif
+float wDamp=(clamp(wDrop+wGlob*0.5,0.0,1.0)*(wDull*0.75+0.25))*wGlob;
+wK*=1.0-wDull;float wBead=wDrop*(1.0-wDull);
+#ifndef SPEC_STICKER
+albedo=mix(albedo,pow(max(albedo,0.0),vec3(1.6))*0.6,wDamp);
+rough=mix(rough,0.1,aoLight*clamp(wBead*4.0+(cos((wPhase+uRain.x*0.2)*6.2831853)*0.5+0.5)*wGlob*0.2+uRain.z*0.4,0.0,1.0));
+#endif
+#endif
 vec3 Ng=normalize(cross(dFdx(vPos),dFdy(vPos)));
 vec3 V=normalize(uEye-vPos);
 if(dot(Ng,V)<0.0)Ng=-Ng;
@@ -690,7 +739,7 @@ if(uShP.x>0.5)shadowPrep(Ng);
 vec3 N=normalize(vNrm);
 if(dot(N,Ng)<0.0)N=-N;
 N=normalize(mix(N,Ng,uFlatNormals));
-vec3 N0=N,Nvx=N,glR=vec3(0.0);float glZ=1.0,glW=0.0;
+vec3 N0=N,Nvx=N,Nc=N,glR=vec3(0.0);float glZ=1.0,glW=0.0;
 float gI=uCs2==1&&uIsGlove==0?pearlM*min(1.0,uGlit.x):0.0;
 if(uNrmMap>0.0){
 vec3 tn=texture(tNrm,vUV).xyz*2.0-1.0;tn.y*=uNrmFlip;
@@ -698,7 +747,7 @@ if(uIsGlove==2)tn=gloveTn;
 #ifdef SPEC_STICKER
 tn=vec3(skNt.x,skNt.y*uNrmFlip,skNt.z);
 #endif
-vec3 dp1=dFdx(vPos),dp2=dFdy(vPos);vec2 du1=dFdx(vUV),du2=dFdy(vUV);
+vec3 dp1=dFdx(vPos),dp2=dFdy(vPos);vec2 du1=dUVx,du2=dUVy;
 vec3 p2=cross(dp2,N),p1=cross(N,dp1);
 vec3 T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;
 float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
@@ -714,7 +763,18 @@ glR=reflect(V,normalize(TBN*(g4+tm)));if(uEnvReal>0.5)glR=uScene*glR;
 glZ=gn.z*gn.z;glW=g.w;
 tm+=g4*(0.04*gI*clamp(1.0-min(gd.x,gd.y)*40.0,0.0,1.0));
 }
+#ifdef SPEC_WET
+float wz=sqrt(1.0-clamp(dot(wN,wN),0.0,1.0));vec3 wn=vec3(wN.x,wN.y*uNrmFlip,wz),wB=N0;
+#ifdef SPEC_STICKER
+vec3 wt=texture(tNrm,vUV).xyz*2.0-1.0;wt.y*=uNrmFlip;wB=normalize(TBN*wt);
+#endif
+Nc=mix(normalize(mix(N,wB,1.0+wDamp*1.5)),normalize(TBN*wn),wK);
+tm=mix(tm,wn*vec3(-1.0,-1.0,1.0),wK*0.25);
+#endif
 N=normalize(TBN*tm);
+#ifndef SPEC_WET
+Nc=N;
+#endif
 }
 if(uMode==1){frag=vec4(l2s(albedo),1.0);return;}
 if(uMode==2){frag=vec4(N*0.5+0.5,1.0);return;}
@@ -730,7 +790,7 @@ if(uMode==9){frag=vec4(vec3(max(dot(N,V),0.0)),1.0);return;}
 liquidMat(vUV,vPos,N,lqTn,V,uSunDir,sc,lqA,lqE,lqF,rough,lqN,lqR,lqTex,lqK,lqS);albedo=lqA;}
 #endif
 if(uCs2==1){
-float nvr=dot(N,V),nv2=max(nvr,0.0);
+float nvr=dot(Nc,V),nv2=max(nvr,0.0);
 vec3 alb=albedo;
 if(uPearl!=0.0){
 float ang=uPearl*(1.0-dot(N0,V))*pearlM,cc=cos(ang),mxc=max3(alb);
@@ -790,10 +850,15 @@ if(nl<=0.0||att<=0.0)continue;
 att*=shadowOf(i);if(att<=0.0)continue;
 vec3 H=normalize(L+V);
 float ri=max(r,uLMinR[i]),al=ri*ri;float kk=(ri+1.0)*(ri+1.0)*0.125;
-float nh=dot(N,H),d=al/(nh*nh*(al*al-1.0)+1.0);
+float nh=dot(Nc,H),d=al/(nh*nh*(al*al-1.0)+1.0);
 vec3 F=F0+(1.0-F0)*pow(max(1e-6,1.0-max(0.0,dot(L,H))),5.0);
 vec3 lc=uLCol[i]*att;
+#ifdef SPEC_WET
+float wb=clamp(wBead*2.0,0.0,1.0),we=dot(Nc,L);
+dAcc+=mix(nl,((0.5+nl*0.5)+pow(1.0-clamp(we,0.0,1.0),4.0))*clamp((we+0.2)*4.0,0.0,1.0)*clamp(mix(dot(mix(N,Nc,10.0),L),1.0,wb),0.0,1.0),wb)*lc;
+#else
 dAcc+=nl*lc;
+#endif
 float sp=d*d/(4.0*(nl*(1.0-kk)+kk)*(nv2*(1.0-kk)+kk));
 if(cloth>0.0){float ac=max(ri*ri,1e-5),nvc=clamp(nv2+0.001,0.0,1.0);sp=mix(sp,(((2.0+1.0/ac)*pow(max(1.0-nh*nh,0.0),0.5/ac))/((nl+nvc)-(nl*nvc)))*0.125*nl,cloth);}
 sAcc+=F*sp*nl*lc;
@@ -814,9 +879,9 @@ vec3 col=dlt*(Cd+glAdd);
 float ct=mix(1.0,uCatch,paintMask*metal);
 col+=sAcc*uSpecGain*mix(1.0+F0*(2.0*r*r*r*r)*nv2,vec3(1.0),cloth)*aoLight*ct;
 float r2=r*r,sm=clamp(1.0-r2,0.0,1.0);
-vec3 Rr=normalize(mix(N,reflect(-V,N),sm*(sqrt(sm)+r2)));
+vec3 Rr=normalize(mix(Nc,reflect(-V,Nc),sm*(sqrt(sm)+r2)));
 vec3 env=mix(studio(Rr,r),amb0*max(1.0+dot(Rr,uAmbDir),0.0),uEnvFlat);
-if(uEnvReal>0.5)env=envCube(uScene*Rr,r)*mix(1.0,min(uEnvCap.z*dot(ambS,vec3(0.2125,0.7154,0.0721))/max(dot(uEnvNorm,Ns),1e-4),max(r*uEnvCap.x+uEnvCap.y,1.0)),uEnvNormOn);
+if(uEnvReal>0.5)env=envCube(uScene*Rr,r)*mix(1.0,min(uEnvCap.z*dot(ambS,vec3(0.2125,0.7154,0.0721))/max(dot(uEnvNorm,vec4(uScene*Nc,1.0)),1e-4),max(r*uEnvCap.x+uEnvCap.y,1.0)),uEnvNormOn);
 col+=env*uEnvGain*(sw+ms)*aoLight*ct;
 col+=albedo*uSt.x;
 #ifdef SPEC_STICKER
@@ -836,7 +901,7 @@ col=pow(col,vec3(uContrast));
 float mx=max(col.r,max(col.g,col.b));col=mix(col,vec3(mx),uBleach*smoothstep(1.0,uBleachTo,mx));
 col=mix(col,col/(1.0+col)*(1.0+uToneShoulder),step(1e-4,uToneShoulder)*0.999);
 if(uToneShoulder<0.0){float k=-uToneShoulder;col=mix(col,k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))),step(vec3(k),col));}
-frag=vec4(l2s(col),uSt.y>0.0?clamp((cutA-uSt.y)/max(fwidth(cutA),1e-4)+0.5,0.0,1.0):1.0);
+frag=vec4(uTone[0].w>0.0?mapTone(col):l2s(col),uSt.y>0.0?clamp((cutA-uSt.y)/max(fwidth(cutA),1e-4)+0.5,0.0,1.0):1.0);
 #ifdef SPEC_STICKER
 frag.a=skA;
 #endif
@@ -880,7 +945,7 @@ col=pow(col,vec3(uContrast));
 float mx=max(col.r,max(col.g,col.b));col=mix(col,vec3(mx),uBleach*smoothstep(1.0,uBleachTo,mx));
 col=mix(col,col/(1.0+col)*(1.0+uToneShoulder),step(1e-4,uToneShoulder)*0.999);
 if(uToneShoulder<0.0){float k=-uToneShoulder;col=mix(col,k+(1.0-k)*(1.0-exp(-(col-k)/(1.0-k))),step(vec3(k),col));}
-frag=vec4(l2s(col),1.0);
+frag=vec4(uTone[0].w>0.0?mapTone(col):l2s(col),1.0);
 }`;
 
 /* The depth-only pass a shadow map is drawn with, and the matrix a light sees the item through:
@@ -1116,6 +1181,14 @@ function lightMatrix(l, c, r) {
   return m4mul(proj, view);
 }
 
+/* The way the lights were set up in, for a viewer who has since turned `heading` degrees to the right and `pitch` up (the first-person
+   view): the camera's own basis is where they look now, and the lights stay where they were. */
+function faced(b, { heading = 0, pitch = 0 }) {
+  if (!heading && !pitch) return b;
+  const [h, p] = [heading, pitch].map(x => x * Math.PI / 180), mix = (u, x, v, y) => u.map((c, i) => c * x + v[i] * y);
+  const level = mix(b.fwd, Math.cos(p), b.up, -Math.sin(p));
+  return { right: mix(b.right, Math.cos(h), level, Math.sin(h)), up: mix(b.up, Math.cos(p), b.fwd, Math.sin(p)), fwd: mix(level, Math.cos(h), b.right, -Math.sin(h)) };
+}
 /* The showcase rig: three directional lights fixed to the CAMERA, so the weapon is lit the
    same way from any angle - a broad key from upper left, a weak fill from the right, and a
    cool light from behind that edges the outline. Each is [right, up, toward-camera]. */
@@ -1348,6 +1421,9 @@ const showLook = style => Object.assign({}, SHOW_LOOK, SHOW_STYLE[style === 10 ?
    the frame 1.64 in down, 0.06 in left. Why the game's differs is not in the files read so far. */
 const GLOVE_STAGE = { dolly: 2.67, shift: [-0.06, -1.64] };
 
+/* the builds of the program that light a weapon, its stickers or what hangs on it (see _link) */
+const WETS = ['light', 'mixed', 'sticker'];
+
 class SkinRenderer {
   constructor(canvas, packUrl, catalog, cams, fits, opts = {}) {
     this.canvas = canvas; this.packUrl = packUrl; this.catalog = catalog; this.cams = cams; this.fits = fits || {}; this.era = {};
@@ -1378,7 +1454,7 @@ class SkinRenderer {
     const j = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
     const opt = u => u ? j(u).catch(() => ({})) : {};
     const [catalog, cams, fits, phong, spray, metal, paint, rig2, era] = await Promise.all([j(packUrl + catalogName), j(camsUrl), opt(fitsUrl), opt(phongUrl), opt(sprayUrl), opt(metalUrl), opt(paintUrl), opt(rigUrl), opt(eraUrl)]);
-    const R = new SkinRenderer(canvas, packUrl, catalog, cams, fits); R.phong = phong; R.spray = spray.weapons || {}; R.catch = metal.weapons || {}; R.paint = paint.kits || {}; R.rig2 = rig2; R.era = era;
+    const R = new SkinRenderer(canvas, packUrl, catalog, cams, fits); R.phong = phong; R.spray = spray.weapons || {}; R.catch = metal.weapons || {}; R.paint = paint.kits || {}; R.rig2 = rig2; if (paint.bias) for (const w of Object.values(catalog.weapons)) for (const b of Object.values(w.bodies || {})) for (const p of b.parts) if (paint.bias[p.mat]) p.mb = paint.bias[p.mat]; R.era = era;
     /* a finish's second kit (tools/add_twins.py) paints as the first: it takes that kit's entries where it has none of its own */
     for (const [id, k] of Object.entries(catalog.kits)) if (k.twin) for (const t of [R.phong, R.paint]) if (t && t[k.twin] && !t[id]) t[id] = t[k.twin];
     if (sceneUrl) await R._scene(sceneUrl).catch(e => console.warn('icon scene', e));
@@ -1412,9 +1488,10 @@ class SkinRenderer {
        bake    only composites a weapon's finish into its texture
        light   only lights what was composited (every part of the weapon is painted)
        mixed   lights it, and composites the unpainted parts per pixel
-       full    everything: gloves, the CS:GO shading, the bench's other views */
-  _link(kind) {
-    const gl = this.gl, def = { full: '', bake: '#define SPEC_CS2\n#define SPEC_BAKE 1\n', light: '#define SPEC_CS2\n#define SPEC_BAKE 2\n', mixed: '#define SPEC_CS2\n', glove: '#define SPEC_GLOVE\n#define SPEC_BAKE 0\n',
+       full    everything: gloves, the CS:GO shading, the bench's other views
+     and those that light, once more with -wet after the name: the same, in the rain */
+  _link(name) {
+    const gl = this.gl, wet = name.endsWith('-wet'), kind = wet ? name.slice(0, -4) : name, def = (wet ? '#define SPEC_WET\n' : '') + { full: '', bake: '#define SPEC_CS2\n#define SPEC_BAKE 1\n', light: '#define SPEC_CS2\n#define SPEC_BAKE 2\n', mixed: '#define SPEC_CS2\n', glove: '#define SPEC_GLOVE\n#define SPEC_BAKE 0\n',
       sticker: '#define SPEC_CS2\n#define SPEC_BAKE 2\n#define SPEC_STICKER\n', liquid: '#define SPEC_CS2\n#define SPEC_BAKE 2\n#define SPEC_LIQUID\n' }[kind];
     const prog = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([type, src]) => {
       const x = gl.createShader(type); gl.shaderSource(x, src.replace('#pragma EXTRA_BLOCK', kind === 'sticker' ? this._stkSrc : kind === 'liquid' ? this._lqSrc : '').replace('\n', '\n' + def)); gl.compileShader(x); gl.attachShader(prog, x); return x; });
@@ -1422,7 +1499,7 @@ class SkinRenderer {
     return { prog, sh, u: null };
   }
   _use(kind) {
-    const gl = this.gl, P = this._progs[kind] || (this._progs[kind] = this._link(kind));
+    const gl = this.gl, wet = this._wet = this._rains && WETS.includes(kind), name = wet ? kind + '-wet' : kind, P = this._progs[name] || (this._progs[name] = this._link(name));
     if (!P.u) {
       if (!gl.getProgramParameter(P.prog, gl.LINK_STATUS)) throw new Error(kind + ': ' + (P.sh.map(x => gl.getShaderInfoLog(x)).join('') || gl.getProgramInfoLog(P.prog)));
       gl.useProgram(P.prog); P.u = {};
@@ -1454,7 +1531,7 @@ class SkinRenderer {
   }
   /* Which build draws the current item (see _use). */
   _kind(it, look, mode) {
-    if (this._over) return this._over;   /* a pass over the frame before it: its stickers, or a charm's liquid */
+    if (this._over) return this._over === 'hands' ? 'glove' : this._over;   /* a pass over the frame before it: its stickers, a charm's liquid, or the hands that hold it (firstperson.js) */
     if (!this.split || it._wide) return 'full';
     if (it.glove) return (it.g2tex || it.g3) && look.glove2 !== 0 ? 'glove' : 'full';   /* a glove lit from the game's own composite: none of the weapon paint */
     if (!this.paint[it.kitId] || !(look.pbr ?? 1) || !(look.bake ?? 1)) return 'full';
@@ -1691,7 +1768,7 @@ class SkinRenderer {
     gl.bindVertexArray(this._gvao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST);
     for (let i = 0; i < it.g3.tex.length; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(i < GLOVE3_MAPS.length ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, null); }
-    if (this._env) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._env); }   /* this program reads fourteen textures: give the scene's own back its unit */
+    if (this._env) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._envNow || this._env); }   /* this program reads fourteen textures: give the scene's own back its unit */
     tgt.tex.forEach(t => { gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); });
     tgt.key = key; tgt.placed = { layers: v.slice(0, 8), pattern: [v[9], v[10], v[8]], damage: [v[12], v[13], v[11]], grime: [v[15], v[16], v[14]], flip };
     return tgt;
@@ -1919,7 +1996,7 @@ class SkinRenderer {
   _stDraw(it, st, L) {
     const gl = this.gl, U = n => this.U(n), S = this._st, T = S.tex;
     gl.bindVertexArray(st.vao);
-    gl.uniform1i(U('uBake'), 2); gl.uniform1f(U('uHasOcc'), 1); gl.uniform4f(U('uGlit'), 0, 0, 0, 0); gl.uniform3f(U('uIrid'), 0, 0, 0); gl.uniform1f(U('uPearl'), 0);
+    gl.uniform1i(U('uBake'), 2); gl.uniform1f(U('uHasOcc'), 1); gl.uniform4f(U('uGlit'), 0, 0, 0, 0); gl.uniform3f(U('uIrid'), 0, 0, 0); gl.uniform1f(U('uPearl'), 0); gl.uniform1f(U('uMetalBias'), L.metalBias);
     const part = (name, col, rm, ao, nrm, bump, emit, cut) => {
       [[3, col], [4, rm], [8, ao], [7, nrm]].forEach(([u, t]) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); });
       gl.uniform1f(U('uNrmMap'), bump); gl.uniform2f(U('uSt'), emit, cut);
@@ -1937,11 +2014,14 @@ class SkinRenderer {
   }
 
   /* Load everything one (weapon, kit) needs. Resolves when it can be drawn. */
-  async setItem(weaponKey, kitId) {
+  /* again: the item that is on already, from other pictures (siteloader.js: sharpen). It stays itself, with all it wears. */
+  async setItem(weaponKey, kitId, again) {
     const w = this.catalog.weapons[weaponKey], k = this.catalog.kits[kitId];
     if (!w) throw new Error('no weapon ' + weaponKey); if (!k) throw new Error('no kit ' + kitId);
     const glove = w.cls === 'glove', S = this.catalog.shared, body = this.bodyFor(w, k);
-    const recs = body ? w.bodies[body].parts : [{ first: 0, paint: true, uvscale: w.uvscale, length: w.length, tex: w.tex }];
+    const all = body ? w.bodies[body].parts : [{ first: 0, paint: true, uvscale: w.uvscale, length: w.length, tex: w.tex }];
+    /* no finish at all (a vanilla knife, a stock gun: tools/bare.py): every part is the model's own material, as a scope or a lens always is */
+    const recs = k.bare ? all.map(p => p.paint ? Object.assign({}, p, { paint: false, tex: Object.assign({}, p.tex, { ao: p.tex.occ, base: p.bare || p.tex.base }) }) : p) : all;
     const main = recs.findIndex(p => p.paint);
     const opts = [{}, {}, { wrap: k.patternWrap || null }, {}, {}, glove ? { nearest: true } : {}, {}, {}, {}, {} /* the game reads these three repeating, whatever the pattern does */, {}, {}, { wrap: [1, 1] }];
     /* an overlay on the pattern's placement or its own covers every painted part; one on the weapon's UVs is drawn for the main material */
@@ -1976,8 +2056,8 @@ class SkinRenderer {
     /* the glitter facets, for the finishes that have any: unfiltered, as the game reads them */
     const glit = S.glitter && cp.glit && !glove ? await this._tex(S.glitter, { nearest: true }) : null;
     const pm = k.posmap && k.posmap[weaponKey], posVao = pm && pm.body === body && !(era && era.pose) ? await this._posVao(mesh, pm) : null;
-    this._stDrop(this.item); this._kcDrop(this.item);
-    this.item = { weaponKey, kitId, w, k, mesh, posVao, glove, body, era, parts, main, grunge2, g2tex, g3, glit, tex: texs.flat().concat(grunge2 || [], g2tex || [], g3 ? g3.tex : [], glit || []) };
+    if (!again) { this._stDrop(this.item); this._kcDrop(this.item); if (this.item && this.item.nt) this._ntDrop(this.item); }   /* nametag.js */
+    this.item = Object.assign(again || {}, { weaponKey, kitId, w, k, mesh, posVao, glove, body, era, parts, main, grunge2, g2tex, g3, glit, tex: texs.flat().concat(grunge2 || [], g2tex || [], g3 ? g3.tex : [], glit || []) });
     return this.item;
   }
 
@@ -2331,14 +2411,17 @@ class SkinRenderer {
     for (const part of it.parts) this._part(mesh, v.groups, part.rec, put);
     if (st && it.w.cls !== 'knife') { const b = this._st.parts.body; if (v.groups) put(v.groups[mesh.meta.held.st || 0]); gl.bindVertexArray(st.vao); gl.drawElements(gl.TRIANGLES, b[1], gl.UNSIGNED_SHORT, b[0] * 2); }
     if (it.kc && charms) this._kcCast(put);
+    if (v.hands) v.hands(put);
   }
   draw(o = {}) {
     const { seed = 0, wear = 0, view = { mode: 'icon' }, look = {}, mode = 0, fit = null, spray = null, turn = null, pad = null, stattrak = null, shade = null } = o;
     const it = this.item; if (!it) return false;
+    if (view.mode === 'fp') { if (!this._fp || !this._fp.on) return !!this._fpDraw && this._fpDraw(o); } else if (this._fp) this._fpRest();   /* firstperson.js */
     /* a StatTrak item's counter: the count, or true where it is not known (nothing lit) */
     const st = stattrak != null && stattrak !== false && mode === 0 ? this._stFor(it) : null;
     const gl = this.gl, U = n => this.U(n), { w, k, mesh } = it;
-    this._use(this._kind(it, look, mode));
+    this._rains = look.rig === 'map' && mode === 0 && this._ms && this._ms.rain && this._drops;
+    this._use(this._kind(it, look, mode)); if (this._wet) gl.uniform3f(U('uRain'), this.rainTime || 0, ...this._ms.rain);
     const narrow = this.kind !== 'full';
     const W = this.canvas.width, H = this.canvas.height;
     /* pad: [x, y, dx, dy]. The icon's own frame is only part of the canvas - x of its width and y
@@ -2350,7 +2433,7 @@ class SkinRenderer {
     gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     if (!this._over) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);   /* a pass over a frame draws on what it follows */
     gl.useProgram(this.prog);
-    const v = view.mode === 'orbit' ? this.orbitView(it.weaponKey, aspect, view.yaw, view.pitch, view.zoom) : this.iconView(it.weaponKey, aspect, fit);
+    const v = view.mode === 'fp' ? this._fpView(aspect, view) : view.mode === 'orbit' ? this.orbitView(it.weaponKey, aspect, view.yaw, view.pitch, view.zoom) : this.iconView(it.weaponKey, aspect, fit);
     this.lastView = v;
     this._turn(v, turn, mesh);
     this._kcPlace(v);
@@ -2426,6 +2509,7 @@ class SkinRenderer {
     /* lights, straight from the icon rig */
     const g2 = it.glove && (it.g2tex || it.g3) && look.glove2 !== 0;   /* the game's own glove composite, lit the way the game lights weapons */
     const L = Object.assign(matchLook(w.cls, k.style), this.paint[it.kitId] || g2 ? null : LEGACY_LOOK, look);
+    const map = L.rig === 'map' ? this._mapLook(L) : null;   /* a map's light (mapscene.js) */
     gl.uniform1i(U('uIsGlove'), g2 ? 2 : it.glove ? 1 : 0);
     gl.uniform1f(U('uGSheen'), g2 ? (k.glove3 ? k.glove3.sheen : k.glove2.p.g_flSheenScale ?? 0.667) : 0); gl.uniform1f(U('uClothOn'), g2 && (k.glove3 || k.glove2).cloth ? L.cloth : 0); gl.uniform1f(U('uGloveNrmFlip'), L.gloveNormalFlip); gl.uniform1f(U('uGRoughPow'), L.gloveRoughPow); gl.uniform1f(U('uGAoPow'), L.gloveAoPow); gl.uniform1f(U('uGNrmMul'), L.gloveNrmMul); gl.uniform1f(U('uGAoDirect'), g2 ? L.gloveAoDirect : 0);
     /* The paint's colours. CS2 shades from its own material for the finish (cs2paint.json), not
@@ -2455,15 +2539,15 @@ class SkinRenderer {
     gl.uniform1f(U('uAllMasks'), pbr && L.allMasks && cq.style === 2 && cq.all ? 1 : 0);
     gl.uniform1f(U('uSprayBias'), pbr && L.sprayBias && cq.bias && it.body ? 1 : 0);
     gl.uniform1f(U('uHt'), ht ? 1 : 0);
-    if (ht) { gl.uniform1f(U('uHtCav'), ht.cav); gl.uniform3fv(U('uHtLv'), ht.lv); gl.uniform2fv(U('uHtTh'), ht.th); }
+    if (ht) { gl.uniform1f(U('uHtCav'), ht.cav); gl.uniform1f(U('uHtCut'), ht.cut || 1); gl.uniform3fv(U('uHtLv'), ht.lv); gl.uniform2fv(U('uHtTh'), ht.th); }
     const chv0 = ch && L.rampRoll ? visualsForSeed(seed, k, 1, null, ch).ramp : null, chv = chv0 && fit && fit.ramp ? Object.assign(chv0, fit.ramp) : chv0;   /* the seed's own ramp values, where the recipe rolls them */
     if (ch) { gl.uniform3f(U('uCh'), ch.geo, chv ? chv.pat : ch.pat, chv ? chv.off : ch.off); gl.uniform4fv(U('uChBy'), ch.by || [0, 0, 0, 0]); gl.uniform1f(U('uChTri'), ch.tri ? 1 : 0); }
     gl.uniform1f(U('uKitRoughV'), cp && cp.rough != null && L.cs2Rough ? cp.rough : -1);
     gl.uniform1f(U('uCatchLight'), L.catchLight);
     const rigged = L.rig === 'cs2' && this.rig2[it.weaponKey], iv = rigged && view.mode === 'orbit' ? this.iconView(it.weaponKey, aspect, fit) : v;
-    const lights = L.rig === 'show' ? showRig(v.basis, L) : rigged ? this.cs2Lights(it.weaponKey, iv, L, !!it.g3 || !!this.today) : (v.cam.lights || []).slice(0, 4);
+    const lights = map ? this.mapLights(v.basis, L.heading, L) : L.rig === 'show' ? showRig(faced(v.basis, L), L) : rigged ? this.cs2Lights(it.weaponKey, iv, L, !!it.g3 || !!this.today) : (v.cam.lights || []).slice(0, 4);
     /* which way is up in the scene the lights came from: the ambient light leans that way */
-    gl.uniform3fv(U('uAmbDir'), scale(rigged ? this.cs2Carry(it.weaponKey, iv, [0, 0, 1]) : v.basis.up, L.ambUp));
+    gl.uniform3fv(U('uAmbDir'), scale(rigged ? this.cs2Carry(it.weaponKey, iv, [0, 0, 1]) : faced(v.basis, L).up, L.ambUp));
     const lp = [], lc = [], la = [], ln = [], lr = []; let sun = [0, 0, 0];
     /* lightsFollow: carry the rig round with the fitted placement, as if the camera rather
        than the model were what differs from the schema */
@@ -2477,7 +2561,7 @@ class SkinRenderer {
     }
     while (lp.length < 18) { lp.push(0, 0, 0); lc.push(0, 0, 0); la.push(0, 0, 1); ln.push(1, 0, 0); lr.push(0); }
     /* the shadow maps: the item as each shadowing light sees it */
-    const shOn = mode === 0 && L.shadows > 0 && rigged ? 1 : 0, shLayer = [], shM = new Float32Array(48), shR = [0, 0, 0]; let shGap = 0;
+    const shOn = mode === 0 && L.shadows > 0 && (rigged || map) ? 1 : 0, shLayer = [], shM = new Float32Array(48), shR = [0, 0, 0]; let shGap = 0;
     if (shOn) {
       const mm = mesh.meta, lo = mm.pmin, hi = mm.pmax, cs = [];
       for (let q = 0; q < 8; q++) cs.push(add(m3mulv(v.model, [q & 1 ? hi[0] : lo[0], q & 2 ? hi[1] : lo[1], q & 4 ? hi[2] : lo[2]]), v.trans));
@@ -2489,6 +2573,7 @@ class SkinRenderer {
         this._kcCorners().forEach(reach);
         c = scale(add(a, z), 0.5); r = Math.hypot(...sub(z, a)) / 2 * 1.02;
       }
+      if (v.ball) [c, r] = v.ball;   /* a view that knows what it shows */
       shGap = L.shadowGap / (2 * r);
       const cast = !this._over;   /* a pass over a frame reads the maps the frame drew */
       if (cast) {
@@ -2519,14 +2604,15 @@ class SkinRenderer {
     gl.uniform3fv(U('uIrid'), ir ? [ir[0], ir[1] * L.irid, ir[2] + L.iridOff * ir[0]] : [0, 0, 0]);   /* iridOff, iridSun: test only */
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, it.glit || this._white);
     /* the icon scene: only under the game's own rig, whose frame it shares */
-    const real = L.scene && rigged && this.scene && this._env ? 1 : 0;
+    const real = map || L.scene && rigged && this.scene && this._env ? 1 : 0, sc = map || this.scene; this._envNow = map ? this._map : null;
+    gl.uniform4fv(U('uTone'), map ? map.tone : [0, 0, 0, 0, 0, 0, 0, 0]);
     gl.uniform1f(U('uEnvReal'), real); gl.uniform1f(U('uEnvNormOn'), L.envNorm); gl.uniform3f(U('uEnvCap'), L.envCapA, L.envCapB, L.envRatio);
     if (real) {
-      const Bv = angleBasis(...this.rig2[it.weaponKey].camera.angle), b = iv.basis, m = [];
-      for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) m.push(-Bv.left[k] * b.right[j] + Bv.up[k] * b.up[j] + Bv.fwd[k] * b.fwd[j]);
+      const Bv = map ? null : angleBasis(...this.rig2[it.weaponKey].camera.angle), b = iv.basis, m = map ? this._mapTurn(v.basis, L.heading, L.pitch) : [];
+      if (Bv) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) m.push(-Bv.left[k] * b.right[j] + Bv.up[k] * b.up[j] + Bv.fwd[k] * b.fwd[j]);
       gl.uniformMatrix3fv(U('uScene'), false, m);
-      gl.uniform4fv(U('uEnvNorm'), this.scene.env.norm); gl.uniform4fv(U('uAmbSH'), this.scene.ambient.flat());
-      gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._env);
+      gl.uniform4fv(U('uEnvNorm'), sc.env.norm); gl.uniform4fv(U('uAmbSH'), sc.ambient.flat());
+      gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._envNow || this._env);
     }
     gl.uniform1f(U('uExposure'), L.exposure); gl.uniform1f(U('uEnvGain'), L.envGain); gl.uniform1f(U('uSpecGain'), L.specGain);
     gl.uniform1f(U('uDiffGain'), L.diffGain); gl.uniform1f(U('uPaintRough'), L.paintRough); gl.uniform1f(U('uBareRoughBias'), L.bareRoughBias);
@@ -2539,7 +2625,7 @@ class SkinRenderer {
 
     gl.uniform1f(U('uSprayPow'), it.body ? L.sprayPow : -1);
     gl.uniform1f(U('uNrmMap'), it.body ? L.normalMap : 0); gl.uniform1f(U('uNrmFlip'), L.normalFlip);
-    const baked = g2 ? it.parts.map((_, pi) => this._gloveBake(it, pi, seed, wear, L)) : null;
+    const baked = g2 ? it.parts.map((p, pi) => p.out ? { tex: p.out } : this._gloveBake(it, pi, seed, wear, L)) : null;   /* out: a part that comes ready made, an arm */
     if (baked) { gl.useProgram(this.prog); gl.viewport(0, 0, W, H); }
     const vao = it.posVao && L.kitPos ? it.posVao : mesh.vao;
     const setPart = (pi, part) => {
@@ -2548,15 +2634,16 @@ class SkinRenderer {
     gl.uniform1f(U('uOldPaint'), (L.oldPaint ?? this.drawnEarlier(k)) ? 1 : 0);
       gl.uniform1f(U('uSep'), (L.sep ?? cq.sep ?? part.rec.separate) ? 1 : 0);   /* a template finish brings its own switch (cs2paint.json: sep); any other takes the weapon's. look.sep: a bench override */
       gl.uniform4f(U('uGlit'), gt ? gt[0] * L.glitter : 0, gt ? L.glitterView * gt[1] * (part.rec.uvscale ?? 1) : 0, gt ? gt[2] : 0, gt ? gt[3] : 0);
-      gl.uniform1f(U('uHasOcc'), part.rec.paint && ((own && k.ao) || T.occ) ? 1 : 0);
-      gl.uniform3fv(U('uKitHas'), own && k.rmp ? (L.kitHas ? k.rmpHas.map((v, i) => v * L.kitHas[i]) : k.rmpHas) : [0, 0, 0]);   /* look.kitHas: a bench switch per map */ gl.uniform3fv(U('uKitUV'), own && k.rmp && L.kitUV ? k.rmpUV || [0, 0, 0] : [0, 0, 0]);
+      if (pbr && !g2) gl.uniform1f(U('uMetalBias'), part.rec.mb ?? L.metalBias);   /* the weapon's own material says how fast its colour goes over from dull to metal */
+      gl.uniform1f(U('uHasOcc'), part.rec.paint && ((own && k.ao) || T.occ) ? 1 : 0); if (part.out) this._fpPart(part);
+      gl.uniform3fv(U('uKitHas'), own && k.rmp ? (L.kitHas ? k.rmpHas.map((v, i) => v * L.kitHas[i]) : k.rmpHas) : [0, 0, 0]);   /* look.kitHas: a bench switch per map */ /* a solid colour's shader has no pattern placement for the roughness and the mask: always the weapon's own UVs */ gl.uniform3fv(U('uKitUV'), own && k.rmp && L.kitUV ? (cq.style === 0 && pbr ? [0, (k.rmpUV || [0, 0, 0])[1], 0] : k.rmpUV || [0, 0, 0]) : [0, 0, 0]);
       gl.uniform1i(U('uOvMode'), ov && part.rec.paint && (own || ov.uv) ? ov.mask : -1); gl.uniform1f(U('uChOn'), ch && part.rec.paint ? 1 : 0);
       /* unit 10 is the scene's reflection cube, so slots 10 to 12 sit one unit up */
-      for (let i = 0; i < 13; i++) { const t = part.tex[i] || this._white; gl.activeTexture(gl.TEXTURE0 + (i < 10 ? i : i + 1)); gl.bindTexture(gl.TEXTURE_2D, baked && i < 3 ? baked[pi].tex[i] : i === 4 && pbr && it.grunge2 ? it.grunge2 : t); }
+      for (let i = 0; i < 13; i++) { const t = i === 11 && this._wet ? this._drops : part.tex[i] || this._white; gl.activeTexture(gl.TEXTURE0 + (i < 10 ? i : i + 1)); gl.bindTexture(gl.TEXTURE_2D, baked && i < 3 ? baked[pi].tex[i] : i === 4 && pbr && it.grunge2 ? it.grunge2 : t); }
     };
     /* look.bake: the size of the texture the composite is run over first, as the game does; 0 composites per screen pixel instead */
-    const bkey = pbr && !it.glove && L.bake ? JSON.stringify([seed, wear, L.bake, this._paintOf(look), fit, spray, !!this.today]) : null;
-    if (narrow && this.kind !== 'glove') {
+    const bkey = pbr && !it.glove && L.bake && !k.bare ? JSON.stringify([seed, wear, L.bake, this._paintOf(look), fit, spray, !!this.today]) : null;
+    if (narrow && this.kind !== 'glove' && !k.bare) {   /* with no finish there is nothing to composite */
       /* a narrow build only draws what it was built for: anything else, and this item goes back to the whole program */
       if (!bkey) { it._wide = true; return this.draw(o); }
       /* the composite is another build's work: run this draw as far as here with that one, then again from the top with this */
@@ -2566,7 +2653,7 @@ class SkinRenderer {
     if (this._baking) return true;
     if (this.kind === 'light' && bk.some(b => !b)) { it._mixed = true; return this.draw(o); }
     if (bk) { gl.useProgram(this.prog); gl.viewport(0, 0, W, H); }
-    if (this._over) return this._over === 'liquid' ? this._lqDraw(L, v, putLit) : this._stkDraw(it, v, setPart, drawPart, putLit);
+    if (this._over && this._over !== 'hands') return this._over === 'liquid' ? this._lqDraw(L, v, putLit) : this._stkDraw(it, v, setPart, drawPart, putLit);
     /* the soft shadow under the item (SiteRenderer): its blur is worked out before the canvas is drawn in, as leaving it half drawn makes a tiled graphics card put all of it away and fetch it back */
     if (shade) { this.shadeMap(shade, v, pbr ? st : null, pbr); gl.useProgram(this.prog); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); }
     gl.bindVertexArray(vao);
@@ -2580,6 +2667,7 @@ class SkinRenderer {
     gl.bindVertexArray(null);
     if (st && pbr && stHalf) putLit(stHalf);
     if (st && pbr) { this._stDigits(st, stattrak === true ? -1 : Math.min(Math.max(Math.floor(+stattrak) || 0, 0), 999999)); this._stDraw(it, st, L); }
+    if (it.nt && pbr && mode === 0) { if (halves) putLit(halves[it.nt.half]); this._ntDraw(it, L); }   /* its name tag: nametag.js */
     if (it.kc && pbr && mode === 0 && L.charms !== 0) this._kcDraw(L, putLit);
     /* its stickers, over the finished frame: this draw once more as far as the parts, with the sticker build */
     const again = kind => { this._over = kind; try { this.draw(o); } finally { this._over = null; } };
@@ -2599,7 +2687,7 @@ class SkinRenderer {
     const it = this.item; if (!it) return showLook(0);
     const key = it.weaponKey + '|' + it.kitId, hit = this._show.get(key); if (hit) return hit;
     const base = showLook(it.k.style), lim = SHOW_GAIN[[4, 5, 6, 8, 9].includes(it.k.style) ? 'metallic' : 'painted'];
-    this.draw({ seed, wear, mode: 4, look: own }); const pm = this.read().data;
+    this.draw({ seed, wear, mode: it.k.bare ? 3 : 4, look: own }); const pm = this.read().data;
     let g = 1;
     for (let pass = 0; pass < 3; pass++) {
       this.draw({ seed, wear, look: Object.assign({}, base, own, { paintGain: g }) }); const px = this.read().data, hist = new Uint32Array(256); let n = 0;
@@ -2620,6 +2708,7 @@ class SkinRenderer {
     return { data: out, width: W, height: H };
   }
 }
+
 Object.assign(SkinRenderer.prototype, (() => {
 /* Charms: the small model that hangs from a gun (tools/charms.py says where the models, the
    materials and the rules come from). These are methods of SkinRenderer, kept in a file of
@@ -3054,8 +3143,10 @@ const CHARMS = {
   },
 };
 
-return CHARMS; })());
+return { charmParams, charmSunk, CHARMS }; })().CHARMS);
 
+
+const KIT = { GLOVE3_LAYERS, GLOVE3_MAPS, GLOVE3_SRGB, GLOVE_VS, add, angleBasis, m3mulv, matchLook, scale };
 const SiteRenderer = (() => {
 /* The renderer as a page loads it: one item at a time, from the bundles tools/build_site.py
    writes, instead of the bench's whole catalogue. It is SkinRenderer with its three ways of
@@ -3149,7 +3240,7 @@ const SHADE_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D t; uniform ivec2 uStep; uniform float uSoft, uDark; uniform vec4 uDown; out vec4 c;
 void main(){
-  if(uDark>0.0){ c=vec4(0.0,0.0,0.0,texture(t,(gl_FragCoord.xy+uDown.zw)*uDown.xy).r*uDark); return; }
+if(uDark>0.0){ c=vec4(0.0,0.0,0.0,texture(t,(gl_FragCoord.xy+uDown.zw)*uDown.xy).r*uDark); return; }
   ivec2 p=ivec2(gl_FragCoord.xy), m=textureSize(t,0)-1; float a=0.0, s=0.0;
   for(int i=-14;i<=14;i++){ ivec2 q=p+uStep*i; float w=exp(-0.5*float(i*i)/(uSoft*uSoft)); s+=w; if(q!=clamp(q,ivec2(0),m)) continue; float v=texelFetch(t,q,0).r; a+=w*(uStep.x>0?(v<1.0?1.0:0.0):v); }
   c=vec4(a/s);
@@ -3173,8 +3264,8 @@ class SiteRenderer extends SkinRenderer {
     for (const [type, src] of [[gl.VERTEX_SHADER, `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0),0.0,1.0); }`], [gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D t; uniform int alpha; out vec4 c;
-void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p,0).r; if(alpha>1) a=a<3.5/255.0?0.0:a>251.5/255.0?1.0:a; c=vec4(a); return; } vec2 n=vec2(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(0,textureSize(t,0).y/2),0).r), d=n*2.0-1.0; c=vec4(n,sqrt(max(0.0,1.0-dot(d,d)))*0.5+0.5,1.0); }`]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+uniform sampler2D t; uniform int alpha; uniform vec2 size; out vec4 c;
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texture(t,gl_FragCoord.xy/size).r; if(alpha>1) a=a<3.5/255.0?0.0:a>251.5/255.0?1.0:a; c=vec4(a); return; } vec2 n=vec2(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(0,textureSize(t,0).y/2),0).r), d=n*2.0-1.0; c=vec4(n,sqrt(max(0.0,1.0-dot(d,d)))*0.5+0.5,1.0); }`]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
     gl.linkProgram(p);
     this._shd = this._start(SHADE_VS, SHADE_FS);   /* the shadow under the item (shadeMap): ready long before it is asked for */
   }
@@ -3336,7 +3427,7 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      the texture as the picture it stands for, the third direction worked out from the two. */
   _fill(t, name, bmp, srgb) {
     const gl = this.gl, blob = this.files.get(name);
-    if (!blob || !blob.two) { super._fill(t, name, bmp, srgb); if (bmp.alpha) this._put(t, bmp.alpha); return; }
+    if (!blob || !blob.two) { super._fill(t, name, bmp, srgb); if (bmp.alpha) this._put(t, bmp.alpha, undefined, bmp); return; }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bmp.width, bmp.height >> 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this._put(t, bmp, -1);
   }
   _fillLayer(t, bmp, i) { super._fillLayer(t, bmp, i); if (bmp.alpha) this._put(t, bmp.alpha, i); }
@@ -3344,14 +3435,15 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      (the colour, already there, stays to the bit), where it says `ends` with the all but clear and the all but
      solid made quite so, as a sticker's shape has to be; or, layer -1, a normal map's two directions.
      layer: which of an array's, where it is one. */
-  _put(t, grey, layer) {
+  _put(t, grey, layer, { width: W, height: H } = grey) {   /* W, H: the texture's own size, where its transparency came smaller */
     const gl = this.gl, p = this._join, two = layer === -1, flat = two || layer === undefined, kind = flat ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, grey);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const how = W === grey.width ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, how); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, how);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
     const at = x => flat ? gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0) : gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, x, 0, layer);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this._joinFb); at(t);
-    gl.viewport(0, 0, grey.width, two ? grey.height >> 1 : grey.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
-    gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 7); gl.uniform1i(gl.getUniformLocation(p, 'alpha'), two ? 0 : grey.ends ? 2 : 1);
+    gl.viewport(0, 0, W, two ? H >> 1 : H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+    gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 7); gl.uniform1i(gl.getUniformLocation(p, 'alpha'), two ? 0 : grey.ends ? 2 : 1); gl.uniform2f(gl.getUniformLocation(p, 'size'), W, H);
     gl.colorMask(two, two, two, true); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true);
     at(null);   /* or it would live on here after its item has let go of it */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(raw); gl.bindTexture(kind, t); if (!two) grey.close();
@@ -3383,6 +3475,7 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      composited ahead (the Negev, whose finishes _bake hands back). The files stay too, compressed
      as they came, for the next item to decode again. Not while a sticker or a charm is on its way: one may share a picture. */
   spend() {
+    if (this.item.busy) { this.item.busy = 2; return; }   /* its pictures are being read again (sharpen), which lets go of them after */
     const it = this.item, gl = this.gl, none = [this._white, this._flat], T = this._bt || [], had = new Set(it.tex), drop = t => { gl.deleteTexture(t); if (t._key) this.textures.delete(t._key); };
     let raw = false;
     it.parts.forEach((p, i) => {
@@ -3401,6 +3494,24 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
     this._bt = T.map(t => { if (t && t.owner === it && t.live) return t; if (t && t.out) t.out.forEach(drop); return undefined; });
     it.spent = true;
   }
+  /* The current item's own artwork at the size the game has it (build_site.py: h/), which the first frame is not made to wait for.
+     buf: that file, or its promise. The paint is composited again from it in one go, at the size it last was, and everything the item
+     wears stays on; until then the item is drawn as it was. Comes to true if the next frame will look different: an item asked for
+     meanwhile, or one that was sharpened before, is left alone. */
+  async sharpen(buf) {
+    const mine = this._asked, it = this.item; if (!it || it.sharp || it.glove || !it.drew) return false;
+    it.sharp = true; const file = await Promise.resolve(buf).catch(e => { it.sharp = false; throw e; }), before = this._setting; let done, owed = false; this._setting = new Promise(r => { done = r; });
+    try {
+      await before; if (mine !== this._asked || this.item !== it) return false;
+      const url = 'h/' + it.kitId; this._got.set(url, Promise.resolve(file)); const h = await this._bundle(url), kits = this.catalog.kits, plain = kits[it.kitId], old = it.tex; owed = it.spent; it.busy = true;
+      kits[it.kitId] = Object.assign({}, plain, h.kit);
+      try { await this.setItem(it.weaponKey, it.kitId, it); } finally { kits[it.kitId] = plain; }
+      it.tex = it.tex.concat(old); it.spent = false; it._bk = null;
+      this._baking = true; try { this.draw(it.drew); } finally { this._baking = false; }
+      return true;
+    } catch (e) { it.sharp = false; throw e; } finally { owed = owed || it.busy === 2; it.busy = false; if (owed && !it.spent && this.item === it) this.spend(); done(); }
+  }
+  draw(o) { if (this.item) this.item.drew = o; return super.draw(o); }   /* its seed, wear and look, for sharpen */
   /* The current item's shape on the hand, where it has one (a glove: SkinRenderer._shape): its
      own small file, asked for once the item is on screen and before the view can be. */
   held() {
@@ -3504,16 +3615,29 @@ return SiteRenderer; })();
    and a pointer; this worker fetches, decodes, compiles and draws, and hands each finished
    frame back as a bitmap. The page's own thread never runs WebGL.
 
-   in   { t: 'file', url, buf | err }              one of an item's files: the page asks for them all at once, while this script is still on its way (skin3d.js)
+   in   { t: 'start', base }                      get ready: an item is coming
+        { t: 'file', url, buf | err }              one of an item's files: the page asks for them all at once, while this script is still on its way (skin3d.js)
         { t: 'open', id, list, files, base, defindex, paintindex, seed, wear, w, h, k, room, bake, today, stattrak, sway }   stattrak: the count, or true where it is not known; sway: false for a charm that does not swing
         { t: 'size', w, h, k, room }              the picture's frame in device pixels, k of them to a CSS pixel, and how far past it there is to draw on: left, right, top, bottom
         { t: 'aim', goal: { yaw, pitch, show, spin, hand, held }, home, snap, at }   where the item should turn to, and under which light; hand: 1 to hold it as the game does in first person; held: the pointer has hold of it, at this point of the frame
         { t: 'zoom', z, from, to, ease }          how many times its size to draw it at; the point of it that is at `from` in the frame goes to `to`. Points of the frame are -1 to 1 each way, y up
+        { t: 'place', map, url, more, shade }           the map whose light the showcase layer is lit by, from the file at `url`; no url: the showcase light again. more: where skin3d-more.js is; shade: the sun is off it
+        { t: 'face', heading, pitch, held }       which way the viewer faces in that light, radians to the right of the way it opens on, and up; held: by the pointer, and so not eased
+        { t: 'hands', agent, gloves, hold, index, more }   whose hands hold the item, in which gloves (firstperson.js: setHands), and where the list of them is
+        { t: 'hold', on, draw }                   into the first-person view, with those hands, and back out of it; draw: it is pulled out
+        { t: 'act', kind }                        in that view: 'draw' or 'inspect'
+        { t: 'sharp', url }                       its artwork at the size the game has it, in that file: someone is looking closely (SiteRenderer.sharpen)
+        { t: 'seen', on }                         whether the stage is on the screen: idle hands never quite rest, and off it nothing is drawn
         { t: 'lit' }                              from here the frame casts the item's shadow on the stage as well
         { t: 'nod' }                              the one turn out and back that says the item is now in 3D
-   out  { t: 'stage', s, id }                     'files' when the last byte is in
+   out  { t: 'miss', what, err }                  a map or the sharp artwork could not be had, and the item is drawn as before
+        { t: 'stage', s, id }                     'files' when the last byte is in
         { t: 'ready', ms, bytes, hold }           the first frame follows; hold: 1 where the item has an in-hand pose
         { t: 'frame', layer, bmp, pad, lit }   layer 0: lit as its icon; 1: the showcase light; lit: it has the shadow in it
+        { t: 'place', map, ms }                   that map's light is in the frames from the next one on
+        { t: 'sharp', ms, bytes }                 drawn from it, from the next frame on
+        { t: 'hands', ok, ms, err }               those hands are ready to be shown, or there are none to hold it
+        { t: 'hold', on }                         the frames from the next one on are of that view, or no longer
         { t: 'extra', what, n, of }          its stickers, or its charms, are in: n of them there was something to draw for
         { t: 'lost' }                             the browser has taken the graphics card back: nothing more will come
         { t: 'error', message, id }
@@ -3540,6 +3664,12 @@ let lit = false, moved = false, calm = true;   /* moved: the goal has changed si
 let paced = -99, beat = 16, beatAt = 0;   /* when a move of the pointer last had its frame drawn, and how long the screen takes between two refreshes, ms */
 let late = 0, fine = 1; const flight = [];   /* frames asked of the graphics card and not yet drawn by it; how often it has been behind; and how finely it is asked to draw a moving item for that */
 let spend = false;   /* everything the item wears is in: after the next frame, let go of what its paint was made from (SiteRenderer.spend) */
+/* A map's light and the first-person view (mapscene.js, firstperson.js): in a file of their own, fetched when either is first asked for.
+   KIT: the renderer's functions they are written with (build_client.mjs). */
+let more = null; const extra = url => more || (more = import(url).then(m => { const x = m.default(KIT); Object.assign(SkinRenderer.prototype, x.MAPS, x.FIRSTPERSON); return x; }).catch(e => { more = null; throw e; }));
+let places = 0, map = null, lies = '', rain = false;   /* map: { shade, rain }, with its light in the renderer, from the file `lies`; a map stays from item to item */
+let dressing = 0, fp = false, act = null, seen = true;   /* fp: in the first-person view; act: the moment of it being drawn (firstperson.js: fpAt) */
+const DEG = 180 / Math.PI, face = { heading: 0, pitch: 0 }, facing = { heading: 0, pitch: 0, held: 0 };   /* face: as drawn; facing: as asked for */
 let aims = 0, snaps = false;   /* see 'aim' */
 let handFrom = 0, handAt = 0, sways = true;   /* sways: its charm swings as it is turned; not where no motion is asked for */
 const REST = { yaw: 0, pitch: 0, hand: 0, z: 1, x: 0, y: 0 };   /* z, x, y: how many times its size it is drawn at, and how far from the middle of the frame, in halves of it */
@@ -3570,11 +3700,13 @@ const settled = gl => new Promise(done => {
   setTimeout(poll, 0);
 });
 function paint(layer, shade) {
-  if (layer && !showLook) {   /* the showcase light's exposure is solved once per item, on a small frame */
+  if (layer && !map && !showLook) {   /* the showcase light's exposure is solved once per item, on a small frame */
     const [w, h] = [cv.width, cv.height]; cv.width = 256; cv.height = 192;
     showLook = Object.assign(R.showcaseLook({ seed: item.seed, wear: item.wear, own: item.look }), item.look); cv.width = w; cv.height = h;
   }
-  R.draw({ seed: item.seed, wear: item.wear, turn, look: layer ? showLook : item.look, pad: view, stattrak: item.stattrak, shade });
+  let look = !layer ? item.look : map ? { ...item.look, rig: 'map', shade: map.shade } : showLook; if (layer && (map || fp)) look = { ...look, heading: face.heading * DEG, pitch: face.pitch * DEG };
+  if (map && map.rain) R.rainTime = sways ? performance.now() / 1000 : 4;
+  R.draw({ seed: item.seed, wear: item.wear, look, stattrak: item.stattrak, ...fp ? { view: act } : { turn, pad: view, shade } });
 }
 /* The canvas for the item as it now stands: the picture's frame, and past it as far as the
    item's turned box reaches (span) and its shadow after it, in steps of 32 pixels and no further
@@ -3583,12 +3715,19 @@ function paint(layer, shade) {
 let grain = 1;   /* of the canvas's pixels to the picture's: less than 1 while an item moves on a graphics card that cannot keep up, and for one so close on so large a screen that it would be more than MOST of them */
 const MOST = 8e6;
 function shape(settle) {
+  if (fp) return whole();
   let g = settle ? 1 : fine, p = reach(g, settle); const size = () => (Math.round(base.w * g) + p[0] + p[1]) * (Math.round(base.h * g) + p[2] + p[3]);
   if (size() > MOST) { g = Math.max(Math.floor(g * Math.sqrt(MOST / size()) * 16), 4) / 16; p = reach(g, settle); }   /* in sixteenths, for a canvas that keeps its size from frame to frame */
   grain = g; pads = p;
   const fw = Math.round(base.w * g), fh = Math.round(base.h * g), w = fw + p[0] + p[1], h = fh + p[2] + p[3];
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   view = [fw / w * cur.z, fh / h * cur.z, (p[0] - p[1] + cur.x * fw) / w, (p[3] - p[2] + cur.y * fh) / h];
+}
+/* In the first-person view the canvas is the stage's own size, whatever is in it: the arms come in from its edges. */
+function whole() {
+  let g = fine; const full = [base.w + base.edge[0] + base.edge[1], base.h + base.edge[2] + base.edge[3]]; if (full[0] * full[1] * g * g > MOST / 2) g = Math.sqrt(MOST / 2 / full[0] / full[1]);
+  grain = g; pads = base.edge.map(v => Math.round(v * g)); view = null;
+  const w = Math.round(base.w * g) + pads[0] + pads[1], h = Math.round(base.h * g) + pads[2] + pads[3]; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 /* How far past the picture's frame, at that grain: left, right, top, bottom. */
 function reach(g, settle) {
@@ -3600,11 +3739,11 @@ function reach(g, settle) {
 }
 /* cast: the one layer of the two that casts the shadow, where both are drawn */
 function frame(layer, cast = true) {
-  const t = performance.now(), s = (base.k || 1) * grain * Math.min(cur.z, 2); cast = cast && lit;
+  const t = performance.now(), s = (base.k || 1) * grain * Math.min(cur.z, 2); cast = cast && lit && !fp;
   paint(layer, cast ? { down: SHADOW.down * s, soft: SHADOW.soft * s, dark: SHADOW.dark } : null);
   drawMs += performance.now() - t; frames++;
   const bmp = cv.transferToImageBitmap();
-  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast }, [bmp]);
+  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast || fp }, [bmp]);
 }
 /* Is the graphics card two frames behind? Then another would only have to wait its turn, and
    everything on the screen with it. One that is often behind is asked for fewer pixels while the
@@ -3616,7 +3755,7 @@ function behind(both) {
   return true;
 }
 function tick(now) {
-  raf = 0; if (!item) return;
+  raf = 0; if (!item || !seen) return;
   if (now - beatAt > 4 && now - beatAt < 20) beat += (now - beatAt - beat) / 4; beatAt = now;
   if (goal.held) {
     if (calm && !moved) return;   /* held still */
@@ -3631,6 +3770,13 @@ function step(now) {
   moved = false;
   if (roam) { hold(goal); if (roam > 1) { cur.x = goal.x; cur.y = goal.y; } roam = 0; }
   const dt = Math.min(Math.max(now - last, 0), 50); last = now;
+  let looked = false; for (const n of ['heading', 'pitch']) { const d = facing[n] - face[n]; if (Math.abs(d) < 5e-4 || facing.held) face[n] = facing[n]; else { face[n] += d * (1 - Math.exp(-dt / 90)); looked = true; } }
+  if (fp) {
+    act = R.fpAt(now / 1000, !sways); whole(); const both = now < fadeUntil;
+    if (both) { frame(0); frame(1); } else frame(goal.show ? 1 : 0);
+    flight.push(R.gl.fenceSync(R.gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
+    calm = act.still && !looked && !both; if (!calm) kick(); else drops(); return;
+  }
   if (goal.spin) goal.yaw += goal.spin * dt / 1000;
   const k = 1 - Math.exp(-dt / 90);   /* ease toward the pointer: most of the way in a fifth of a second */
   for (const n of ['yaw', 'pitch', 'z', 'x', 'y']) cur[n] += (goal[n] - cur[n]) * k;   /* size and place at one rate, so that what is under the pointer stays there */
@@ -3652,8 +3798,8 @@ function step(now) {
   if (both) { frame(0); frame(1, false); } else frame(goal.show ? 1 : 0);
   flight.push(R.gl.fenceSync(R.gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
   if (spend) { spend = false; R.spend(); }
-  calm = still && !both && !swung && !R.swinging;
-  if (!calm || goal.held) kick(); else if (warmAsk) setTimeout(warmShow, 0);
+  calm = still && !both && !swung && !R.swinging && !looked;
+  if (!calm || goal.held) kick(); else if (warmAsk) setTimeout(warmShow, 0); else drops();
 }
 /* The showcase light, made ready before it is asked for: the pointer is over the page and
    nothing else is being drawn. Asked for while the item is still moving (its arrival turn),
@@ -3666,26 +3812,36 @@ async function warmShow() {
   if (item === it) say({ t: 'warm', ms: Math.round(performance.now() - t), id: it.id });
 }
 function kick() { if (!raf) { raf = 1; later(tick); } }
+/* Where it rains on the item, its drops come and go with everything else at rest: 20 frames a second, which is plenty for a drop
+   that takes two and a half to dry. Not where no motion is asked for: there it is one still moment of it. */
+let drip = 0;
+function drops() { if (!drip && map && map.rain && sways && (goal.show || fp) && item && seen) drip = setTimeout(() => { drip = 0; if (item && !raf) { moved = true; kick(); } }, 50); }
+
+/* The renderer itself: its context, and the shaders every item needs. Begun as this script is in, while the page is still showing the
+   item's picture: on a phone it is most of a second that the first frame would otherwise wait for. A graphics card that will not do says
+   so again when an item is asked for. */
+function start(base, cold) {
+  if (cold) {   /* measuring only: every shader made one the driver has never compiled, by a constant that changes nothing it draws */
+    const P = WebGL2RenderingContext.prototype, put = P.shaderSource, k = ((parseInt(cold, 36) % 9973 + 1) / 9973).toFixed(6);
+    P.shaderSource = function (sh, src) {
+      const fs = this.getShaderParameter(sh, this.SHADER_TYPE) === this.FRAGMENT_SHADER, at = src.lastIndexOf('}'), nl = src.indexOf('\n') + 1;
+      return put.call(this, sh, src.slice(0, nl) + 'uniform highp float uCold;\n' + src.slice(nl, at) + (fs ? 'if(uCold*' + k + '>1.0)discard;' : 'gl_Position.z+=uCold*' + k + ';') + src.slice(at));
+    };
+  }
+  cv = new OffscreenCanvas(64, 48); R = new SiteRenderer(cv, base);
+  cv.addEventListener('webglcontextlost', () => { item = null; say({ t: 'lost' }); });   /* a browser may take the graphics card back at any time, most often from a tab in the background; the page starts over with a new worker */
+}
 
 self.onmessage = async ({ data: m }) => {
   try {
     if (m.t === 'file') {
       const f = file(m.url); if (!m.err) f.yes(m.buf); else { f.no(new Error(m.err)); files.delete(m.url); taken.delete(m.url); if (R) R._got.delete(m.url); }
+    } else if (m.t === 'start') { if (!R) try { start(m.base, m.cold); } catch { R = cv = null; }
     } else if (m.t === 'open') {
       const id = serial = m.id, t0 = performance.now(), ms = {};
-      item = null; showLook = null; fadeUntil = 0; nodAt = 0; nod = 0; warmAsk = false; spend = false; handAt = 0; lit = false; late = 0; fine = 1; pivot = null; roam = 0; Object.assign(cur, REST); Object.assign(goal, REST, { show: 0, spin: 0, held: 0 });
-      if (!R) {
-        if (m.cold) {   /* measuring only: every shader made one the driver has never compiled, by a constant that changes nothing it draws */
-          const P = WebGL2RenderingContext.prototype, put = P.shaderSource, k = ((parseInt(m.cold, 36) % 9973 + 1) / 9973).toFixed(6);
-          P.shaderSource = function (sh, src) {
-            const fs = this.getShaderParameter(sh, this.SHADER_TYPE) === this.FRAGMENT_SHADER, at = src.lastIndexOf('}'), nl = src.indexOf('\n') + 1;
-            return put.call(this, sh, src.slice(0, nl) + 'uniform highp float uCold;\n' + src.slice(nl, at) + (fs ? 'if(uCold*' + k + '>1.0)discard;' : 'gl_Position.z+=uCold*' + k + ';') + src.slice(at));
-          };
-        }
-        cv = new OffscreenCanvas(m.w, m.h); R = new SiteRenderer(cv, m.base);
-        cv.addEventListener('webglcontextlost', () => { item = null; say({ t: 'lost' }); });   /* a browser may take the graphics card back at any time, most often from a tab in the background; the page starts over with a new worker */
-        ms.compile = Math.round(performance.now() - t0);
-      }
+      item = null; showLook = null; fp = false; seen = true; dressing++; Object.assign(facing, { heading: 0, pitch: 0, held: 0 }); Object.assign(face, facing); fadeUntil = 0; nodAt = 0; nod = 0; warmAsk = false; spend = false; handAt = 0; lit = false; late = 0; fine = 1; pivot = null; roam = 0; Object.assign(cur, REST); Object.assign(goal, REST, { show: 0, spin: 0, held: 0 });
+      if (!R) { start(m.base, m.cold); ms.compile = Math.round(performance.now() - t0); }
+      cv.width = m.w; cv.height = m.h;
       R._got.set('i/' + m.defindex + '_' + m.paintindex + '.json', Promise.resolve(m.list));
       for (const url of m.files) if (!R._got.has(url) && !taken.has(url)) { taken.add(url); R._got.set(url, file(url).p.then(b => { files.delete(url); R.bytes += b.byteLength; return url === m.list.g ? new TextDecoder().decode(b) : b; })); }
       const real = R.hangs(m.list, m.charms || []);
@@ -3694,7 +3850,7 @@ self.onmessage = async ({ data: m }) => {
       if (id !== serial) return;   /* another item was asked for meanwhile */
       if (!await real) throw new Error('not a real item');
       await R.trim(); if (id !== serial) return;
-      base = { w: m.w, h: m.h, k: m.k }; room = m.room || room; turn = [0, 0, 0]; shape(true);
+      base = { w: m.w, h: m.h, k: m.k, edge: m.edge }; room = m.room || room; turn = [0, 0, 0]; shape(true);
       item = { id, seed: m.seed, wear: m.wear, stattrak: m.stattrak, look: m.bake ? { bake: m.bake, gloveRes: m.bake } : {} };
       /* The first draw is where a driver that has not met these shaders builds them for real, and
          while it does the graphics process draws nothing else, the page included. So it is taken in
@@ -3719,9 +3875,46 @@ self.onmessage = async ({ data: m }) => {
       /* with the last of them in, and drawn once (a charm is coloured as it is first drawn), what only the paint was made from can go */
       Promise.all(extras).then(() => { if (!item || item.id !== id) return; if (raf) spend = true; else R.spend(); }).catch(e => say({ t: 'error', message: String(e && e.message || e) }));
     } else if (m.t === 'size') {
-      if (cv && item) { base = { w: m.w, h: m.h, k: m.k }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; kick(); }
+      if (cv && item) { base = { w: m.w, h: m.h, k: m.k, edge: m.edge }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; kick(); }
     } else if (m.t === 'count') { say({ t: 'count', frames, drawMs }); frames = 0; drawMs = 0;
     } else if (m.t === 'warm') { warmAsk = true; await warmShow();
+    } else if (m.t === 'place') {
+      const n = ++places, t0 = performance.now();
+      if (m.url && m.url === lies && R) {   /* its light is in the renderer still: from the item before, or under the sun and off it */
+        map = { shade: +!!m.shade, rain }; moved = true; say({ t: 'place', map: m.map, ms: 0 }); if (item) kick(); return;
+      }
+      const scene = m.url ? await Promise.all([extra(m.more), file(m.url).p]).then(([x, buf]) => x.readMapScene(buf)) : null; if (n !== places || !R) return;   /* the file stays where it is, a few KB: the map may be asked for again */
+      if (scene && scene.rain) { await R.warmRain(); if (n !== places || !R) return; }
+      if (scene) R.setMapScene(scene);   /* and the last one stays in the renderer under the showcase light: its layer is still fading out */
+      if (scene) { lies = m.url; rain = !!scene.rain; }
+      map = scene && { shade: +!!m.shade, rain }; moved = true; say({ t: 'place', map: m.map, ms: Math.round(performance.now() - t0) }); if (item) kick();
+    } else if (m.t === 'face') {
+      Object.assign(facing, { heading: m.heading, pitch: m.pitch, held: +!!m.held }); moved = true; if (!raf) last = Math.max(last, performance.now() - 17);
+      if (item) { if (m.held && calm) pace(); else kick(); }
+    } else if (m.t === 'hands') {
+      const n = ++dressing, it = item, t0 = performance.now(); let ok = false, err;
+      try {
+        if (!it) return;
+        await extra(m.more); R.fpIndexName = m.index; if (n !== dressing) return;
+        ok = await R.setHands(R.item && R.item.glove ? { ...m, gloves: { seed: it.seed, wear: it.wear } } : m);   /* gloves are themselves on the hands, whatever is chosen for others */
+        if (n !== dressing || item !== it) return;
+        if (ok && !fp) {   /* once, out of sight, for the shaders and the paint of the gloves */
+          const [w, h] = [cv.width, cv.height]; cv.width = 64; cv.height = 48; R.draw({ seed: it.seed, wear: it.wear, look: it.look, stattrak: it.stattrak, view: { mode: 'fp', clip: 'idle', t: 0 } }); cv.width = w; cv.height = h; await settled(R.gl);
+        }
+      } catch (e) { ok = false; err = String(e && e.message || e); }
+      if (n !== dressing || item !== it) return;
+      if (fp && ok) { R.fpPlay('idle', performance.now() / 1000); moved = true; kick(); }
+      say({ t: 'hands', ok, err, ms: Math.round(performance.now() - t0), id: it.id });
+    } else if (m.t === 'hold') {
+      if (!item) return;
+      fp = !!m.on; Object.assign(facing, { heading: 0, pitch: 0, held: 0 }); Object.assign(face, facing); pads = [0, 0, 0, 0]; Object.assign(cur, REST); Object.assign(goal, REST, { held: 0 }); handAt = 0; nodAt = 0; pivot = null; turn = [0, 0, 0];
+      if (fp) R.fpPlay(m.draw ? 'draw' : 'idle', performance.now() / 1000);
+      say({ t: 'hold', on: +fp, id: item.id }); last = performance.now(); moved = true; kick();
+    } else if (m.t === 'act') { if (item && fp) { say({ t: 'act', kind: m.kind, end: R.fpPlay(m.kind, performance.now() / 1000), id: item.id }); moved = true; kick(); }
+    } else if (m.t === 'sharp') {
+      const it = item, t0 = performance.now(), f = file(m.url).p.then(b => { files.delete(m.url); R.bytes += b.byteLength; return b; });
+      if (it && await R.sharpen(f) && item === it) { moved = true; kick(); say({ t: 'sharp', ms: Math.round(performance.now() - t0), bytes: R.bytes, id: it.id }); }
+    } else if (m.t === 'seen') { seen = !!m.on; if (seen && item) kick();
     } else if (m.t === 'lit') { if (item) { lit = moved = true; kick(); }
     } else if (m.t === 'nod') {
       if (item) { nodAt = performance.now(); moved = true; if (!raf) last = nodAt; kick(); }
@@ -3751,7 +3944,10 @@ self.onmessage = async ({ data: m }) => {
       const t = performance.now(); if (!raf) last = Math.max(last, t - 17);   /* from rest; else it is moving already, by a clock that is not this message's to set */
       if (item) { if (goal.held) pace(); else kick(); }
     }
-  } catch (e) { if (m.t !== 'open' || m.id === serial) say({ t: 'error', message: String(e && e.message || e), id: m.id }); }
+  } catch (e) {
+    if (m.t === 'place' || m.t === 'sharp') return say({ t: 'miss', what: m.t, err: String(e && e.message || e) });   /* the item does without */
+    if (m.t !== 'open' || m.id === serial) say({ t: 'error', message: String(e && e.message || e), id: m.id });
+  }
 };
 
 })();

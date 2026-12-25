@@ -20,7 +20,7 @@ public class SourceCommentsTests
     {
         var source = "// one\nconst a = 1;\n  // two, indented\nconst b = 2;\n";
 
-        Assert.Equal("\nconst a = 1;\n\nconst b = 2;\n", Js(source));
+        Assert.Equal("\nconst a=1;\n\nconst b=2;\n", Js(source));
     }
 
     [Fact]
@@ -41,9 +41,9 @@ public class SourceCommentsTests
         var blanked = Js(source);
 
         Assert.Equal(
-            "function f() {\n" +
-            "if (a) {\n" +
-            "return `\n" +
+            "function f(){\n" +
+            "if(a){\n" +
+            "return`\n" +
             "      <b>\n" +
             "        ${\n" +
             "a\n" +
@@ -62,23 +62,39 @@ public class SourceCommentsTests
 
         var blanked = Js(source);
 
-        Assert.Equal("\n\n\nfunction f() {}\n", blanked);
+        Assert.Equal("\n\n\nfunction f(){}\n", blanked);
         Assert.Equal(Lines(source), Lines(blanked));
     }
 
     [Fact]
-    public void ACommentAfterCode_IsLeftWhereItIs()
+    public void ACommentAfterCode_Goes_AndLeavesItsLineBreaks()
     {
-        // Removing it would mean deciding where the statement before it ends.
-        const string source = "const a = 1; // why\nconst b = /* inline */ 2;\n";
+        // The line breaks are what might end the statement before it.
+        Assert.Equal("const a=1;\nconst b=2;\n", Js("const a = 1; // why\nconst b = /* inline */ 2;\n"));
+        Assert.Equal("a\n\n(b)\n", Js("a /* one\n   two\n */ (b)\n"));
+        Assert.Equal("return x;\n", Js("return/* this */x;\n"));
+    }
 
-        Assert.Equal(source, Js(source));
+    [Theory]
+    // White space between two words, or two characters that would run together, is one space.
+    [InlineData("a + +b - -c;", "a+ +b- -c;")]
+    [InlineData("a ++ + b;", "a++ +b;")]
+    [InlineData("a + ++b;", "a+ ++b;")]
+    [InlineData("if (x in y) return  typeof z;", "if(x in y)return typeof z;")]
+    [InlineData("/x/ in y; a / b;", "/x/ in y;a/b;")]
+    [InlineData("1 .toFixed(); a .b;", "1 .toFixed();a.b;")]
+    [InlineData("if (a < !--b) c;", "if(a< !--b)c;")]
+    [InlineData("class A { static #n = 1; get x() { return '  '; } }", "class A{static #n=1;get x(){return'  ';}}")]
+    [InlineData("const t = `  ${ a + b }  ` ;", "const t=`  ${a+b}  `;")]
+    public void WhiteSpace_GoesWhereItSeparatesNothing(string source, string sent)
+    {
+        Assert.Equal(sent, Js(source));
     }
 
     [Fact]
     public void ALicenceNotice_IsKept()
     {
-        const string source = "/*! (c) somebody, MIT */\nconst a = 1;\n";
+        const string source = "/*! (c) somebody, MIT */\nconst a=1;\n";
 
         Assert.Equal(source, Js(source));
         Assert.Equal("/*! kept */\na { b: c }\n", Css("/*! kept */\na { b: c }\n"));
@@ -86,15 +102,15 @@ public class SourceCommentsTests
 
     [Theory]
     // What looks like a comment and is not one.
-    [InlineData("const url = 'https://example.com/a';\n")]
-    [InlineData("const s = \"/* not a comment */\";\n")]
-    [InlineData("const s = 'it\\'s // fine';\n")]
-    [InlineData("const t = `\n// a line of a template, kept\n/* and this */\n`;\n")]
-    [InlineData("const t = `${a ? `\n// nested\n` : '}'}\n// still the template\n`;\n")]
-    [InlineData("const r = /[/'\"`]/.test(s) ? 1 : 2;\n")]
-    [InlineData("const r = x.replace(/\\/\\//g, '');\n")]
-    [InlineData("return /^[SM]\\d+A\\d+D\\d+$/i.test(s);\n")]
-    [InlineData("const half = total / 2; const q = (a + b) / c;\n")]
+    [InlineData("const url='https://example.com/a';\n")]
+    [InlineData("const s=\"/* not a comment */\";\n")]
+    [InlineData("const s='it\\'s // fine';\n")]
+    [InlineData("const t=`\n// a line of a template, kept\n/* and this */\n`;\n")]
+    [InlineData("const t=`${a?`\n// nested\n`:'}'}\n// still the template\n`;\n")]
+    [InlineData("const r=/[/'\"`]/.test(s)?1:2;\n")]
+    [InlineData("const r=x.replace(/\\/\\//g,'');\n")]
+    [InlineData("return/^[SM]\\d+A\\d+D\\d+$/i.test(s);\n")]
+    [InlineData("const half=total/2;const q=(a+b)/c;\n")]
     public void Strings_Templates_AndRegularExpressions_AreNotComments(string source)
     {
         Assert.Equal(source, Js(source));
@@ -105,7 +121,7 @@ public class SourceCommentsTests
     {
         var source = "const t = `a${\n// in the expression: code, so a comment\nb}c`;\n";
 
-        Assert.Equal("const t = `a${\n\nb}c`;\n", Js(source));
+        Assert.Equal("const t=`a${\n\nb}c`;\n", Js(source));
     }
 
     [Fact]
@@ -113,7 +129,7 @@ public class SourceCommentsTests
     {
         var source = "const t = `x`;\n// gone\nconst u = `${a}`;\n// also gone\n";
 
-        Assert.Equal("const t = `x`;\n\nconst u = `${a}`;\n\n", Js(source));
+        Assert.Equal("const t=`x`;\n\nconst u=`${a}`;\n\n", Js(source));
     }
 
     [Fact]
@@ -122,7 +138,7 @@ public class SourceCommentsTests
         // Not valid script, but a scanner that guessed wrong about a quote must recover.
         var source = "const a = 'oops\n// gone\nconst b = 1;\n";
 
-        Assert.Equal("const a = 'oops\n\nconst b = 1;\n", Js(source));
+        Assert.Equal("const a='oops\n\nconst b=1;\n", Js(source));
     }
 
     [Fact]
@@ -202,7 +218,7 @@ public class SourceCommentsTests
             "</style>\n" +
             "<script>\n" +
             "\n" +
-            "const text = `\n    <!-- kept: a template's lines are its text -->\n  `;\n" +
+            "const text=`\n    <!-- kept: a template's lines are its text -->\n  `;\n" +
             "</script>\n" +
             "<noscript>\n\n<p style=\"top: 0\">x</p>\n</noscript>\n",
             blanked);

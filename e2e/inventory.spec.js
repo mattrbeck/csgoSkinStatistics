@@ -187,11 +187,11 @@ test.describe('loading an inventory', () => {
   });
 });
 
-// The scripts and stylesheets are sent without the comments that begin their lines (see
-// Services/SourceComments.cs). The remover is a scanner, not a parser, and has to guess which `/`
+// The scripts and stylesheets are sent without their comments, nor the white space that separates
+// nothing (see Services/SourceComments.cs). The remover is a scanner, not a parser, and has to guess which `/`
 // opens a regular expression - so its work is checked here by parsers, on the real files, as the
 // server sends them: what the browser runs must be what is in the repository, token for token and
-// line for line, with nothing gone but comments.
+// line for line.
 test.describe('what is served is the source, less its comments', () => {
   const WWWROOT = path.join(__dirname, '..', 'wwwroot');
 
@@ -220,9 +220,10 @@ test.describe('what is served is the source, less its comments', () => {
       [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
         .map(element => element.src || element.href)
         .filter(url => url.startsWith(location.origin)));
-    const files = [...new Set(urls)];
     // decals, special-chip, inventory-item, inventory, post; styles, inventory.
-    expect(files.length).toBe(7);
+    expect(new Set(urls).size).toBe(7);
+    // And the 3D view's, which it asks for once an item is opened.
+    const files = [...new Set(urls)].concat(await page.evaluate(() => [...document.querySelectorAll('link[rel="lazy"][href*=".js"]')].map(link => link.href)));
 
     let written = 0;
     let sent = 0;
@@ -237,7 +238,7 @@ test.describe('what is served is the source, less its comments', () => {
 
       expect(served.split('\n').length, `${name}: every line is where it was`).toBe(source.split('\n').length);
       expect(served.length, `${name}: comments and indentation are gone`).toBeLessThan(source.length * 0.85);
-      expect(served, `${name}: no line of code or style is indented`).not.toMatch(name.endsWith('.css') ? /\n[ \t]/ : /\n[ \t]+(const|let|if|return|function) /);
+      expect(served, `${name}: no line of code or style is indented`).not.toMatch(name.endsWith('.css') ? /\n[ \t]/ : /\n[ \t]+(const|let|if|return|function)\b/);
       if (name.endsWith('.js')) {
         expect(scriptTokens(served), `${name}: the same tokens on the same lines`).toEqual(scriptTokens(source));
       } else {

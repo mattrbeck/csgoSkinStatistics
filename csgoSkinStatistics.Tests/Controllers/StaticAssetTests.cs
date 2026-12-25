@@ -51,7 +51,7 @@ public class StaticAssetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotMatch("""(?:src|href)="[a-z0-9.-]+\.(?:js|css)"[\s/>]""", html);
 
         // What is not ours is left exactly as written.
-        Assert.Contains("href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap\"", html);
+        Assert.Contains("href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap\"", html);
         Assert.Contains("href=\"/\"", html);
         Assert.DoesNotContain("fonts.gstatic.com?v=", html);
     }
@@ -195,11 +195,13 @@ public class PreparedAssetTests : IClassFixture<ApiFactory>
         Assert.Equal(source.Split('\n').Length, sent.Split('\n').Length);
         Assert.True(sent.Length < source.Length * 0.85, $"{source.Length} -> {sent.Length}");
         Assert.DoesNotContain(sent.Split('\n'), line => line.TrimStart().StartsWith("/*", StringComparison.Ordinal));
-        // And nothing else went: every line that was not a comment is there as it was written.
-        var kept = sent.Split('\n').Where(line => line.Length > 0).ToHashSet();
+        // And nothing else went but the spaces a script can do without: every line that was not a comment is there,
+        // up to the comment at its end if it has one.
+        static string Tight(string line) => string.Concat(line.Split(" // ")[0].Where(c => c is not (' ' or '\t')));
+        var kept = sent.Split('\n').Where(line => line.Length > 0).Select(Tight).ToHashSet();
         Assert.All(
             source.Split('\n').Where(line => line.Length > 0 && char.IsLetter(line[0])),
-            line => Assert.Contains(line, kept));
+            line => Assert.Contains(Tight(line), kept));
     }
 
     [Theory]

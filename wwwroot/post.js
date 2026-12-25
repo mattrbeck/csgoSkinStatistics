@@ -374,10 +374,18 @@ function renderFloat(card, iteminfo) {
 // Where it cannot be had, the picture does without.
 const in3d = (use) => {
   const [at, scene] = ["skin3d", "skin3d-scene"].map((id) => document.getElementById(id)?.href);
-  if (at && scene?.includes("?v=")) import(at).then(use, () => {});
+  if (!at || !scene?.includes("?v=")) return;
+  // Its files may be another host's. The way there is opened while the code comes, not after it.
+  const { origin } = new URL(scene);
+  if (origin !== location.origin && !document.querySelector(`link[rel=preconnect][href="${origin}"]`)) {
+    document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: origin, crossOrigin: "" }));
+  }
+  import(at).then(use, () => {});
 };
+// Anything with a finish; and with none, the weapons and knives themselves, by their numbers in the game.
+const has3d = ({ paintindex, defindex }) => paintindex > 0 || defindex < 70 || (defindex >= 500 && defindex < 600);
 function see3d(card, info, img) {
-  if (info.paintindex > 0) (card.see3d = () => in3d((m) => m.see(card, info, img)))();
+  if (has3d(info)) (card.see3d = () => in3d((m) => m.see(card, info, img)))();
 }
 
 // The stage's light follows the pointer, and goes back to rest when the pointer leaves
@@ -833,6 +841,8 @@ function post(url, key) {
   const address = `/api?${new URLSearchParams({url})}`;
   const asked = window.__asked;
   window.__asked = null;
+  // The code that draws an item in 3D, on its way while the item is looked up and not after it.
+  if (!navigator.connection?.saveData) in3d(() => {});
   (asked && asked.url === address ? asked.response : fetch(address))
     .then((response) => response.json())
     .then((iteminfo) => {
