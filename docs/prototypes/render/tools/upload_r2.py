@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 TYPES = {'.bin': 'application/octet-stream', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8',
          '.avif': 'image/avif', '.webp': 'image/webp', '.png': 'image/png'}
 HASHED = re.compile(r'\.[0-9a-f]{12}\.[a-z0-9]+$')      # its hash is in its name (build_site.py: put)
-LISTS = re.compile(r'^\d+/i/[^/]+\.json$')              # which files an item has: the one kind asked for by a name that stays
+LISTS = re.compile(r'^\d+/(i/[^/]+|set)\.json$')        # which files an item has, and what the settings panel offers (setting.py): what is asked for by a name that stays
 # How long a copy may be kept. Any but a list is asked for by a name or a ?v= that its contents
 # decide. A list that is five minutes old names files that are all still there.
 HOLD = {True: 'public, max-age=300, stale-while-revalidate=86400', False: 'public, max-age=31536000, immutable'}
@@ -119,7 +119,7 @@ def files(site):
         for d, _, names in os.walk(os.path.join(site, n)):
             for f in names:
                 p = os.path.join(d, f)
-                if f.startswith('.') or f == 'sizes.json': continue          # the build's notes to itself
+                if f.startswith('.') or f in ('sizes.json', 'now.json') or p.endswith('/m/index.json'): continue          # the build's notes to itself
                 if os.path.splitext(f)[1] not in TYPES: sys.exit('%s is no file of a build' % p)
                 out[os.path.relpath(p, site).replace(os.sep, '/')] = p
     return out

@@ -12,8 +12,10 @@ map holds what the staging file leaves out:
                                   256x128 layers, each blurred for one roughness (0, 1/7 ..
                                   1) with the GGX lobe, into iconenv.png.
   lightmaps/env_light_probe_volume_atlas
-                                  the ambient light: six 40^3 blocks, one per axis direction
-                                  (+x -x +y -y +z -z), nearly even through the whole volume.
+                                  the ambient light: six 40^3 blocks, one per axis direction,
+                                  the three plus ones first (+x +y +z -x -y -z: in that order
+                                  the light leans as the map's own cube does, here and in the
+                                  other maps, tools/mapscene.py), nearly even through the volume.
                                   The weapon shader takes it as three vec4s dotted with
                                   (N, 1); that is what this writes.
   lighting/postprocessing/ui/icon_generation_basic.vpost
@@ -106,7 +108,7 @@ def main(scene, out):
     assert len(z) == 240, len(z)
     vol = np.stack([rgb_of(f) for f in z]).reshape(6, 40, 40, 40, 3)
     c6 = vol[:, 19:21, 19:21, 19:21].mean(axis=(1, 2, 3))          # the probes about the origin
-    amb = [[(c6[0, k] - c6[1, k]) / 2, (c6[2, k] - c6[3, k]) / 2, (c6[4, k] - c6[5, k]) / 2, c6[:, k].mean()] for k in range(3)]
+    amb = [[(c6[i, k] - c6[i + 3, k]) / 2 for i in range(3)] + [c6[:, k].mean()] for k in range(3)]
 
     r5 = lambda v: [round(float(x), 5) for x in v]
     doc = dict(

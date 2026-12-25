@@ -66,6 +66,19 @@ one that failed. Read what it prints:
   or they are posed as that weapon's older pictures were.
 - **A new glove collection** (a folder other than `volatile_02`) needs a look at `build_gloves3.py`.
 
+The light of the maps, the hands of the first-person view and the panel they are chosen in are built apart,
+in this order (the head of each tool says what it reads and which files of the game to take out for it):
+
+```bash
+${=PY} $R/tools/mapscene.py wwwroot/r/1/m      # only when a map has changed: its file says how to take what it reads out of game/csgo/maps/<map>.vpk
+${=PY} $R/tools/mapspots.py <folder> <map>       # to choose a map's spots: a sheet of its captures, the best lit first, with the numbers and facings mapscene.py's list takes
+${=PY} $R/tools/firstperson.py                 # after new weapons, gloves or agents, and after build_site.py changed a weapon's mesh
+${=PY} $R/tools/setting.py wwwroot/r/1         # after either, and after new gloves; --hands if only firstperson.py ran
+```
+
+`firstperson.py` ties each hand and moving part to the corners of the site's own meshes. If a mesh was rebuilt
+and it was not, the page falls back to the plain in-hand pose for that weapon.
+
 Then start the site (`wwwroot/r` is what it reads by default) and look at a few of the new items.
 `cs2paint.json` is in git and changes with every new finish: commit it.
 

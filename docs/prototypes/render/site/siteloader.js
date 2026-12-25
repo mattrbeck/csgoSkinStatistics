@@ -90,7 +90,7 @@ const SHADE_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D t; uniform ivec2 uStep; uniform float uSoft, uDark; uniform vec4 uDown; out vec4 c;
 void main(){
-  if(uDark>0.0){ c=vec4(0.0,0.0,0.0,texture(t,(gl_FragCoord.xy+uDown.zw)*uDown.xy).r*uDark); return; }
+if(uDark>0.0){ c=vec4(0.0,0.0,0.0,texture(t,(gl_FragCoord.xy+uDown.zw)*uDown.xy).r*uDark); return; }
   ivec2 p=ivec2(gl_FragCoord.xy), m=textureSize(t,0)-1; float a=0.0, s=0.0;
   for(int i=-14;i<=14;i++){ ivec2 q=p+uStep*i; float w=exp(-0.5*float(i*i)/(uSoft*uSoft)); s+=w; if(q!=clamp(q,ivec2(0),m)) continue; float v=texelFetch(t,q,0).r; a+=w*(uStep.x>0?(v<1.0?1.0:0.0):v); }
   c=vec4(a/s);
@@ -114,8 +114,8 @@ export class SiteRenderer extends SkinRenderer {
     for (const [type, src] of [[gl.VERTEX_SHADER, `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0),0.0,1.0); }`], [gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D t; uniform int alpha; out vec4 c;
-void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p,0).r; if(alpha>1) a=a<3.5/255.0?0.0:a>251.5/255.0?1.0:a; c=vec4(a); return; } vec2 n=vec2(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(0,textureSize(t,0).y/2),0).r), d=n*2.0-1.0; c=vec4(n,sqrt(max(0.0,1.0-dot(d,d)))*0.5+0.5,1.0); }`]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+uniform sampler2D t; uniform int alpha; uniform vec2 size; out vec4 c;
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texture(t,gl_FragCoord.xy/size).r; if(alpha>1) a=a<3.5/255.0?0.0:a>251.5/255.0?1.0:a; c=vec4(a); return; } vec2 n=vec2(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(0,textureSize(t,0).y/2),0).r), d=n*2.0-1.0; c=vec4(n,sqrt(max(0.0,1.0-dot(d,d)))*0.5+0.5,1.0); }`]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
     gl.linkProgram(p);
     this._shd = this._start(SHADE_VS, SHADE_FS);   /* the shadow under the item (shadeMap): ready long before it is asked for */
   }
@@ -277,7 +277,7 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      the texture as the picture it stands for, the third direction worked out from the two. */
   _fill(t, name, bmp, srgb) {
     const gl = this.gl, blob = this.files.get(name);
-    if (!blob || !blob.two) { super._fill(t, name, bmp, srgb); if (bmp.alpha) this._put(t, bmp.alpha); return; }
+    if (!blob || !blob.two) { super._fill(t, name, bmp, srgb); if (bmp.alpha) this._put(t, bmp.alpha, undefined, bmp); return; }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bmp.width, bmp.height >> 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this._put(t, bmp, -1);
   }
   _fillLayer(t, bmp, i) { super._fillLayer(t, bmp, i); if (bmp.alpha) this._put(t, bmp.alpha, i); }
@@ -285,14 +285,15 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      (the colour, already there, stays to the bit), where it says `ends` with the all but clear and the all but
      solid made quite so, as a sticker's shape has to be; or, layer -1, a normal map's two directions.
      layer: which of an array's, where it is one. */
-  _put(t, grey, layer) {
+  _put(t, grey, layer, { width: W, height: H } = grey) {   /* W, H: the texture's own size, where its transparency came smaller */
     const gl = this.gl, p = this._join, two = layer === -1, flat = two || layer === undefined, kind = flat ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, grey);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const how = W === grey.width ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, how); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, how);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
     const at = x => flat ? gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0) : gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, x, 0, layer);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this._joinFb); at(t);
-    gl.viewport(0, 0, grey.width, two ? grey.height >> 1 : grey.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
-    gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 7); gl.uniform1i(gl.getUniformLocation(p, 'alpha'), two ? 0 : grey.ends ? 2 : 1);
+    gl.viewport(0, 0, W, two ? H >> 1 : H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+    gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 7); gl.uniform1i(gl.getUniformLocation(p, 'alpha'), two ? 0 : grey.ends ? 2 : 1); gl.uniform2f(gl.getUniformLocation(p, 'size'), W, H);
     gl.colorMask(two, two, two, true); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true);
     at(null);   /* or it would live on here after its item has let go of it */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(raw); gl.bindTexture(kind, t); if (!two) grey.close();
@@ -324,6 +325,7 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
      composited ahead (the Negev, whose finishes _bake hands back). The files stay too, compressed
      as they came, for the next item to decode again. Not while a sticker or a charm is on its way: one may share a picture. */
   spend() {
+    if (this.item.busy) { this.item.busy = 2; return; }   /* its pictures are being read again (sharpen), which lets go of them after */
     const it = this.item, gl = this.gl, none = [this._white, this._flat], T = this._bt || [], had = new Set(it.tex), drop = t => { gl.deleteTexture(t); if (t._key) this.textures.delete(t._key); };
     let raw = false;
     it.parts.forEach((p, i) => {
@@ -342,6 +344,24 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); if(alpha>0){ float a=texelFetch(t,p
     this._bt = T.map(t => { if (t && t.owner === it && t.live) return t; if (t && t.out) t.out.forEach(drop); return undefined; });
     it.spent = true;
   }
+  /* The current item's own artwork at the size the game has it (build_site.py: h/), which the first frame is not made to wait for.
+     buf: that file, or its promise. The paint is composited again from it in one go, at the size it last was, and everything the item
+     wears stays on; until then the item is drawn as it was. Comes to true if the next frame will look different: an item asked for
+     meanwhile, or one that was sharpened before, is left alone. */
+  async sharpen(buf) {
+    const mine = this._asked, it = this.item; if (!it || it.sharp || it.glove || !it.drew) return false;
+    it.sharp = true; const file = await Promise.resolve(buf).catch(e => { it.sharp = false; throw e; }), before = this._setting; let done, owed = false; this._setting = new Promise(r => { done = r; });
+    try {
+      await before; if (mine !== this._asked || this.item !== it) return false;
+      const url = 'h/' + it.kitId; this._got.set(url, Promise.resolve(file)); const h = await this._bundle(url), kits = this.catalog.kits, plain = kits[it.kitId], old = it.tex; owed = it.spent; it.busy = true;
+      kits[it.kitId] = Object.assign({}, plain, h.kit);
+      try { await this.setItem(it.weaponKey, it.kitId, it); } finally { kits[it.kitId] = plain; }
+      it.tex = it.tex.concat(old); it.spent = false; it._bk = null;
+      this._baking = true; try { this.draw(it.drew); } finally { this._baking = false; }
+      return true;
+    } catch (e) { it.sharp = false; throw e; } finally { owed = owed || it.busy === 2; it.busy = false; if (owed && !it.spent && this.item === it) this.spend(); done(); }
+  }
+  draw(o) { if (this.item) this.item.drew = o; return super.draw(o); }   /* its seed, wear and look, for sharpen */
   /* The current item's shape on the hand, where it has one (a glove: SkinRenderer._shape): its
      own small file, asked for once the item is on screen and before the view can be. */
   held() {

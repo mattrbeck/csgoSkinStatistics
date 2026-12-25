@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8"><title>First person check</title>
+<style>body{margin:0;background:#3a3d45;color:#ddd;font:13px system-ui,sans-serif}#c{display:block;width:100vw;height:56.25vw;max-height:82vh;object-fit:contain}form{display:flex;flex-wrap:wrap;gap:8px;padding:8px}input{width:5.5em}#gloves{width:11em}#at{width:20em}</style>
+<canvas id="c" width="1280" height="720"></canvas>
+<form onsubmit="return false">
+  <label>item <input id="def" value="7"></label><label>paint <input id="paint" value="600"></label><label>seed <input id="seed" value="0"></label><label>wear <input id="wear" value="0.02"></label>
+  <select id="agent"></select><label>gloves <input id="gloves" placeholder="item paint seed wear"></label><button id="go">Load</button>
+  <button id="draw">Pull out</button><button id="inspect">Inspect</button><select id="clip"></select><input id="at" type="range" min="0" max="1" step="0.001" value="0"><label>fov <input id="fov" type="range" min="54" max="68" value="60"></label>
+</form>
+<pre id="say"></pre>
+<script type="module" src="fpcheck.js"></script>

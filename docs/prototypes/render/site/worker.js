@@ -2,16 +2,29 @@
    and a pointer; this worker fetches, decodes, compiles and draws, and hands each finished
    frame back as a bitmap. The page's own thread never runs WebGL.
 
-   in   { t: 'file', url, buf | err }              one of an item's files: the page asks for them all at once, while this script is still on its way (skin3d.js)
+   in   { t: 'start', base }                      get ready: an item is coming
+        { t: 'file', url, buf | err }              one of an item's files: the page asks for them all at once, while this script is still on its way (skin3d.js)
         { t: 'open', id, list, files, base, defindex, paintindex, seed, wear, w, h, k, room, bake, today, stattrak, sway }   stattrak: the count, or true where it is not known; sway: false for a charm that does not swing
         { t: 'size', w, h, k, room }              the picture's frame in device pixels, k of them to a CSS pixel, and how far past it there is to draw on: left, right, top, bottom
         { t: 'aim', goal: { yaw, pitch, show, spin, hand, held }, home, snap, at }   where the item should turn to, and under which light; hand: 1 to hold it as the game does in first person; held: the pointer has hold of it, at this point of the frame
         { t: 'zoom', z, from, to, ease }          how many times its size to draw it at; the point of it that is at `from` in the frame goes to `to`. Points of the frame are -1 to 1 each way, y up
+        { t: 'place', map, url, more, shade }           the map whose light the showcase layer is lit by, from the file at `url`; no url: the showcase light again. more: where skin3d-more.js is; shade: the sun is off it
+        { t: 'face', heading, pitch, held }       which way the viewer faces in that light, radians to the right of the way it opens on, and up; held: by the pointer, and so not eased
+        { t: 'hands', agent, gloves, hold, index, more }   whose hands hold the item, in which gloves (firstperson.js: setHands), and where the list of them is
+        { t: 'hold', on, draw }                   into the first-person view, with those hands, and back out of it; draw: it is pulled out
+        { t: 'act', kind }                        in that view: 'draw' or 'inspect'
+        { t: 'sharp', url }                       its artwork at the size the game has it, in that file: someone is looking closely (SiteRenderer.sharpen)
+        { t: 'seen', on }                         whether the stage is on the screen: idle hands never quite rest, and off it nothing is drawn
         { t: 'lit' }                              from here the frame casts the item's shadow on the stage as well
         { t: 'nod' }                              the one turn out and back that says the item is now in 3D
-   out  { t: 'stage', s, id }                     'files' when the last byte is in
+   out  { t: 'miss', what, err }                  a map or the sharp artwork could not be had, and the item is drawn as before
+        { t: 'stage', s, id }                     'files' when the last byte is in
         { t: 'ready', ms, bytes, hold }           the first frame follows; hold: 1 where the item has an in-hand pose
         { t: 'frame', layer, bmp, pad, lit }   layer 0: lit as its icon; 1: the showcase light; lit: it has the shadow in it
+        { t: 'place', map, ms }                   that map's light is in the frames from the next one on
+        { t: 'sharp', ms, bytes }                 drawn from it, from the next frame on
+        { t: 'hands', ok, ms, err }               those hands are ready to be shown, or there are none to hold it
+        { t: 'hold', on }                         the frames from the next one on are of that view, or no longer
         { t: 'extra', what, n, of }          its stickers, or its charms, are in: n of them there was something to draw for
         { t: 'lost' }                             the browser has taken the graphics card back: nothing more will come
         { t: 'error', message, id }
@@ -38,6 +51,12 @@ let lit = false, moved = false, calm = true;   /* moved: the goal has changed si
 let paced = -99, beat = 16, beatAt = 0;   /* when a move of the pointer last had its frame drawn, and how long the screen takes between two refreshes, ms */
 let late = 0, fine = 1; const flight = [];   /* frames asked of the graphics card and not yet drawn by it; how often it has been behind; and how finely it is asked to draw a moving item for that */
 let spend = false;   /* everything the item wears is in: after the next frame, let go of what its paint was made from (SiteRenderer.spend) */
+/* A map's light and the first-person view (mapscene.js, firstperson.js): in a file of their own, fetched when either is first asked for.
+   KIT: the renderer's functions they are written with (build_client.mjs). */
+let more = null; const extra = url => more || (more = import(url).then(m => { const x = m.default(KIT); Object.assign(SkinRenderer.prototype, x.MAPS, x.FIRSTPERSON); return x; }).catch(e => { more = null; throw e; }));
+let places = 0, map = null, lies = '', rain = false;   /* map: { shade, rain }, with its light in the renderer, from the file `lies`; a map stays from item to item */
+let dressing = 0, fp = false, act = null, seen = true;   /* fp: in the first-person view; act: the moment of it being drawn (firstperson.js: fpAt) */
+const DEG = 180 / Math.PI, face = { heading: 0, pitch: 0 }, facing = { heading: 0, pitch: 0, held: 0 };   /* face: as drawn; facing: as asked for */
 let aims = 0, snaps = false;   /* see 'aim' */
 let handFrom = 0, handAt = 0, sways = true;   /* sways: its charm swings as it is turned; not where no motion is asked for */
 const REST = { yaw: 0, pitch: 0, hand: 0, z: 1, x: 0, y: 0 };   /* z, x, y: how many times its size it is drawn at, and how far from the middle of the frame, in halves of it */
@@ -68,11 +87,13 @@ const settled = gl => new Promise(done => {
   setTimeout(poll, 0);
 });
 function paint(layer, shade) {
-  if (layer && !showLook) {   /* the showcase light's exposure is solved once per item, on a small frame */
+  if (layer && !map && !showLook) {   /* the showcase light's exposure is solved once per item, on a small frame */
     const [w, h] = [cv.width, cv.height]; cv.width = 256; cv.height = 192;
     showLook = Object.assign(R.showcaseLook({ seed: item.seed, wear: item.wear, own: item.look }), item.look); cv.width = w; cv.height = h;
   }
-  R.draw({ seed: item.seed, wear: item.wear, turn, look: layer ? showLook : item.look, pad: view, stattrak: item.stattrak, shade });
+  let look = !layer ? item.look : map ? { ...item.look, rig: 'map', shade: map.shade } : showLook; if (layer && (map || fp)) look = { ...look, heading: face.heading * DEG, pitch: face.pitch * DEG };
+  if (map && map.rain) R.rainTime = sways ? performance.now() / 1000 : 4;
+  R.draw({ seed: item.seed, wear: item.wear, look, stattrak: item.stattrak, ...fp ? { view: act } : { turn, pad: view, shade } });
 }
 /* The canvas for the item as it now stands: the picture's frame, and past it as far as the
    item's turned box reaches (span) and its shadow after it, in steps of 32 pixels and no further
@@ -81,12 +102,19 @@ function paint(layer, shade) {
 let grain = 1;   /* of the canvas's pixels to the picture's: less than 1 while an item moves on a graphics card that cannot keep up, and for one so close on so large a screen that it would be more than MOST of them */
 const MOST = 8e6;
 function shape(settle) {
+  if (fp) return whole();
   let g = settle ? 1 : fine, p = reach(g, settle); const size = () => (Math.round(base.w * g) + p[0] + p[1]) * (Math.round(base.h * g) + p[2] + p[3]);
   if (size() > MOST) { g = Math.max(Math.floor(g * Math.sqrt(MOST / size()) * 16), 4) / 16; p = reach(g, settle); }   /* in sixteenths, for a canvas that keeps its size from frame to frame */
   grain = g; pads = p;
   const fw = Math.round(base.w * g), fh = Math.round(base.h * g), w = fw + p[0] + p[1], h = fh + p[2] + p[3];
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   view = [fw / w * cur.z, fh / h * cur.z, (p[0] - p[1] + cur.x * fw) / w, (p[3] - p[2] + cur.y * fh) / h];
+}
+/* In the first-person view the canvas is the stage's own size, whatever is in it: the arms come in from its edges. */
+function whole() {
+  let g = fine; const full = [base.w + base.edge[0] + base.edge[1], base.h + base.edge[2] + base.edge[3]]; if (full[0] * full[1] * g * g > MOST / 2) g = Math.sqrt(MOST / 2 / full[0] / full[1]);
+  grain = g; pads = base.edge.map(v => Math.round(v * g)); view = null;
+  const w = Math.round(base.w * g) + pads[0] + pads[1], h = Math.round(base.h * g) + pads[2] + pads[3]; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 /* How far past the picture's frame, at that grain: left, right, top, bottom. */
 function reach(g, settle) {
@@ -98,11 +126,11 @@ function reach(g, settle) {
 }
 /* cast: the one layer of the two that casts the shadow, where both are drawn */
 function frame(layer, cast = true) {
-  const t = performance.now(), s = (base.k || 1) * grain * Math.min(cur.z, 2); cast = cast && lit;
+  const t = performance.now(), s = (base.k || 1) * grain * Math.min(cur.z, 2); cast = cast && lit && !fp;
   paint(layer, cast ? { down: SHADOW.down * s, soft: SHADOW.soft * s, dark: SHADOW.dark } : null);
   drawMs += performance.now() - t; frames++;
   const bmp = cv.transferToImageBitmap();
-  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast }, [bmp]);
+  say({ t: 'frame', layer, bmp, id: item.id, pad: pads, lit: cast || fp }, [bmp]);
 }
 /* Is the graphics card two frames behind? Then another would only have to wait its turn, and
    everything on the screen with it. One that is often behind is asked for fewer pixels while the
@@ -114,7 +142,7 @@ function behind(both) {
   return true;
 }
 function tick(now) {
-  raf = 0; if (!item) return;
+  raf = 0; if (!item || !seen) return;
   if (now - beatAt > 4 && now - beatAt < 20) beat += (now - beatAt - beat) / 4; beatAt = now;
   if (goal.held) {
     if (calm && !moved) return;   /* held still */
@@ -129,6 +157,13 @@ function step(now) {
   moved = false;
   if (roam) { hold(goal); if (roam > 1) { cur.x = goal.x; cur.y = goal.y; } roam = 0; }
   const dt = Math.min(Math.max(now - last, 0), 50); last = now;
+  let looked = false; for (const n of ['heading', 'pitch']) { const d = facing[n] - face[n]; if (Math.abs(d) < 5e-4 || facing.held) face[n] = facing[n]; else { face[n] += d * (1 - Math.exp(-dt / 90)); looked = true; } }
+  if (fp) {
+    act = R.fpAt(now / 1000, !sways); whole(); const both = now < fadeUntil;
+    if (both) { frame(0); frame(1); } else frame(goal.show ? 1 : 0);
+    flight.push(R.gl.fenceSync(R.gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
+    calm = act.still && !looked && !both; if (!calm) kick(); else drops(); return;
+  }
   if (goal.spin) goal.yaw += goal.spin * dt / 1000;
   const k = 1 - Math.exp(-dt / 90);   /* ease toward the pointer: most of the way in a fifth of a second */
   for (const n of ['yaw', 'pitch', 'z', 'x', 'y']) cur[n] += (goal[n] - cur[n]) * k;   /* size and place at one rate, so that what is under the pointer stays there */
@@ -150,8 +185,8 @@ function step(now) {
   if (both) { frame(0); frame(1, false); } else frame(goal.show ? 1 : 0);
   flight.push(R.gl.fenceSync(R.gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
   if (spend) { spend = false; R.spend(); }
-  calm = still && !both && !swung && !R.swinging;
-  if (!calm || goal.held) kick(); else if (warmAsk) setTimeout(warmShow, 0);
+  calm = still && !both && !swung && !R.swinging && !looked;
+  if (!calm || goal.held) kick(); else if (warmAsk) setTimeout(warmShow, 0); else drops();
 }
 /* The showcase light, made ready before it is asked for: the pointer is over the page and
    nothing else is being drawn. Asked for while the item is still moving (its arrival turn),
@@ -164,26 +199,36 @@ async function warmShow() {
   if (item === it) say({ t: 'warm', ms: Math.round(performance.now() - t), id: it.id });
 }
 function kick() { if (!raf) { raf = 1; later(tick); } }
+/* Where it rains on the item, its drops come and go with everything else at rest: 20 frames a second, which is plenty for a drop
+   that takes two and a half to dry. Not where no motion is asked for: there it is one still moment of it. */
+let drip = 0;
+function drops() { if (!drip && map && map.rain && sways && (goal.show || fp) && item && seen) drip = setTimeout(() => { drip = 0; if (item && !raf) { moved = true; kick(); } }, 50); }
+
+/* The renderer itself: its context, and the shaders every item needs. Begun as this script is in, while the page is still showing the
+   item's picture: on a phone it is most of a second that the first frame would otherwise wait for. A graphics card that will not do says
+   so again when an item is asked for. */
+function start(base, cold) {
+  if (cold) {   /* measuring only: every shader made one the driver has never compiled, by a constant that changes nothing it draws */
+    const P = WebGL2RenderingContext.prototype, put = P.shaderSource, k = ((parseInt(cold, 36) % 9973 + 1) / 9973).toFixed(6);
+    P.shaderSource = function (sh, src) {
+      const fs = this.getShaderParameter(sh, this.SHADER_TYPE) === this.FRAGMENT_SHADER, at = src.lastIndexOf('}'), nl = src.indexOf('\n') + 1;
+      return put.call(this, sh, src.slice(0, nl) + 'uniform highp float uCold;\n' + src.slice(nl, at) + (fs ? 'if(uCold*' + k + '>1.0)discard;' : 'gl_Position.z+=uCold*' + k + ';') + src.slice(at));
+    };
+  }
+  cv = new OffscreenCanvas(64, 48); R = new SiteRenderer(cv, base);
+  cv.addEventListener('webglcontextlost', () => { item = null; say({ t: 'lost' }); });   /* a browser may take the graphics card back at any time, most often from a tab in the background; the page starts over with a new worker */
+}
 
 self.onmessage = async ({ data: m }) => {
   try {
     if (m.t === 'file') {
       const f = file(m.url); if (!m.err) f.yes(m.buf); else { f.no(new Error(m.err)); files.delete(m.url); taken.delete(m.url); if (R) R._got.delete(m.url); }
+    } else if (m.t === 'start') { if (!R) try { start(m.base, m.cold); } catch { R = cv = null; }
     } else if (m.t === 'open') {
       const id = serial = m.id, t0 = performance.now(), ms = {};
-      item = null; showLook = null; fadeUntil = 0; nodAt = 0; nod = 0; warmAsk = false; spend = false; handAt = 0; lit = false; late = 0; fine = 1; pivot = null; roam = 0; Object.assign(cur, REST); Object.assign(goal, REST, { show: 0, spin: 0, held: 0 });
-      if (!R) {
-        if (m.cold) {   /* measuring only: every shader made one the driver has never compiled, by a constant that changes nothing it draws */
-          const P = WebGL2RenderingContext.prototype, put = P.shaderSource, k = ((parseInt(m.cold, 36) % 9973 + 1) / 9973).toFixed(6);
-          P.shaderSource = function (sh, src) {
-            const fs = this.getShaderParameter(sh, this.SHADER_TYPE) === this.FRAGMENT_SHADER, at = src.lastIndexOf('}'), nl = src.indexOf('\n') + 1;
-            return put.call(this, sh, src.slice(0, nl) + 'uniform highp float uCold;\n' + src.slice(nl, at) + (fs ? 'if(uCold*' + k + '>1.0)discard;' : 'gl_Position.z+=uCold*' + k + ';') + src.slice(at));
-          };
-        }
-        cv = new OffscreenCanvas(m.w, m.h); R = new SiteRenderer(cv, m.base);
-        cv.addEventListener('webglcontextlost', () => { item = null; say({ t: 'lost' }); });   /* a browser may take the graphics card back at any time, most often from a tab in the background; the page starts over with a new worker */
-        ms.compile = Math.round(performance.now() - t0);
-      }
+      item = null; showLook = null; fp = false; seen = true; dressing++; Object.assign(facing, { heading: 0, pitch: 0, held: 0 }); Object.assign(face, facing); fadeUntil = 0; nodAt = 0; nod = 0; warmAsk = false; spend = false; handAt = 0; lit = false; late = 0; fine = 1; pivot = null; roam = 0; Object.assign(cur, REST); Object.assign(goal, REST, { show: 0, spin: 0, held: 0 });
+      if (!R) { start(m.base, m.cold); ms.compile = Math.round(performance.now() - t0); }
+      cv.width = m.w; cv.height = m.h;
       R._got.set('i/' + m.defindex + '_' + m.paintindex + '.json', Promise.resolve(m.list));
       for (const url of m.files) if (!R._got.has(url) && !taken.has(url)) { taken.add(url); R._got.set(url, file(url).p.then(b => { files.delete(url); R.bytes += b.byteLength; return url === m.list.g ? new TextDecoder().decode(b) : b; })); }
       const real = R.hangs(m.list, m.charms || []);
@@ -192,7 +237,7 @@ self.onmessage = async ({ data: m }) => {
       if (id !== serial) return;   /* another item was asked for meanwhile */
       if (!await real) throw new Error('not a real item');
       await R.trim(); if (id !== serial) return;
-      base = { w: m.w, h: m.h, k: m.k }; room = m.room || room; turn = [0, 0, 0]; shape(true);
+      base = { w: m.w, h: m.h, k: m.k, edge: m.edge }; room = m.room || room; turn = [0, 0, 0]; shape(true);
       item = { id, seed: m.seed, wear: m.wear, stattrak: m.stattrak, look: m.bake ? { bake: m.bake, gloveRes: m.bake } : {} };
       /* The first draw is where a driver that has not met these shaders builds them for real, and
          while it does the graphics process draws nothing else, the page included. So it is taken in
@@ -217,9 +262,46 @@ self.onmessage = async ({ data: m }) => {
       /* with the last of them in, and drawn once (a charm is coloured as it is first drawn), what only the paint was made from can go */
       Promise.all(extras).then(() => { if (!item || item.id !== id) return; if (raf) spend = true; else R.spend(); }).catch(e => say({ t: 'error', message: String(e && e.message || e) }));
     } else if (m.t === 'size') {
-      if (cv && item) { base = { w: m.w, h: m.h, k: m.k }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; kick(); }
+      if (cv && item) { base = { w: m.w, h: m.h, k: m.k, edge: m.edge }; pads = [0, 0, 0, 0]; moved = true; room = m.room || room; kick(); }
     } else if (m.t === 'count') { say({ t: 'count', frames, drawMs }); frames = 0; drawMs = 0;
     } else if (m.t === 'warm') { warmAsk = true; await warmShow();
+    } else if (m.t === 'place') {
+      const n = ++places, t0 = performance.now();
+      if (m.url && m.url === lies && R) {   /* its light is in the renderer still: from the item before, or under the sun and off it */
+        map = { shade: +!!m.shade, rain }; moved = true; say({ t: 'place', map: m.map, ms: 0 }); if (item) kick(); return;
+      }
+      const scene = m.url ? await Promise.all([extra(m.more), file(m.url).p]).then(([x, buf]) => x.readMapScene(buf)) : null; if (n !== places || !R) return;   /* the file stays where it is, a few KB: the map may be asked for again */
+      if (scene && scene.rain) { await R.warmRain(); if (n !== places || !R) return; }
+      if (scene) R.setMapScene(scene);   /* and the last one stays in the renderer under the showcase light: its layer is still fading out */
+      if (scene) { lies = m.url; rain = !!scene.rain; }
+      map = scene && { shade: +!!m.shade, rain }; moved = true; say({ t: 'place', map: m.map, ms: Math.round(performance.now() - t0) }); if (item) kick();
+    } else if (m.t === 'face') {
+      Object.assign(facing, { heading: m.heading, pitch: m.pitch, held: +!!m.held }); moved = true; if (!raf) last = Math.max(last, performance.now() - 17);
+      if (item) { if (m.held && calm) pace(); else kick(); }
+    } else if (m.t === 'hands') {
+      const n = ++dressing, it = item, t0 = performance.now(); let ok = false, err;
+      try {
+        if (!it) return;
+        await extra(m.more); R.fpIndexName = m.index; if (n !== dressing) return;
+        ok = await R.setHands(R.item && R.item.glove ? { ...m, gloves: { seed: it.seed, wear: it.wear } } : m);   /* gloves are themselves on the hands, whatever is chosen for others */
+        if (n !== dressing || item !== it) return;
+        if (ok && !fp) {   /* once, out of sight, for the shaders and the paint of the gloves */
+          const [w, h] = [cv.width, cv.height]; cv.width = 64; cv.height = 48; R.draw({ seed: it.seed, wear: it.wear, look: it.look, stattrak: it.stattrak, view: { mode: 'fp', clip: 'idle', t: 0 } }); cv.width = w; cv.height = h; await settled(R.gl);
+        }
+      } catch (e) { ok = false; err = String(e && e.message || e); }
+      if (n !== dressing || item !== it) return;
+      if (fp && ok) { R.fpPlay('idle', performance.now() / 1000); moved = true; kick(); }
+      say({ t: 'hands', ok, err, ms: Math.round(performance.now() - t0), id: it.id });
+    } else if (m.t === 'hold') {
+      if (!item) return;
+      fp = !!m.on; Object.assign(facing, { heading: 0, pitch: 0, held: 0 }); Object.assign(face, facing); pads = [0, 0, 0, 0]; Object.assign(cur, REST); Object.assign(goal, REST, { held: 0 }); handAt = 0; nodAt = 0; pivot = null; turn = [0, 0, 0];
+      if (fp) R.fpPlay(m.draw ? 'draw' : 'idle', performance.now() / 1000);
+      say({ t: 'hold', on: +fp, id: item.id }); last = performance.now(); moved = true; kick();
+    } else if (m.t === 'act') { if (item && fp) { say({ t: 'act', kind: m.kind, end: R.fpPlay(m.kind, performance.now() / 1000), id: item.id }); moved = true; kick(); }
+    } else if (m.t === 'sharp') {
+      const it = item, t0 = performance.now(), f = file(m.url).p.then(b => { files.delete(m.url); R.bytes += b.byteLength; return b; });
+      if (it && await R.sharpen(f) && item === it) { moved = true; kick(); say({ t: 'sharp', ms: Math.round(performance.now() - t0), bytes: R.bytes, id: it.id }); }
+    } else if (m.t === 'seen') { seen = !!m.on; if (seen && item) kick();
     } else if (m.t === 'lit') { if (item) { lit = moved = true; kick(); }
     } else if (m.t === 'nod') {
       if (item) { nodAt = performance.now(); moved = true; if (!raf) last = nodAt; kick(); }
@@ -249,5 +331,8 @@ self.onmessage = async ({ data: m }) => {
       const t = performance.now(); if (!raf) last = Math.max(last, t - 17);   /* from rest; else it is moving already, by a clock that is not this message's to set */
       if (item) { if (goal.held) pace(); else kick(); }
     }
-  } catch (e) { if (m.t !== 'open' || m.id === serial) say({ t: 'error', message: String(e && e.message || e), id: m.id }); }
+  } catch (e) {
+    if (m.t === 'place' || m.t === 'sharp') return say({ t: 'miss', what: m.t, err: String(e && e.message || e) });   /* the item does without */
+    if (m.t !== 'open' || m.id === serial) say({ t: 'error', message: String(e && e.message || e), id: m.id });
+  }
 };
