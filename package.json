@@ -16,8 +16,8 @@
     "lint": "npm run lint:js && npm run lint:css"
   },
   "overrides": {
-    "js-yaml": "^4.2.0",
-    "glob": "^14.0.6",
+    "js-yaml": "^4.3.3",
+    "glob": "^15.0.14",
     "test-exclude": {
       "minimatch": "^11.0.8"
     }
