@@ -56,7 +56,7 @@ namespace CSGOSkinAPI.Services
         Background,
     }
 
-    // A point-in-time view for /health and for the controller's "should I even try" check.
+    // A point-in-time view for ServerStatus and for the controller's "should I even try" check.
     public readonly record struct SteamEgressStatus(
         DateTimeOffset? PausedUntil,
         DateTimeOffset? LastFetchAt,
@@ -204,7 +204,7 @@ namespace CSGOSkinAPI.Services
             return new Lease(this);
         }
 
-        // Record what Steam said, for /health and for the pause. Called by the lease holder with
+        // Record what Steam said, for ServerStatus and for the pause. Called by the lease holder with
         // the upstream status; a transport failure reports null.
         public void ReportFetch(int? statusCode, TimeSpan? retryAfter = null)
         {

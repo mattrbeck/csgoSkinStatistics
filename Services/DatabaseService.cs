@@ -32,7 +32,8 @@ namespace CSGOSkinAPI.Services
             // the disk to confirm it (the default, FULL, syncs on every commit; the sync moves to
             // the checkpoint instead). The file cannot be corrupted by it. What can be lost, to a
             // power cut or a kernel crash and not to this process dying, is the last few commits -
-            // and everything in here is a cache of something Steam or Skinport will tell us again.
+            // and everything in here is a cache of something Steam or Skinport will tell us again,
+            // or a count that can be a few short.
             // Unlike journal_mode it is a property of the connection, so it is set on each one.
             pragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;";
             await pragma.ExecuteNonQueryAsync();
@@ -234,10 +235,63 @@ namespace CSGOSkinAPI.Services
             using var salePricesCommand = new SqliteCommand(createSalePricesTableCommand, connection);
             await salePricesCommand.ExecuteNonQueryAsync();
 
+            // How many times each thing happened on each day (see UsageCounts): at most one row a
+            // name a day, so some thousands a year, and never pruned.
+            var createUsageTableCommand = @"
+                CREATE TABLE IF NOT EXISTS usage_counts (
+                    day TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    count INTEGER NOT NULL,
+                    PRIMARY KEY (day, name)
+                ) WITHOUT ROWID";
+            using var usageCommand = new SqliteCommand(createUsageTableCommand, connection);
+            await usageCommand.ExecuteNonQueryAsync();
+
             // Lifecycle: once per process start. The path is the field an operator most often wants
             // when the cache appears empty - it is relative by default, so which working directory
             // the app was launched from decides which file it actually opened.
             _logger.LogInformation("Database schema ready at {DatabasePath}.", _databasePath);
+        }
+
+        // Adds to the day's counts, all of them or none.
+        public async Task AddUsageAsync(IReadOnlyDictionary<(string Day, string Name), long> counts)
+        {
+            using var connection = await OpenConnectionAsync();
+            using var transaction = connection.BeginTransaction();
+            using var add = new SqliteCommand(@"INSERT INTO usage_counts (day, name, count) VALUES (@day, @name, @count)
+                ON CONFLICT (day, name) DO UPDATE SET count = count + excluded.count", connection, transaction);
+            var day = add.Parameters.Add("@day", SqliteType.Text);
+            var name = add.Parameters.Add("@name", SqliteType.Text);
+            var count = add.Parameters.Add("@count", SqliteType.Integer);
+            foreach (var (key, times) in counts)
+            {
+                (day.Value, name.Value, count.Value) = (key.Day, key.Name, times);
+                await add.ExecuteNonQueryAsync();
+            }
+            await transaction.CommitAsync();
+        }
+
+        // Each name's total for one day, since two others, and altogether, and the first day of all.
+        public async Task<(string? Since, IReadOnlyDictionary<string, long[]> Totals)> LoadUsageAsync(
+            string today, string week, string month)
+        {
+            using var connection = await OpenConnectionAsync();
+            using var command = new SqliteCommand(@"SELECT name, MIN(day),
+                SUM(CASE WHEN day = @today THEN count ELSE 0 END), SUM(CASE WHEN day >= @week THEN count ELSE 0 END),
+                SUM(CASE WHEN day >= @month THEN count ELSE 0 END), SUM(count) FROM usage_counts GROUP BY name", connection);
+            command.Parameters.AddWithValue("@today", today);
+            command.Parameters.AddWithValue("@week", week);
+            command.Parameters.AddWithValue("@month", month);
+            using var reader = await command.ExecuteReaderAsync();
+            string? since = null;
+            var totals = new Dictionary<string, long[]>(StringComparer.Ordinal);
+            while (await reader.ReadAsync())
+            {
+                var first = reader.GetString(1);
+                if (since == null || string.CompareOrdinal(first, since) < 0) since = first;
+                totals[reader.GetString(0)] = [reader.GetInt64(2), reader.GetInt64(3), reader.GetInt64(4), reader.GetInt64(5)];
+            }
+            return (since, totals);
         }
 
         // Load the whole persisted price map, each row carrying its own last-seen time (updated_at

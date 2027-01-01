@@ -16,7 +16,15 @@ That serves http://127.0.0.1:5199 with every Steam and Skinport answer read from
 
 ### Operations
 
-`GET /health` answers 200 while Steam is accepting inventory fetches and at least one bot account is logged in, and 503 with the reason otherwise. Point an external monitor at it. Its `lookups` block counts how item lookups have been answered since the process started: from the link itself (`certificate`), from the database (`cache`), or by asking the Game Coordinator (`game_coordinator`, and `game_coordinator_failed` when that gave nothing).
+`GET /health` answers 200 while Steam is accepting inventory fetches and at least one bot account can look items up, and 503 otherwise, with the commit that is live. Point an external monitor at it. It says no more than that, because anyone can read it.
+
+The rest is on a private page, which a production server answers on port 5001 of its own loopback address and nowhere else: what is degraded and why, the bot accounts, memory, and how much the site is used.
+
+```bash
+ssh <server> curl -s localhost:5001
+```
+
+Usage is totals per day, kept in the database: item lookups by who asked (`page`, `inventory`, `api`) and how they were answered (from the link itself, the database or the Game Coordinator), and what pages say of the 3D view (an item was drawn, its light panel or the hand was used, or why it could not be drawn), at most once each time a page is opened. Nothing about visitors is stored. `PrivatePort` moves the page, or turns it off with 0; do not point a proxy at it.
 
 The knobs an operator is most likely to need are in `appsettings.json` (or an `appsettings.Production.json` next to the published app): `Steam:UserAgent`, the `SteamEgress` pacing, and the `InventorySnapshots` retention.
 

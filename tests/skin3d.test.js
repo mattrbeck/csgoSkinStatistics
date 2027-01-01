@@ -141,8 +141,22 @@ describe('putting an item on the stage', () => {
   test('leaves an item with no paint, or a browser that cannot draw it, alone', () => {
     const { el } = card();
     expect(skin3d.mount(el, { ...INFO, defindex: 4001, paintindex: 0 })).toBeNull();   // a case
+    expect(told).toEqual([]);
     delete window.OffscreenCanvas;
     expect(skin3d.mount(el, INFO)).toBeNull();
+  });
+
+  test('says once of a browser that cannot draw that it cannot, and asks it for none of the files', async () => {
+    delete window.OffscreenCanvas;
+    for (let i = 0; i < 2; i++) {
+      const { el, img, stage } = card();
+      Object.defineProperty(img, 'complete', { configurable: true, value: true });
+      skin3d.see(el, INFO, img); await settle(100);
+      expect(stage.children).toHaveLength(1);
+    }
+    expect(told).toEqual(['api/3d/failed?why=browser']);
+    expect(paths()).toEqual(['r/i/7_44.json']);
+    expect(workers).toHaveLength(0);
   });
 
   test('asks for all of it beside the scene, wherever the page says that is', async () => {
@@ -730,6 +744,15 @@ describe('what it is looked at in', () => {
     expect(stage.className).toContain('fp');
     expect(stage.classList.contains('away')).toBe(false);
     expect(grip.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('says once that the hand and the light were asked for, and not when they are put away', async () => {
+    const { stage } = await drawn(), [grip, gear] = ['.s3-hand', '[aria-label^="Light"]'].map((name) => stage.querySelector(name));
+    expect(told).toEqual(['api/3d/drawn']);
+    for (let i = 0; i < 4; i++) { gear.click(); await settle(); }
+    expect(told).toEqual(['api/3d/drawn', 'api/3d/light']);
+    grip.click(); await settle(); grip.click(); await settle();
+    expect(told).toEqual(['api/3d/drawn', 'api/3d/light', 'api/3d/hand']);
   });
 
   test('hands that will not come leave the plain in-hand pose', async () => {

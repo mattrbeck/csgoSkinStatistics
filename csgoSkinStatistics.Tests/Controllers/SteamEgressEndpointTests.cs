@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -8,7 +9,7 @@ using Xunit;
 namespace csgoSkinStatistics.Tests.Controllers;
 
 // The process-wide Steam egress gate as seen from the outside: what a viewer gets while Steam has
-// paused us, while the queue is full, and what /health says about each. Split into two classes
+// paused us, while the queue is full, and what /health and the private page say about each. Split into two classes
 // because a pause is host-wide state that outlives the test which armed it (one factory serves a
 // class), so the tests that arm one live apart from the tests that need the gate open.
 internal static class EgressFixtures
@@ -100,11 +101,10 @@ public class SteamEgressPauseTests : IClassFixture<ApiFactory>, IDisposable
 
         var health = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, health.StatusCode);
-        var body = await EgressFixtures.ReadJson(health);
-        Assert.Equal("degraded", body.GetProperty("status").GetString());
-        var steam = body.GetProperty("steam_inventory");
-        Assert.False(steam.GetProperty("ok").GetBoolean());
-        Assert.NotEqual(JsonValueKind.Null, steam.GetProperty("paused_until").ValueKind);
+        Assert.Equal("degraded", (await EgressFixtures.ReadJson(health)).GetProperty("status").GetString());
+        var status = await _factory.ReadStatusAsync();
+        Assert.Equal(["no"], status["steam_inventory.ok"]);
+        Assert.NotEqual(["-"], status["steam_inventory.paused_until"]);
     }
 
     [Fact]
@@ -178,11 +178,11 @@ public class SteamEgressQueueTests : IClassFixture<ApiFactory>, IDisposable
         var client = _factory.CreateClient();
         var health = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
-        var body = await EgressFixtures.ReadJson(health);
-        Assert.Equal("ok", body.GetProperty("status").GetString());
+        Assert.Equal("ok", (await EgressFixtures.ReadJson(health)).GetProperty("status").GetString());
         // The test double has no bot accounts; "none configured" is not "none online".
-        Assert.True(body.GetProperty("game_coordinator").GetProperty("ok").GetBoolean());
-        Assert.Equal(0, body.GetProperty("game_coordinator").GetProperty("accounts").GetInt32());
+        var status = await _factory.ReadStatusAsync();
+        Assert.Equal(["yes"], status["game_coordinator.ok"]);
+        Assert.Equal(["0"], status["game_coordinator.accounts"]);
     }
 
     [Fact]
@@ -195,20 +195,20 @@ public class SteamEgressQueueTests : IClassFixture<ApiFactory>, IDisposable
     }
 
     [Fact]
-    public async Task Health_ReportsTheProcessMemory()
+    public async Task ThePrivatePage_ReportsTheProcessMemory()
     {
         // The figures that tell live data from heap the GC is merely holding on to. Values depend
         // on the test host, so only their presence and sanity are pinned here.
-        var body = await EgressFixtures.ReadJson(await _factory.CreateClient().GetAsync("/health"));
-        var memory = body.GetProperty("memory");
-        Assert.True(memory.GetProperty("working_set_mb").GetDouble() > 0);
-        Assert.True(memory.GetProperty("gc_committed_mb").GetDouble() > 0);
-        Assert.True(memory.GetProperty("gc_limit_mb").GetDouble() > 0);
-        foreach (var field in new[] { "gc_heap_mb", "gc_fragmented_mb" })
+        var status = await _factory.ReadStatusAsync();
+        double Mb(string field) => double.Parse(status[$"memory.{field}_mb"][0], CultureInfo.InvariantCulture);
+        Assert.True(Mb("working_set") > 0);
+        Assert.True(Mb("gc_committed") > 0);
+        Assert.True(Mb("gc_limit") > 0);
+        foreach (var field in new[] { "gc_heap", "gc_fragmented" })
         {
-            Assert.True(memory.GetProperty(field).GetDouble() >= 0, field);
+            Assert.True(Mb(field) >= 0, field);
         }
-        Assert.Contains(memory.GetProperty("gc_server").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
+        Assert.Contains(status["memory.gc_server"][0], new[] { "yes", "no" });
     }
 
     [Fact]
@@ -253,8 +253,7 @@ public class SteamEgressQueueTests : IClassFixture<ApiFactory>, IDisposable
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
         Assert.Equal(1, _factory.Http.RequestsMatching(EgressFixtures.InventoryUrl(refusedId)));
 
-        var health = await EgressFixtures.ReadJson(await client.GetAsync("/health"));
-        Assert.Equal(200, health.GetProperty("steam_inventory").GetProperty("last_fetch_status").GetInt32());
+        Assert.Equal(["200"], (await _factory.ReadStatusAsync())["steam_inventory.last_status"]);
     }
 
     [Fact]

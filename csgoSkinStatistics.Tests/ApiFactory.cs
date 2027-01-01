@@ -1,11 +1,13 @@
 using CSGOSkinAPI.Models;
 using CSGOSkinAPI.Services;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Xunit;
 
 namespace csgoSkinStatistics.Tests;
 
@@ -113,6 +115,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // makes more first-sight profile lookups in a second than production allows in a burst, and
         // would otherwise spend the rest of its run queueing for tokens.
         builder.UseSetting("SteamEgress:ProfileBurst", "1000000");
+        // The private page is only there beside an address of the site's.
+        builder.UseSetting("urls", "http://127.0.0.1:5000");
+        builder.UseSetting("PrivatePort", PrivatePort.ToString());
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
@@ -157,6 +162,36 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         Http.Hold = null;
         Steam.Reset();
+    }
+
+    // The port the private page is on here. Nothing listens on it - TestServer listens on nothing at
+    // all - so a request says for itself which port it came in on.
+    public const int PrivatePort = 5001;
+
+    // Asks the app as the machine it runs on would, on the private port.
+    public async Task<HttpContext> PrivatelyAsync(Action<HttpContext>? configure = null) =>
+        await Server.SendAsync(context =>
+        {
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Path = "/";
+            context.Connection.LocalPort = PrivatePort;
+            configure?.Invoke(context);
+        });
+
+    // The private page, as what each of its lines says: a value, or a count's four totals.
+    public async Task<Dictionary<string, string[]>> ReadStatusAsync()
+    {
+        var response = (await PrivatelyAsync()).Response;
+        Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
+        var lines = (await new StreamReader(response.Body).ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        return lines.Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToDictionary(words => words[0], words => words[1..]);
+    }
+
+    // How often each thing has been counted today.
+    public async Task<Dictionary<string, long>> ReadUsageAsync()
+    {
+        var status = await ReadStatusAsync();
+        return UsageCounts.Names.ToDictionary(name => name, name => long.Parse(status[name][0]));
     }
 
     protected override IHost CreateHost(IHostBuilder builder)

@@ -1351,6 +1351,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
 
       try {
         const itemResponse = await fetch(`/api?${new URLSearchParams({url: item.inspect_link})}`, {
+          headers: { 'X-Lookup': 'inventory' },  // counted apart from the item page's
           signal: controller.signal
         });
         const itemData = await itemResponse.json();

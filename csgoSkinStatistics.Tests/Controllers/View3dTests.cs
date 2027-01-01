@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using CSGOSkinAPI.Services;
 using Microsoft.AspNetCore.Http;
@@ -8,62 +7,46 @@ using Xunit;
 
 namespace csgoSkinStatistics.Tests.Controllers;
 
-// What the server does for the 3D view: it counts the pages that drew an item and those that could
-// not, and it says which of the view's files may be kept for good.
+// What the server does for the 3D view: it counts what a page says of it, and it says which of the view's files may be kept for good.
 public class View3dTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory = factory;
 
-    private static async Task<(long Drawn, Dictionary<string, long> Failed)> Counts(HttpClient client)
-    {
-        // /health answers 503 without a Game Coordinator session; its body is the same either way.
-        using var document = JsonDocument.Parse(await (await client.GetAsync("/health")).Content.ReadAsStringAsync());
-        var view3d = document.RootElement.GetProperty("view3d");
-        return (view3d.GetProperty("drawn").GetInt64(), view3d.GetProperty("failed").EnumerateObject()
-            .ToDictionary(entry => entry.Name, entry => entry.Value.GetInt64()));
-    }
-
-    [Fact]
-    public async Task Failure_IsCountedByReason_AndShownInHealth()
-    {
-        var client = _factory.CreateClient();
-        var (drawn, before) = await Counts(client);
-        Assert.Equal(["draw", "files", "gpu", "lost", "worker"], before.Keys.Order());
-
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/3d/failed?why=gpu", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/3d/failed?why=gpu", null)).StatusCode);
-
-        var (drawnAfter, after) = await Counts(client);
-        Assert.Equal(before["gpu"] + 2, after["gpu"]);
-        Assert.Equal(before["draw"], after["draw"]);
-        Assert.Equal(drawn, drawnAfter);
-    }
-
-    [Fact]
-    public async Task AnItemDrawn_IsCounted_AndIsNoFailure()
+    [Theory]
+    [InlineData("/api/3d/drawn", "3d.drawn")]
+    [InlineData("/api/3d/light", "3d.light")]
+    [InlineData("/api/3d/hand", "3d.hand")]
+    [InlineData("/api/3d/failed?why=browser", "3d.failed.browser")]
+    [InlineData("/api/3d/failed?why=gpu", "3d.failed.gpu")]
+    [InlineData("/api/3d/failed?why=worker", "3d.failed.worker")]
+    [InlineData("/api/3d/failed?why=lost", "3d.failed.lost")]
+    [InlineData("/api/3d/failed?why=files", "3d.failed.files")]
+    [InlineData("/api/3d/failed?why=draw", "3d.failed.draw")]
+    public async Task WhatAPageSays_IsCounted_AndNothingElseIs(string path, string name)
     {
         var client = _factory.CreateClient();
-        var (drawn, failed) = await Counts(client);
+        var before = await _factory.ReadUsageAsync();
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/3d/drawn", null)).StatusCode);
+        for (var i = 0; i < 2; i++) Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync(path, null)).StatusCode);
 
-        var (drawnAfter, failedAfter) = await Counts(client);
-        Assert.Equal(drawn + 1, drawnAfter);
-        Assert.Equal(failed, failedAfter);
+        before[name] += 2;
+        Assert.Equal(before, await _factory.ReadUsageAsync());
     }
 
     [Theory]
-    [InlineData("/api/3d/failed")]
-    [InlineData("/api/3d/failed?why=")]
-    [InlineData("/api/3d/failed?why=GPU")]
-    [InlineData("/api/3d/failed?why=%0d%0aanything")]
-    public async Task Failure_ForAReasonThatIsNotOurs_IsRefused(string path)
+    [InlineData("/api/3d/failed", HttpStatusCode.BadRequest)]
+    [InlineData("/api/3d/failed?why=", HttpStatusCode.BadRequest)]
+    [InlineData("/api/3d/failed?why=GPU", HttpStatusCode.BadRequest)]
+    [InlineData("/api/3d/failed?why=%0d%0aanything", HttpStatusCode.BadRequest)]
+    [InlineData("/api/3d/anything", HttpStatusCode.NotFound)]
+    public async Task WhatIsNotOurs_IsRefused(string path, HttpStatusCode answer)
     {
         var client = _factory.CreateClient();
-        var response = await client.PostAsync(path, null);
+        var before = await _factory.ReadUsageAsync();
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(5, (await Counts(client)).Failed.Count);
+        Assert.Equal(answer, (await client.PostAsync(path, null)).StatusCode);
+
+        Assert.Equal(before, await _factory.ReadUsageAsync());
     }
 
     [Theory]

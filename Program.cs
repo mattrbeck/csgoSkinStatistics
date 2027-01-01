@@ -216,8 +216,19 @@ builder.Services.AddSingleton<ConstDataService>();
 builder.Services.Configure<SteamEgressOptions>(builder.Configuration.GetSection(SteamEgressOptions.SectionName));
 builder.Services.Configure<InventorySnapshotOptions>(builder.Configuration.GetSection(InventorySnapshotOptions.SectionName));
 builder.Services.AddSingleton<SteamEgressGate>();
-builder.Services.AddSingleton<LookupCounters>();
-builder.Services.AddSingleton<View3dCounters>();
+// What is counted, and the page that shows it to whoever runs this (see ServerStatus).
+builder.Services.AddSingleton<UsageCounts>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<UsageCounts>());
+builder.Services.AddSingleton<ServerStatus>();
+// On by default only where it is wanted: a real server in production. `PrivatePort` moves it, or
+// turns it off with 0.
+var siteUrls = builder.WebHost.GetSetting(WebHostDefaults.ServerUrlsKey);
+var privatePort = ServerStatus.PrivatePort(
+    builder.Configuration.GetValue("PrivatePort", builder.Environment.IsProduction() && !fixtureMode ? 5001 : 0), siteUrls);
+if (privatePort > 0)
+{
+    builder.WebHost.UseUrls(siteUrls!, $"http://127.0.0.1:{privatePort}");
+}
 // Every read of Steam's profile XML feed - the vanity resolve and /api/profile - cached, shared
 // between the two, and held to one process-wide budget (its knobs are in the SteamEgress section).
 builder.Services.AddSingleton<SteamProfileService>();
@@ -231,6 +242,14 @@ builder.Services.AddSingleton<PriceService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PriceService>());
 
 var app = builder.Build();
+
+// Ahead of everything else, so that the private port is that one page and nothing of the site's,
+// and the site has no address that leads to it.
+app.MapWhen(context => ServerStatus.IsPrivate(context, privatePort), inside => inside.Run(async context =>
+{
+    context.Response.ContentType = "text/plain; charset=utf-8";
+    await context.Response.WriteAsync(await context.RequestServices.GetRequiredService<ServerStatus>().DescribeAsync());
+}));
 
 // FIRST in the pipeline, deliberately: the app runs behind a TLS-terminating Caddy, so the real
 // client address and scheme only exist in X-Forwarded-For / X-Forwarded-Proto. Everything below -
@@ -361,95 +380,31 @@ app.UseRateLimiter();
 app.MapControllers();
 
 // For an external monitor. 200 while Steam is answering inventory fetches and at least one bot
-// account holds a Game Coordinator session - not merely a Steam logon, which stays up while the GC
-// is down and every lookup fails (`online` vs `ready` below); 503 with the reason otherwise, so a plain "is it 200" check catches the
-// two ways this site silently degrades. Outside the "api" rate-limit policy on purpose (a monitor
-// polling every minute must never be the thing that gets throttled), and apart from the memory
-// block and the lookup counts it discloses nothing a viewer could not already infer from the
-// inventory page.
-//
-// The lookup counts are informational too: how many item lookups were answered from the link, from
-// the database and by the Game Coordinator since the process started (see LookupCounters).
-//
-// The memory block is informational only - it never moves the status - and is here because this
-// runs on a small host, where how much the process holds, and how much of that is the GC keeping a
-// past high-water mark rather than live data, is the question that matters and otherwise needs a
-// shell on the server to answer. The gc_* heap figures are as of the last collection; gc_limit_mb
-// is what the GC believes it may use (the lower cgroup memory limit when one is set, else RAM).
-//
-// `revision` is the commit the running build was made from, so "what is live?" is a curl rather
-// than a guess. The SDK stamps it into the informational version ("1.0.0+<sha>") from the repo it
-// builds in, or from -p:SourceRevisionId when the deploy builds from an export with no .git.
-var buildRevision = typeof(Program).Assembly.GetCustomAttributes(inherit: false)
-    .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion
-    .Split('+') is [_, var sha] ? sha : null;
-app.MapGet("/health", (SteamEgressGate egress, SteamService steam, LookupCounters lookups, View3dCounters view3d) =>
+// account holds a Game Coordinator session, 503 otherwise, so a plain "is it 200" check catches the
+// two ways this site silently degrades. Outside the "api" rate-limit policy on purpose: a monitor
+// polling every minute must never be the thing that gets throttled. Anyone can read this, so it says
+// that much and which commit is live, and no more; the reasons, and everything that is counted, are
+// on the private page (see ServerStatus).
+app.MapGet("/health", (ServerStatus server) =>
 {
-    static double Mb(long bytes) => Math.Round(bytes / 1048576.0, 1);
-    var gc = GC.GetGCMemoryInfo();
-    var inventory = egress.Status;
-    var (accounts, online, ready) = steam.AccountStatus;
-    var answered = lookups.Snapshot;
-    var now = DateTimeOffset.UtcNow;
-    // 403 is Steam's answer for a private inventory, i.e. Steam working normally. Anything else
-    // non-2xx in the last ten minutes - a 429, a 5xx, a transport failure (null) - is degraded.
-    var recentFailure = inventory.LastFetchAt is DateTimeOffset at
-        && at > now.AddMinutes(-10)
-        && inventory.LastFetchStatus is not (>= 200 and < 300) and not 403;
-    var steamOk = inventory.PausedUntil == null && !recentFailure;
-    var gcOk = accounts == 0 || ready > 0;
-    var ok = steamOk && gcOk;
-    return Results.Json(new
-    {
-        status = ok ? "ok" : "degraded",
-        revision = buildRevision,
-        steam_inventory = new
-        {
-            ok = steamOk,
-            paused_until = inventory.PausedUntil,
-            last_fetch_at = inventory.LastFetchAt,
-            last_fetch_status = inventory.LastFetchStatus,
-            waiting = inventory.Waiting,
-        },
-        game_coordinator = new { ok = gcOk, accounts, online, ready },
-        // How /api has answered item lookups since `since` (see LookupCounters): from the link
-        // itself, from the database, or by asking the Game Coordinator - and how often that last
-        // one was needed and gave nothing.
-        lookups = new
-        {
-            since = lookups.Since,
-            certificate = answered.Certificate,
-            cache = answered.Cache,
-            game_coordinator = answered.GameCoordinator,
-            game_coordinator_failed = answered.GameCoordinatorFailed,
-        },
-        // Pages that drew an item in 3D over the same time, and pages that could not, by reason
-        // (see View3dCounters). Those kept the item's picture, so this is the only sign of it.
-        view3d = new { drawn = view3d.Drawn, failed = view3d.Failed },
-        memory = new
-        {
-            working_set_mb = Mb(Environment.WorkingSet),
-            gc_heap_mb = Mb(gc.HeapSizeBytes),
-            gc_fragmented_mb = Mb(gc.FragmentedBytes),
-            gc_committed_mb = Mb(gc.TotalCommittedBytes),
-            gc_limit_mb = Mb(gc.TotalAvailableMemoryBytes),
-            gc_server = System.Runtime.GCSettings.IsServerGC,
-            gc_latency_mode = System.Runtime.GCSettings.LatencyMode.ToString(),
-            gc_conserve_memory = AppContext.GetData("System.GC.ConserveMemory")?.ToString(),
-        },
-    }, statusCode: ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+    var ok = server.Ok;
+    return Results.Json(new { status = ok ? "ok" : "degraded", revision = ServerStatus.Revision },
+        statusCode: ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
 });
 
-// A page says once that it drew an item in 3D, and once for each reason it could not, for the counts
-// in /health. Posted with sendBeacon, which waits for no answer.
-app.MapPost("/api/3d/drawn", (View3dCounters view3d) =>
-    {
-        view3d.CountDrawn();
-        return Results.NoContent();
-    })
-    .RequireRateLimiting("api");
-app.MapPost("/api/3d/failed", (string? why, View3dCounters view3d) =>
-        view3d.CountFailed(why) ? Results.NoContent() : Results.Json(new { error = "Unknown reason" }, statusCode: StatusCodes.Status400BadRequest))
+// What a page says of its 3D view, once each (skin3d.js: tally), for the counts. Posted with
+// sendBeacon, which waits for no answer.
+foreach (var what in new[] { "drawn", "light", "hand" })
+{
+    app.MapPost($"/api/3d/{what}", (UsageCounts usage) =>
+        {
+            usage.Count($"3d.{what}");
+            return Results.NoContent();
+        })
+        .RequireRateLimiting("api");
+}
+app.MapPost("/api/3d/failed", (string? why, UsageCounts usage) =>
+        usage.Count($"3d.failed.{why}") ? Results.NoContent() : Results.Json(new { error = "Unknown reason" }, statusCode: StatusCodes.Status400BadRequest))
     .RequireRateLimiting("api");
 
 // The boot and shutdown lines below. A fixed category rather than app.Logger, whose category is

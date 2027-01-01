@@ -103,10 +103,6 @@ public class FixtureModeTests(FixtureModeFactory factory) : IClassFixture<Fixtur
 
         // No accounts is not a degraded Game Coordinator: there is nothing that should be up.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var gc = (await ReadJson(response)).GetProperty("game_coordinator");
-        Assert.True(gc.GetProperty("ok").GetBoolean());
-        Assert.Equal(0, gc.GetProperty("accounts").GetInt32());
-
         var steam = _factory.Services.GetRequiredService<SteamService>();
         Assert.Equal((0, 0, 0), steam.AccountStatus);
     }

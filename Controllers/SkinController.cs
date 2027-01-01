@@ -6,7 +6,7 @@ namespace CSGOSkinAPI.Controllers
     [Route("api")]
     [EnableRateLimiting("api")]
     [InvalidModelStateAsError]
-    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions, SteamProfileService profiles, LookupCounters lookups) : ControllerBase
+    public class SkinController(SteamService steamService, DatabaseService dbService, ConstDataService constDataService, IHttpClientFactory httpClientFactory, InventoryWarmService warmService, IMemoryCache cache, PriceService priceService, ILoggerFactory loggerFactory, SteamEgressGate egress, Microsoft.Extensions.Options.IOptions<InventorySnapshotOptions> snapshotOptions, SteamProfileService profiles, UsageCounts usage) : ControllerBase
     {
         // Everything this controller reports about its own work.
         private readonly ILogger _logger = loggerFactory.CreateLogger<SkinController>();
@@ -71,6 +71,16 @@ namespace CSGOSkinAPI.Controllers
         // serving them. `Stale` marks a last-good copy served because Steam refused a fresh one.
         private sealed record CachedInventory(byte[] Body, DateTimeOffset ServedUntil, bool Stale);
 
+        // Who asked is the caller's own word, which is good enough to count by: the inventory page
+        // names itself (inventory.js), and a browser says of a page's request to its own server that
+        // it is one. Safari only does since 16.4; before that, its visitors count as the API.
+        private void CountLookup(string answer)
+        {
+            var asker = Request.Headers["X-Lookup"] == "inventory" ? "inventory"
+                : Request.Headers["Sec-Fetch-Site"] == "same-origin" ? "page" : "api";
+            usage.Count($"{asker}.{answer}");
+        }
+
         [HttpGet]
         public async Task<IActionResult> GetSkinData([FromQuery] string? url,
             [FromQuery] ulong s = 0, [FromQuery] ulong a = 0,
@@ -92,7 +102,7 @@ namespace CSGOSkinAPI.Controllers
 
                 if (directItem != null)
                 {
-                    lookups.CountCertificate();
+                    CountLookup("certificate");
                     return Ok(ItemResponse.CreateResponse(directItem, constDataService, priceService, s, a, d, m));
                 }
             }
@@ -108,7 +118,7 @@ namespace CSGOSkinAPI.Controllers
             var existingItem = await dbService.GetItemAsync(a);
             if (existingItem != null)
             {
-                lookups.CountCache();
+                CountLookup("cache");
                 return Ok(ItemResponse.CreateResponse(existingItem, constDataService, priceService, s, a, d, m));
             }
 
@@ -143,24 +153,24 @@ namespace CSGOSkinAPI.Controllers
             }
             catch (GameCoordinatorBusyException)
             {
-                lookups.CountGameCoordinatorFailed();
+                CountLookup("game_coordinator_failed");
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = BusyMessage });
             }
             catch (GameCoordinatorUnavailableException)
             {
                 // Running without Steam accounts (a development machine, or fixture mode). The
                 // certificate and cache paths above answered everything they could.
-                lookups.CountGameCoordinatorFailed();
+                CountLookup("game_coordinator_failed");
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = NoGameCoordinatorMessage });
             }
             if (itemInfo == null)
             {
-                lookups.CountGameCoordinatorFailed();
+                CountLookup("game_coordinator_failed");
                 _logger.LogWarning("Steam GC returned no item for itemid {ItemId}", a);
                 return NotFound(new { error = "Steam GC did not return an item" });
             }
 
-            lookups.CountGameCoordinator();
+            CountLookup("game_coordinator");
             await dbService.SaveItemWithExtrasAsync(itemInfo);
             return Ok(ItemResponse.CreateResponse(itemInfo, constDataService, priceService, s, a, d, m));
         }

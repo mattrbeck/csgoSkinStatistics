@@ -25,7 +25,7 @@
        - ConserveMemory 5 lets the GC compact the large object heap once it is fragmented. The
          Skinport refresh and big inventory pages are exactly the large, short-lived allocations
          that leave it fragmented, and without compaction the process keeps that memory for good.
-       /health reports what the running process actually ended up with. -->
+       The private page (ServerStatus.cs) says what the running process actually ended up with. -->
   <PropertyGroup>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

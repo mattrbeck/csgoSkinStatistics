@@ -8,7 +8,7 @@ using Xunit;
 namespace csgoSkinStatistics.Tests.Controllers;
 
 // How the Game Coordinator's state, and a caller's leaving, show at the HTTP surface: /health, the
-// Game Coordinator leg of /api, and the two waits in /api/inventory.
+// private page, the Game Coordinator leg of /api, and the two waits in /api/inventory.
 public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>, IDisposable
 {
     private readonly ApiFactory _factory = factory;
@@ -36,13 +36,13 @@ public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<Ap
         var response = await _factory.CreateClient().GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        var body = await ReadJson(response);
-        Assert.Equal("degraded", body.GetProperty("status").GetString());
-        var gc = body.GetProperty("game_coordinator");
-        Assert.False(gc.GetProperty("ok").GetBoolean());
-        Assert.Equal(2, gc.GetProperty("accounts").GetInt32());
-        Assert.Equal(2, gc.GetProperty("online").GetInt32());
-        Assert.Equal(0, gc.GetProperty("ready").GetInt32());
+        Assert.Equal("degraded", (await ReadJson(response)).GetProperty("status").GetString());
+        var status = await _factory.ReadStatusAsync();
+        Assert.Equal(["degraded"], status["status"]);
+        Assert.Equal(["no"], status["game_coordinator.ok"]);
+        Assert.Equal(["2"], status["game_coordinator.accounts"]);
+        Assert.Equal(["2"], status["game_coordinator.online"]);
+        Assert.Equal(["0"], status["game_coordinator.ready"]);
     }
 
     [Fact]
@@ -53,27 +53,19 @@ public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<Ap
         var response = await _factory.CreateClient().GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var gc = (await ReadJson(response)).GetProperty("game_coordinator");
-        Assert.True(gc.GetProperty("ok").GetBoolean());
-        Assert.Equal(1, gc.GetProperty("ready").GetInt32());
+        var status = await _factory.ReadStatusAsync();
+        Assert.Equal(["yes"], status["game_coordinator.ok"]);
+        Assert.Equal(["1"], status["game_coordinator.ready"]);
     }
 
     [Fact]
-    public async Task Health_CountsHowEachLookupWasAnswered()
+    public async Task EachLookup_IsCounted_ByHowItWasAnswered()
     {
         // The three ways an item is answered cost very different things, and only one of them needs
-        // Steam accounts at all. /health says how much traffic takes each, which nothing did before.
+        // Steam accounts at all.
         var client = _factory.CreateClient();
-        async Task<(long Certificate, long Cache, long Asked, long Failed)> Counts()
-        {
-            var lookups = (await ReadJson(await client.GetAsync("/health"))).GetProperty("lookups");
-            Assert.True(lookups.GetProperty("since").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
-            return (lookups.GetProperty("certificate").GetInt64(), lookups.GetProperty("cache").GetInt64(),
-                lookups.GetProperty("game_coordinator").GetInt64(),
-                lookups.GetProperty("game_coordinator_failed").GetInt64());
-        }
         // The host is shared by this class, so what counts is the difference.
-        var before = await Counts();
+        var before = await _factory.ReadUsageAsync();
 
         // A self-contained link: the item is in the link, and nobody is asked.
         var carried = new CEconItemPreviewDataBlock { itemid = 7201, defindex = 7, paintindex = 44, paintwear = 1045220557 };
@@ -91,12 +83,35 @@ public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<Ap
         // A link that is not one is not a lookup.
         await client.GetAsync("/api?url=nonsense");
 
-        var after = await Counts();
-        Assert.Equal(1, after.Certificate - before.Certificate);
-        Assert.Equal(1, after.Cache - before.Cache);
-        Assert.Equal(1, after.Asked - before.Asked);
-        Assert.Equal(2, after.Failed - before.Failed);
+        Assert.Equal(new() { ["api.certificate"] = 1, ["api.cache"] = 1, ["api.game_coordinator"] = 1, ["api.game_coordinator_failed"] = 2 },
+            Since(before, await _factory.ReadUsageAsync()));
     }
+
+    [Fact]
+    public async Task EachLookup_IsCounted_ByWhoAsked()
+    {
+        var client = _factory.CreateClient();
+        var before = await _factory.ReadUsageAsync();
+        var link = Uri.EscapeDataString(InspectCert.Link(new CEconItemPreviewDataBlock { itemid = 7205, defindex = 7, paintindex = 44, paintwear = 1045220557 }));
+        async Task Ask(params (string Name, string Value)[] headers)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"/api?url={link}");
+            foreach (var (name, value) in headers) request.Headers.Add(name, value);
+            Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(request)).StatusCode);
+        }
+
+        await Ask(("Sec-Fetch-Site", "same-origin"));
+        await Ask(("Sec-Fetch-Site", "same-origin"), ("X-Lookup", "inventory"));
+        await Ask();                                     // a script
+        await Ask(("Sec-Fetch-Site", "cross-site"));     // somebody else's page
+        await Ask(("Sec-Fetch-Site", "none"));           // the address bar
+
+        Assert.Equal(new() { ["page.certificate"] = 1, ["inventory.certificate"] = 1, ["api.certificate"] = 3 },
+            Since(before, await _factory.ReadUsageAsync()));
+    }
+
+    private static Dictionary<string, long> Since(Dictionary<string, long> before, Dictionary<string, long> after) =>
+        after.Where(count => count.Value != before[count.Key]).ToDictionary(count => count.Key, count => count.Value - before[count.Key]);
 
     // --- /api ----------------------------------------------------------------------------
 
@@ -187,9 +202,9 @@ public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<Ap
 
         // A viewer leaving is not Steam failing: the egress gate was told nothing, so the monitor
         // still sees a healthy last fetch, and the next viewer is served from memory.
-        var health = await ReadJson(await client.GetAsync("/health"));
-        Assert.True(health.GetProperty("steam_inventory").GetProperty("ok").GetBoolean());
-        Assert.Equal(200, health.GetProperty("steam_inventory").GetProperty("last_fetch_status").GetInt32());
+        var status = await _factory.ReadStatusAsync();
+        Assert.Equal(["yes"], status["steam_inventory.ok"]);
+        Assert.Equal(["200"], status["steam_inventory.last_status"]);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/inventory?steamid={steamId}")).StatusCode);
         Assert.Equal(1, _factory.Http.RequestsMatching(url));
     }

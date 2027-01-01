@@ -11,7 +11,7 @@ namespace CSGOSkinAPI.Services
         // For tests that drive the session bookkeeping without dialling Steam.
         internal bool Running { get => _isRunning; set => _isRunning = value; }
 
-        // For /health: how many bot accounts are configured, how many are logged on to Steam, and
+        // For ServerStatus: how many bot accounts are configured, how many are logged on to Steam, and
         // how many of those hold a Game Coordinator session - the last being the number that can
         // actually answer a lookup. Virtual so the test double can answer without accounts.
         public virtual (int Total, int Online, int Ready) AccountStatus =>
@@ -774,7 +774,7 @@ namespace CSGOSkinAPI.Services
 
                 if (attempt == 3)
                 {
-                    // Once, when it has clearly not been a slow start. /health carries it from here.
+                    // Once, when it has clearly not been a slow start. ServerStatus carries it from here.
                     _logger.LogWarning(
                         "[{SteamAccount}] Game Coordinator has not answered Hello after {Attempts} attempts; still trying",
                         accountManager.Account.Username, attempt);
