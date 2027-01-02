@@ -1100,6 +1100,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
   // analysisController. A fresh controller starts un-aborted, so it resets the cancellation state.
   // Declared outside the try so it stays in scope for the catch/finally ownership checks.
   const controller = analysisController = latestRun = new AbortController();
+  const began = performance.now();
 
   try {
     document.body.classList.remove('pre-search'); // glide the search up out of its centered landing
@@ -1305,6 +1306,7 @@ async function analyzeInventory(userInput, resolvedSteamId = null) {
 
     // Apply the initial sort/filter (it populates filteredItems from inventoryItems).
     applySortAndFilter(false);
+    window.__tally?.add(`profile.in ${performance.now() - began}`);  // how long that took, for tally.js
 
     // Steam returns a single inventory page (max 2000 items); a larger account comes back
     // truncated. Surface that so the on-screen items aren't mistaken for the whole inventory.

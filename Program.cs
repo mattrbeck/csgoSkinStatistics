@@ -392,19 +392,22 @@ app.MapGet("/health", (ServerStatus server) =>
         statusCode: ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
 });
 
-// What a page says of its 3D view, once each (skin3d.js: tally), for the counts. Posted with
-// sendBeacon, which waits for no answer.
-foreach (var what in new[] { "drawn", "light", "hand" })
-{
-    app.MapPost($"/api/3d/{what}", (UsageCounts usage) =>
+// What a page says it was used for (wwwroot/tally.js), for the counts: a few names off a list, and
+// nothing that came with them is kept. Posted with sendBeacon, which waits for no answer.
+app.MapPost("/api/tally", async (HttpRequest request, UsageCounts usage) =>
+    {
+        // Another site's page has nothing to say here. A browser too old to tell is believed.
+        if (request.Headers["Sec-Fetch-Site"] is [var site] && site != "same-origin")
         {
-            usage.Count($"3d.{what}");
-            return Results.NoContent();
-        })
-        .RequireRateLimiting("api");
-}
-app.MapPost("/api/3d/failed", (string? why, UsageCounts usage) =>
-        usage.Count($"3d.failed.{why}") ? Results.NoContent() : Results.Json(new { error = "Unknown reason" }, statusCode: StatusCodes.Status400BadRequest))
+            return Results.Json(new { error = "Not from this site" }, statusCode: StatusCodes.Status403Forbidden);
+        }
+        // All there is to say fits many times over; a name cut off at the end is one that is not known.
+        var said = new char[4096];
+        using var reader = new StreamReader(request.Body);
+        var length = await reader.ReadBlockAsync(said, request.HttpContext.RequestAborted);
+        return usage.CountFromPage(new string(said, 0, length)) ? Results.NoContent()
+            : Results.Json(new { error = "Unknown name" }, statusCode: StatusCodes.Status400BadRequest);
+    })
     .RequireRateLimiting("api");
 
 // The boot and shutdown lines below. A fixed category rather than app.Logger, whose category is

@@ -178,20 +178,23 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             configure?.Invoke(context);
         });
 
-    // The private page, as what each of its lines says: a value, or a count's four totals.
+    // The private page, as what each of its lines says: a value, or a count's four totals. Not the
+    // finishes at its end, which go by names of several words.
     public async Task<Dictionary<string, string[]>> ReadStatusAsync()
     {
         var response = (await PrivatelyAsync()).Response;
         Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
-        var lines = (await new StreamReader(response.Body).ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var page = await new StreamReader(response.Body).ReadToEndAsync();
+        var lines = page[..page.IndexOf(ServerStatus.SkinsHeading, StringComparison.Ordinal)].Split('\n', StringSplitOptions.RemoveEmptyEntries);
         return lines.Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToDictionary(words => words[0], words => words[1..]);
     }
 
-    // How often each thing has been counted today.
+    // How often each thing has been counted today: none for what the page leaves out.
     public async Task<Dictionary<string, long>> ReadUsageAsync()
     {
         var status = await ReadStatusAsync();
-        return UsageCounts.Names.ToDictionary(name => name, name => long.Parse(status[name][0]));
+        return UsageCounts.Groups.SelectMany(group => group)
+            .ToDictionary(name => name, name => status.TryGetValue(name, out var totals) ? long.Parse(totals[0]) : 0);
     }
 
     protected override IHost CreateHost(IHostBuilder builder)

@@ -19,6 +19,8 @@ const SET = {
 };
 const PICTURE = 'https://cdn.example/ak.png';
 
+/* What was told, without how long it took. */
+const said = () => told.filter((name) => !name.startsWith('3d.in '));
 let skin3d, workers, asked, stopped, missing, settings, frames, told, density, touched, seen, panel;
 
 class FakeWorker {
@@ -50,7 +52,7 @@ beforeEach(() => {
   window.ResizeObserver = class { observe() {} disconnect() {} };
   window.IntersectionObserver = class { constructor(f) { seen = f; } observe() {} disconnect() {} };
   window.matchMedia = (query) => ({ matches: !!settings[query], addEventListener: (type, f) => /resolution/.test(query) && density.push(f) });
-  navigator.sendBeacon = (url) => told.push(String(url).replace('http://localhost/', ''));
+  window.__tally = { add: (name) => told.includes(name) || told.push(name) };
   sessionStorage.clear(); localStorage.clear();
   window.requestIdleCallback = (f) => setTimeout(f, 0);
   jest.spyOn(document.head, 'append').mockImplementation(() => {});   // the stage's styles: jsdom cannot read them, and says so at length
@@ -141,7 +143,7 @@ describe('putting an item on the stage', () => {
   test('leaves an item with no paint, or a browser that cannot draw it, alone', () => {
     const { el } = card();
     expect(skin3d.mount(el, { ...INFO, defindex: 4001, paintindex: 0 })).toBeNull();   // a case
-    expect(told).toEqual([]);
+    expect(said()).toEqual([]);
     delete window.OffscreenCanvas;
     expect(skin3d.mount(el, INFO)).toBeNull();
   });
@@ -154,7 +156,7 @@ describe('putting an item on the stage', () => {
       skin3d.see(el, INFO, img); await settle(100);
       expect(stage.children).toHaveLength(1);
     }
-    expect(told).toEqual(['api/3d/failed?why=browser']);
+    expect(said()).toEqual(['3d.failed.browser']);
     expect(paths()).toEqual(['r/i/7_44.json']);
     expect(workers).toHaveLength(0);
   });
@@ -212,7 +214,7 @@ describe('an item nobody could have', () => {
   ])('keeps its picture, and its files are not asked for: %s', async (_, more) => {
     expect(await shown(more)).toBe(false);
     expect(paths()).toEqual(['r/i/7_44.json']);
-    expect(told).toEqual([]);
+    expect(said()).toEqual([]);
   });
 
   test('a knife takes no stickers and no charm, and a glove counts nothing', async () => {
@@ -238,7 +240,7 @@ describe('an item nobody could have', () => {
     const v = await opened();
     v.hear({ t: 'error', message: 'not a real item' });
     expect(v.stage.children).toHaveLength(1);
-    expect(told).toEqual([]);
+    expect(said()).toEqual([]);
   });
 });
 
@@ -307,13 +309,13 @@ describe('the switch from the picture', () => {
 
   test('says once what went wrong', async () => {
     for (const message of ['a program did not link', 'another', 'k/44.3.bin 404']) (await opened()).hear({ t: 'error', message });
-    expect(told).toEqual(['api/3d/failed?why=draw', 'api/3d/failed?why=files']);
+    expect(said()).toEqual(['3d.failed.draw', '3d.failed.files']);
   });
 
   test.each([
-    ['cannot be reached', new TypeError('Failed to fetch'), ['api/3d/failed?why=files']], ['cannot be reached, in Safari', new TypeError('Load failed'), ['api/3d/failed?why=files']],
-    ['answer with an error', 503, ['api/3d/failed?why=files']], ['have nothing for the item', 404, []],
-  ])('keeps the picture, and says so if it is a failure, when the files %s', async (_, down, said) => {
+    ['cannot be reached', new TypeError('Failed to fetch'), ['3d.failed.files']], ['cannot be reached, in Safari', new TypeError('Load failed'), ['3d.failed.files']],
+    ['answer with an error', 503, ['3d.failed.files']], ['have nothing for the item', 404, []],
+  ])('keeps the picture, and says so if it is a failure, when the files %s', async (_, down, failures) => {
     settings.down = down;
     for (let i = 0; i < 2; i++) {
       const { el, img, stage } = card();
@@ -322,19 +324,39 @@ describe('the switch from the picture', () => {
       expect(stage.children).toHaveLength(1);
       expect(img.style.visibility).toBe('');
     }
-    expect(told).toEqual(said);
+    expect(said()).toEqual(failures);
+  });
+
+  test('says how long an item took from being put on the stage, unless the visitor was elsewhere', async () => {
+    const times = () => told.filter((name) => name.startsWith('3d.in ')).map((name) => Number(name.split(' ')[1]));
+    const show = async (away) => {
+      const { el, img } = card(), count = workers.reduce((n, w) => n + w.of('open').length, 0);
+      Object.defineProperty(img, 'complete', { configurable: true, value: true });
+      skin3d.see(el, INFO, img); await settle(300);
+      const w = workers.at(-1), { id } = w.of('open').at(-1);
+      expect(workers.reduce((n, x) => n + x.of('open').length, 0)).toBe(count + 1);
+      if (away) document.dispatchEvent(new Event('visibilitychange'));
+      w.onmessage({ data: { id, t: 'ready', hold: 1, ms: {} } });
+      w.onmessage({ data: { id, t: 'frame', layer: 0, pad: [0, 0, 0, 0], bmp: { width: 1024, height: 768 } } }); await settle(600);
+    };
+    await settle(50);   // a page has been there a moment by then
+    await show(false);
+    expect(times()).toHaveLength(1);
+    expect(times()[0]).toBeGreaterThanOrEqual(300);
+    await show(true);
+    expect(times()).toHaveLength(1);
   });
 
   test('says once that something was drawn, however many items were', async () => {
     await drawn(); await drawn();
-    expect(told).toEqual(['api/3d/drawn']);
+    expect(said()).toEqual(['3d.drawn']);
   });
 
   test('without a graphics card, no more is asked for', async () => {
     const v = await opened();
     v.hear({ t: 'error', message: 'no graphics card' });
     expect(v.worker.ended).toBe(true);
-    expect(told).toEqual(['api/3d/failed?why=gpu']);
+    expect(said()).toEqual(['3d.failed.gpu']);
     const count = asked.length, next = card();
     const again = async () => {
       Object.defineProperty(next.img, 'complete', { configurable: true, value: true });
@@ -748,11 +770,11 @@ describe('what it is looked at in', () => {
 
   test('says once that the hand and the light were asked for, and not when they are put away', async () => {
     const { stage } = await drawn(), [grip, gear] = ['.s3-hand', '[aria-label^="Light"]'].map((name) => stage.querySelector(name));
-    expect(told).toEqual(['api/3d/drawn']);
+    expect(said()).toEqual(['3d.drawn']);
     for (let i = 0; i < 4; i++) { gear.click(); await settle(); }
-    expect(told).toEqual(['api/3d/drawn', 'api/3d/light']);
+    expect(said()).toEqual(['3d.drawn', '3d.light']);
     grip.click(); await settle(); grip.click(); await settle();
-    expect(told).toEqual(['api/3d/drawn', 'api/3d/light', 'api/3d/hand']);
+    expect(said()).toEqual(['3d.drawn', '3d.light', '3d.hand']);
   });
 
   test('hands that will not come leave the plain in-hand pose', async () => {
@@ -889,6 +911,15 @@ describe('what it is looked at in', () => {
     expect(panel.mark.mock.calls).toEqual([['gloves', ''], ['agent', '']]);   // what the hands still have
     pick('agent', '4726'); await settle(200);
     expect(worker.of('hands')).toHaveLength(3);                               // and it can be asked for again
+  });
+
+  test('says which light was chosen, and not which was there from before', async () => {
+    localStorage.setItem('skin3d', JSON.stringify({ place: 'de_dust2' })); jest.resetModules(); skin3d = require('../wwwroot/skin3d.js');
+    const { stage } = await drawn();
+    stage.querySelector('[aria-label^="Light"]').click(); await settle();
+    expect(said().filter((name) => name.startsWith('light.'))).toEqual([]);
+    panel.of.pick('shade', true); panel.of.pick('place', 'de_dust2'); panel.of.pick('place', ''); await settle();
+    expect(said().filter((name) => name.startsWith('light.'))).toEqual(['light.de_dust2', 'light.icon']);
   });
 
   test('a map whose light will not come is not said to be in use', async () => {

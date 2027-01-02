@@ -13,7 +13,7 @@ namespace CSGOSkinAPI.Services
     //
     // What decides is the port a request came in on. Not its address, which behind a proxy is the
     // proxy's for everyone, and not its Host header, which is whatever the caller wrote.
-    public sealed class ServerStatus(SteamEgressGate egress, SteamService steam, UsageCounts usage)
+    public sealed class ServerStatus(SteamEgressGate egress, SteamService steam, UsageCounts usage, ConstDataService catalog)
     {
         // The port to open beside the site's own addresses, or 0 for none: there has to be such an
         // address, and it must not be this very port, or the private page would be the site.
@@ -58,6 +58,9 @@ namespace CSGOSkinAPI.Services
 
         public bool Ok => InventoryOk && GameCoordinatorOk;
 
+        internal const string SkinsHeading = "most looked-up finishes";
+        private const int SkinsShown = 25;
+
         // The private page: a name and its value on each line, then a line for each count.
         public async Task<string> DescribeAsync()
         {
@@ -72,7 +75,7 @@ namespace CSGOSkinAPI.Services
 
             var page = new StringBuilder();
             void Line(string name, object? value) =>
-                page.Append(CultureInfo.InvariantCulture, $"{name,-36}{value ?? "-"}\n");
+                page.Append(CultureInfo.InvariantCulture, $"{name,-44}{value ?? "-"}\n");
             static string Word(bool yes) => yes ? "yes" : "no";
             static string? Time(DateTimeOffset? at) => at?.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture);
             static double Mb(long bytes) => Math.Round(bytes / 1048576.0, 1);
@@ -100,13 +103,30 @@ namespace CSGOSkinAPI.Services
             Line("memory.gc_conserve_memory", AppContext.GetData("System.GC.ConserveMemory"));
 
             void Row(string name, object today, object week, object month, object all) =>
-                page.Append(CultureInfo.InvariantCulture, $"{name,-36}{today,10}{week,10}{month,10}{all,10}\n");
+                page.Append(CultureInfo.InvariantCulture, $"{name,-44}{today,10}{week,10}{month,10}{all,10}\n");
+            void Counts(string name, long[] counts) => Row(name, counts[0], counts[1], counts[2], counts[3]);
             page.Append('\n');
             Row(since == null ? "nothing counted yet" : $"since {since} (UTC)", "today", "7 days", "30 days", "all");
-            foreach (var name in UsageCounts.Names)
+            var never = 0;
+            foreach (var group in UsageCounts.Groups)
             {
-                var counts = totals.GetValueOrDefault(name) ?? new long[4];
-                Row(name, counts[0], counts[1], counts[2], counts[3]);
+                // What has never happened is left out: most of a long list would be zeros.
+                var counted = group.Where(totals.ContainsKey).ToList();
+                never += group.Length - counted.Count;
+                if (counted.Count == 0) continue;
+                // The lights are a list to choose from, so they are shown by how often each was.
+                if (group[0].StartsWith("light.", StringComparison.Ordinal)) counted = [.. counted.OrderByDescending(name => totals[name][2])];
+                page.Append('\n');
+                foreach (var name in counted) Counts(name, totals[name]);
+            }
+            page.Append(CultureInfo.InvariantCulture, $"\n{never} other counts are still 0\n");
+
+            page.Append(CultureInfo.InvariantCulture, $"\n{SkinsHeading}, of those looked up {UsageCounts.FewestShown} times or more\n");
+            foreach (var (key, counts) in totals
+                .Where(entry => entry.Key.StartsWith(UsageCounts.Skin, StringComparison.Ordinal) && entry.Value[3] >= UsageCounts.FewestShown)
+                .OrderByDescending(entry => entry.Value[2]).ThenByDescending(entry => entry.Value[3]).Take(SkinsShown))
+            {
+                Counts(catalog.NameOfSkin(key[UsageCounts.Skin.Length..]), counts);
             }
             return page.ToString();
         }

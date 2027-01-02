@@ -80,10 +80,11 @@ public class GameCoordinatorEndpointTests(ApiFactory factory) : IClassFixture<Ap
         await client.GetAsync($"/api?s={Owner}&a=7203&d=1");
         _factory.Steam.RespondAsync = (_, _) => throw new GameCoordinatorBusyException();
         await client.GetAsync($"/api?s={Owner}&a=7204&d=1");
-        // A link that is not one is not a lookup.
+        // And two that say nothing of an item: a link that is not one, and one without an item's number.
         await client.GetAsync("/api?url=nonsense");
+        await client.GetAsync($"/api?s={Owner}&d=1");
 
-        Assert.Equal(new() { ["api.certificate"] = 1, ["api.cache"] = 1, ["api.game_coordinator"] = 1, ["api.game_coordinator_failed"] = 2 },
+        Assert.Equal(new() { ["api.certificate"] = 1, ["api.cache"] = 1, ["api.game_coordinator"] = 1, ["api.game_coordinator_failed"] = 2, ["api.unreadable"] = 2 },
             Since(before, await _factory.ReadUsageAsync()));
     }
 

@@ -13,43 +13,6 @@ public class View3dTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private readonly ApiFactory _factory = factory;
 
     [Theory]
-    [InlineData("/api/3d/drawn", "3d.drawn")]
-    [InlineData("/api/3d/light", "3d.light")]
-    [InlineData("/api/3d/hand", "3d.hand")]
-    [InlineData("/api/3d/failed?why=browser", "3d.failed.browser")]
-    [InlineData("/api/3d/failed?why=gpu", "3d.failed.gpu")]
-    [InlineData("/api/3d/failed?why=worker", "3d.failed.worker")]
-    [InlineData("/api/3d/failed?why=lost", "3d.failed.lost")]
-    [InlineData("/api/3d/failed?why=files", "3d.failed.files")]
-    [InlineData("/api/3d/failed?why=draw", "3d.failed.draw")]
-    public async Task WhatAPageSays_IsCounted_AndNothingElseIs(string path, string name)
-    {
-        var client = _factory.CreateClient();
-        var before = await _factory.ReadUsageAsync();
-
-        for (var i = 0; i < 2; i++) Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync(path, null)).StatusCode);
-
-        before[name] += 2;
-        Assert.Equal(before, await _factory.ReadUsageAsync());
-    }
-
-    [Theory]
-    [InlineData("/api/3d/failed", HttpStatusCode.BadRequest)]
-    [InlineData("/api/3d/failed?why=", HttpStatusCode.BadRequest)]
-    [InlineData("/api/3d/failed?why=GPU", HttpStatusCode.BadRequest)]
-    [InlineData("/api/3d/failed?why=%0d%0aanything", HttpStatusCode.BadRequest)]
-    [InlineData("/api/3d/anything", HttpStatusCode.NotFound)]
-    public async Task WhatIsNotOurs_IsRefused(string path, HttpStatusCode answer)
-    {
-        var client = _factory.CreateClient();
-        var before = await _factory.ReadUsageAsync();
-
-        Assert.Equal(answer, (await client.PostAsync(path, null)).StatusCode);
-
-        Assert.Equal(before, await _factory.ReadUsageAsync());
-    }
-
-    [Theory]
     [InlineData("/r/1/w/7.hd.3fa9c1d0b2e4.bin", true)]
     [InlineData("/r/1/s/t/stk.0123456789abcd.c.3fa9c1d0b2e4.webp", true)]
     [InlineData("/r/1/i/7_44.json", false)]     // which files an item has: asked after every time

@@ -615,6 +615,13 @@ function submitSearch(rawInput, fromHistory, fromCard) {
 
   const kind = kindOfInput(input);
 
+  // For the count (tally.js) of what the box is given and cannot read: what it looked like, never what it was.
+  if (input && !fromHistory && !fromCard) {
+    window.__tally?.add("search." + (kind === "item" ? kind
+      : kind ? (/^(?!7656119\d{10}$)[\w-]+$/.test(input) ? "name" : kind)
+        : "unreadable." + (/[/:]/.test(input) ? "link" : /\s/.test(input) ? "words" : "other")));
+  }
+
   if (kind === "item") {
     const cert = reduced.toUpperCase();
     if (fromCard) {

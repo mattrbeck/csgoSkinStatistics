@@ -332,6 +332,45 @@ describe('submitSearch with input that is neither an item nor a profile', () => 
   });
 });
 
+describe('what the search box was given, for the count', () => {
+  let noted;
+
+  beforeEach(() => {
+    noted = window.__tally = new Set();
+    const textbox = document.createElement('input');
+    textbox.reportValidity = jest.fn();
+    __setControls({ textbox, button: document.createElement('button') });
+    window.scrollTo = jest.fn();
+    window.SkinInventory = { run: jest.fn() };
+  });
+  afterEach(() => { delete window.__tally; delete window.SkinInventory; history.replaceState(null, '', '/'); });
+
+  test.each([
+    ['search.profile', '76561198000000001'],
+    ['search.profile', 'https://steamcommunity.com/id/somebody'],
+    ['search.profile', 'steamcommunity.com/profiles/76561198000000001'],
+    ['search.name', 'somebody'],
+    ['search.name', '12345678'],
+    ['search.unreadable.words', 'ak-47 fire serpent'],
+    ['search.unreadable.link', 'https://example.com/somebody'],
+    ['search.unreadable.link', 'steam://run/730//+csgo_econ_action_preview S123A'],
+    ['search.unreadable.other', 'some.body!'],
+  ])('is %s, and not what it was: %s', (name, typed) => {
+    submitSearch(typed);
+    expect([...noted]).toEqual([name]);
+  });
+
+  test('going back to one is not another search', () => {
+    submitSearch('somebody', true);
+    expect([...noted]).toEqual([]);
+  });
+
+  test('an empty box was given nothing', () => {
+    submitSearch('  ');
+    expect([...noted]).toEqual([]);
+  });
+});
+
 describe('renderFloat (single-item card)', () => {
   const card = () => {
     const el = document.createElement('div');

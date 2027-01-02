@@ -12,6 +12,15 @@
     <meta name="description" content="CS2 Skin Stats is a website for determining information about a Counter-Strike 2 skin, including fade percentage, fire & ice, crimson kimono tier, and more." />
     <meta name="theme-color" content="#0D1013" />
 
+    <!-- What tally.js will report, and the errors from before it is here. -->
+    <script>
+      (function () {
+        var notes = window.__tally = new Set();
+        addEventListener("error", function (e) { if (!/^ResizeObserver/.test(e.message)) notes.add("error " + (e.filename || "")); });
+        addEventListener("unhandledrejection", function () { notes.add("error.promise"); });
+      })();
+    </script>
+
     <!-- A page opened on an item asks for it now, while the scripts that will show it are still
          on their way, rather than after the last of them has run: the item's picture cannot be
          asked for until this is answered, and on a phone that wait is the larger part of a second.
@@ -178,6 +187,7 @@
     <script src="inventory-item.js" type="text/javascript" defer></script>
     <script src="inventory.js" type="text/javascript" defer></script>
     <script src="post.js" type="text/javascript" defer></script>
+    <script src="tally.js" type="text/javascript" defer fetchpriority="low"></script>
 
     <title>Item Analyzer - Skin Stats</title>
   </head>

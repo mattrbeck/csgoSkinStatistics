@@ -220,8 +220,8 @@ test.describe('what is served is the source, less its comments', () => {
       [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
         .map(element => element.src || element.href)
         .filter(url => url.startsWith(location.origin)));
-    // decals, special-chip, inventory-item, inventory, post; styles, inventory.
-    expect(new Set(urls).size).toBe(7);
+    // decals, special-chip, inventory-item, inventory, post, tally; styles, inventory.
+    expect(new Set(urls).size).toBe(8);
     // And the 3D view's, which it asks for once an item is opened.
     const files = [...new Set(urls)].concat(await page.evaluate(() => [...document.querySelectorAll('link[rel="lazy"][href*=".js"]')].map(link => link.href)));
 

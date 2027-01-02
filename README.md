@@ -24,7 +24,21 @@ The rest is on a private page, which a production server answers on port 5001 of
 ssh <server> curl -s localhost:5001
 ```
 
-Usage is totals per day, kept in the database: item lookups by who asked (`page`, `inventory`, `api`) and how they were answered (from the link itself, the database or the Game Coordinator), and what pages say of the 3D view (an item was drawn, its light panel or the hand was used, or why it could not be drawn), at most once each time a page is opened. Nothing about visitors is stored. `PrivatePort` moves the page, or turns it off with 0; do not point a proxy at it.
+Usage is totals per day, kept in the database and shown for today, 7 days, 30 days and all time. What has never happened is left out. `Services/UsageCounts.cs` lists every name there is and what it means:
+
+|Names|What is counted|
+|-----|---------------|
+|`visit`, `from`|Pages opened, by the kind of device and the kind of site they were reached from|
+|`search`|What the search box was given, and what it looked like when it could not be read|
+|`profile`|What came of asking for an inventory, and how long it took to be on the page|
+|`page`, `inventory`, `api`|Item lookups, by who asked and how they were answered|
+|`3d`, `light`|The 3D view: drawn, how soon, what was used, which light was chosen, or why it could not be drawn|
+|`use`|The filters, sorting, links and the rest of the page's controls|
+|`error`|Errors that nothing caught, by the script they were in|
+
+After them come the finishes looked up most, by name, once they have been looked up 10 times.
+
+These are totals and nothing else. No address, visitor, time of day, typed text or item number is kept with them, no two of them are kept together, and what a page says of itself (`wwwroot/tally.js`) is at most once each time it is opened. A new count should keep to that. `PrivatePort` moves the page, or turns it off with 0; do not point a proxy at it.
 
 The knobs an operator is most likely to need are in `appsettings.json` (or an `appsettings.Production.json` next to the published app): `Steam:UserAgent`, the `SteamEgress` pacing, and the `InventorySnapshots` retention.
 

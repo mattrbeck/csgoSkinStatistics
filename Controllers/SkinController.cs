@@ -74,11 +74,17 @@ namespace CSGOSkinAPI.Controllers
         // Who asked is the caller's own word, which is good enough to count by: the inventory page
         // names itself (inventory.js), and a browser says of a page's request to its own server that
         // it is one. Safari only does since 16.4; before that, its visitors count as the API.
-        private void CountLookup(string answer)
+        private string Asker => Request.Headers["X-Lookup"] == "inventory" ? "inventory"
+            : Request.Headers["Sec-Fetch-Site"] == "same-origin" ? "page" : "api";
+
+        private void CountLookup(string answer, CEconItemPreviewDataBlock? item = null)
         {
-            var asker = Request.Headers["X-Lookup"] == "inventory" ? "inventory"
-                : Request.Headers["Sec-Fetch-Site"] == "same-origin" ? "page" : "api";
+            var asker = Asker;
             usage.Count($"{asker}.{answer}");
+            if (item != null && asker == "page" && constDataService.ResolveSkinImage(item.defindex, item.paintindex) != "")
+            {
+                usage.CountSkin(item.defindex, item.paintindex);
+            }
         }
 
         [HttpGet]
@@ -95,6 +101,7 @@ namespace CSGOSkinAPI.Controllers
                 var parsed = InspectLink.ParseInspectUrl(url, _inspectLogger);
                 if (parsed == null)
                 {
+                    CountLookup("unreadable");
                     return BadRequest(new { error = "Invalid inspect URL format" });
                 }
 
@@ -102,7 +109,7 @@ namespace CSGOSkinAPI.Controllers
 
                 if (directItem != null)
                 {
-                    CountLookup("certificate");
+                    CountLookup("certificate", directItem);
                     return Ok(ItemResponse.CreateResponse(directItem, constDataService, priceService, s, a, d, m));
                 }
             }
@@ -118,7 +125,7 @@ namespace CSGOSkinAPI.Controllers
             var existingItem = await dbService.GetItemAsync(a);
             if (existingItem != null)
             {
-                CountLookup("cache");
+                CountLookup("cache", existingItem);
                 return Ok(ItemResponse.CreateResponse(existingItem, constDataService, priceService, s, a, d, m));
             }
 
@@ -140,6 +147,7 @@ namespace CSGOSkinAPI.Controllers
             // Reject before touching the GC.
             if (a == 0 || (s == 0 && m == 0))
             {
+                CountLookup("unreadable");
                 return BadRequest(new { error = "Invalid inspect parameters" });
             }
 
@@ -170,7 +178,7 @@ namespace CSGOSkinAPI.Controllers
                 return NotFound(new { error = "Steam GC did not return an item" });
             }
 
-            CountLookup("game_coordinator");
+            CountLookup("game_coordinator", itemInfo);
             await dbService.SaveItemWithExtrasAsync(itemInfo);
             return Ok(ItemResponse.CreateResponse(itemInfo, constDataService, priceService, s, a, d, m));
         }
@@ -183,6 +191,33 @@ namespace CSGOSkinAPI.Controllers
         // the implicit RequiredAttribute used to catch, so "   " never reaches a Steam lookup.
         [HttpGet("inventory")]
         public async Task<IActionResult> GetInventoryData([FromQuery] string? steamid)
+        {
+            var answer = await AnswerInventoryAsync(steamid);
+            if (Asker == "page" && OutcomeOf(answer) is string outcome)
+            {
+                usage.Count($"profile.{outcome}");
+            }
+            return answer;
+        }
+
+        // What an answer came to, for the count; null for a viewer who left before there was one.
+        private string? OutcomeOf(IActionResult answer) => answer switch
+        {
+            FileContentResult => _servedStale ? "older_copy" : "opened",
+            ObjectResult { StatusCode: StatusCodes.Status400BadRequest } => "unreadable",
+            ObjectResult { StatusCode: StatusCodes.Status403Forbidden } => "private",
+            ObjectResult { StatusCode: StatusCodes.Status404NotFound, Value: ErrorBody { Error: UnresolvedMessage } } => "not_found",
+            ObjectResult { StatusCode: StatusCodes.Status404NotFound } => "empty",
+            ObjectResult { Value: ErrorBody { Error: RateLimitedMessage or BusyMessage } } => "refused",
+            ObjectResult => "failed",
+            _ => null,
+        };
+        private bool _servedStale;
+
+        // { "error": "..." }, as everywhere else here, in a form OutcomeOf can read.
+        private sealed record ErrorBody(string Error);
+
+        private async Task<IActionResult> AnswerInventoryAsync(string? steamid)
         {
             SemaphoreSlim? gate = null;
             string? gateKey = null;
@@ -199,7 +234,7 @@ namespace CSGOSkinAPI.Controllers
             {
                 if (string.IsNullOrWhiteSpace(steamid))
                 {
-                    return BadRequest(new { error = "Steam ID is required" });
+                    return BadRequest(new ErrorBody("Steam ID is required"));
                 }
 
                 var (resolvedSteamId, failedLookup) = await ResolveSteamIdAsync(steamid);
@@ -209,13 +244,13 @@ namespace CSGOSkinAPI.Controllers
                     // owning it is the caller's 404, where Steam failing to say is a 5xx of ours -
                     // and holding back from Steam is "try again", not "unable to resolve".
                     return failedLookup.Status == ProfileLookupStatus.NotFound
-                        ? NotFound(new { error = UnresolvedMessage })
+                        ? NotFound(new ErrorBody(UnresolvedMessage))
                         : ProfileLookupFailure(failedLookup);
                 }
                 if (resolvedSteamId == null)
                 {
                     // Neither an id nor anything that could be a vanity: the request is malformed.
-                    return BadRequest(new { error = UnresolvedMessage });
+                    return BadRequest(new ErrorBody(UnresolvedMessage));
                 }
 
                 var steamId = resolvedSteamId.Value;
@@ -423,7 +458,7 @@ namespace CSGOSkinAPI.Controllers
                     return staleAfterTimeout;
                 }
                 return StatusCode(UpstreamFailureStatus,
-                    new { error = "Request timed out while fetching inventory" });
+                    new ErrorBody("Request timed out while fetching inventory"));
             }
             catch (HttpRequestException ex)
             {
@@ -433,12 +468,12 @@ namespace CSGOSkinAPI.Controllers
                 {
                     return staleAfterError;
                 }
-                return StatusCode(UpstreamFailureStatus, new { error = ConnectFailedMessage });
+                return StatusCode(UpstreamFailureStatus, new ErrorBody(ConnectFailedMessage));
             }
             catch (JsonException ex)
             {
                 _logger.LogWarning(ex, "JSON parsing error reading the Steam inventory response");
-                return StatusCode(UpstreamFailureStatus, new { error = "Invalid response from Steam API" });
+                return StatusCode(UpstreamFailureStatus, new ErrorBody("Invalid response from Steam API"));
             }
             // Anything else bubbles to the global handler in Program.cs (generic 500). Note the
             // network-failure catches above intentionally don't negative-cache: a transient blip
@@ -479,6 +514,7 @@ namespace CSGOSkinAPI.Controllers
         // that most needed it.
         private FileContentResult ServeInventory(CachedInventory inventory)
         {
+            _servedStale = inventory.Stale;
             if (!inventory.Stale)
             {
                 var seconds = (long)Math.Floor((inventory.ServedUntil - DateTimeOffset.UtcNow).TotalSeconds);
@@ -514,7 +550,7 @@ namespace CSGOSkinAPI.Controllers
                 var seconds = Math.Max(1, (long)Math.Ceiling((retryAt - DateTimeOffset.UtcNow).TotalSeconds));
                 Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
             }
-            return StatusCode(failure.StatusCode, new { error = failure.Error });
+            return StatusCode(failure.StatusCode, new ErrorBody(failure.Error));
         }
 
         // Steam is refusing this server's inventory fetches: the last good copy if there is one,
@@ -654,14 +690,14 @@ namespace CSGOSkinAPI.Controllers
         private ObjectResult ProfileLookupFailure(ProfileLookup lookup) => lookup.Status switch
         {
             ProfileLookupStatus.UpstreamError => StatusCode(UpstreamFailureStatus,
-                new { error = $"Failed to fetch profile: {lookup.UpstreamStatus}" }),
+                new ErrorBody($"Failed to fetch profile: {lookup.UpstreamStatus}")),
             ProfileLookupStatus.TimedOut => StatusCode(UpstreamFailureStatus,
-                new { error = "Request timed out while fetching profile" }),
+                new ErrorBody("Request timed out while fetching profile")),
             ProfileLookupStatus.Unreachable => StatusCode(UpstreamFailureStatus,
-                new { error = ConnectFailedMessage }),
+                new ErrorBody(ConnectFailedMessage)),
             ProfileLookupStatus.Busy => StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { error = BusyMessage }),
-            _ => NotFound(new { error = "Unable to resolve Steam profile" }),
+                new ErrorBody(BusyMessage)),
+            _ => NotFound(new ErrorBody("Unable to resolve Steam profile")),
         };
     }
 

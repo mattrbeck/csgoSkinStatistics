@@ -151,18 +151,20 @@ function staff() {
     return w;
   }));
 }
-/* For the server to count (Services/UsageCounts.cs), once a page each: why an item could not be drawn, as whoever looks at the
+/* For the server to count (wwwroot/tally.js, Services/UsageCounts.cs): why an item could not be drawn, as whoever looks at the
    picture instead has nothing to complain of, so nobody would ever say; that one was drawn, or there would be nothing to measure
-   the others by; and that its light panel was opened, or it was taken in the hand. */
-const told = new Set();
-function tally(what) { if (told.has(what)) return; told.add(what); if (navigator.sendBeacon) navigator.sendBeacon(new URL('api/3d/' + what, document.baseURI)); }
+   the others by, and how long that took; and that its light panel was opened, or it was taken in the hand. */
+const tally = what => { if (self.__tally) self.__tally.add(what); };
+/* When the item now on its way was put on the stage; 0 where the visitor was elsewhere meanwhile, as a page out of sight draws nothing. */
+let since = 0;
+document.addEventListener('visibilitychange', () => { since = 0; });
 function report(why) {
   const as = /graphics card|WebGL2/.test(why) ? 'gpu' : why === 'worker' || why === 'lost' ? why : / \d{3}$|fetch|network|load failed/i.test(why) ? 'files' : 'draw';
-  if (why !== 'not a real item') tally('failed?why=' + as);
+  if (why !== 'not a real item') tally('3d.failed.' + as);
 }
 /* What drawing takes of a browser. One that has not got it is told from the rest by the count, and is asked for none of the files. */
 const can = () => !!(self.OffscreenCanvas && self.Worker && self.createImageBitmap);
-const able = () => { if (!can()) { barred = true; tally('failed?why=browser'); } return !barred; };
+const able = () => { if (!can()) { barred = true; tally('3d.failed.browser'); } return !barred; };
 /* It is of no more use. */
 function dismiss(w, why) { if (worker !== w) return; w.terminate(); worker = crew = null; sent.clear(); if (live) live.fail(why); }
 function give(url) {
@@ -175,6 +177,7 @@ function give(url) {
 export function see(card, info, img) {
   if (barred || live && card.contains(live.stage)) return;
   const src = img.src, list = listOf(info), still = () => img.src === src && img.isConnected;
+  since = document.hidden || howOf().start !== 'auto' ? 0 : performance.now();
   list.catch(() => {});
   const go = () => list.then(m => {
     if (!still() || !real(info, m) || !able()) return;
@@ -414,10 +417,10 @@ export function mount(card, info, override) {
   const shut = back => { opening++; if (panel) { panel.close(); panel = null; } gear.setAttribute('aria-expanded', 'false'); if (back) gear.focus(); };
   async function onGear() {
     if (panel) return shut();
-    tally('light'); const n = ++opening; gear.dataset.busy = '1';
+    tally('3d.light'); const n = ++opening; gear.dataset.busy = '1';
     try {
       const [{ sheet, lists }, { n: kind }] = await Promise.all([setting(), listOf(info)]); if (ended || n !== opening) return; recall();
-      panel = sheet(stage, { within: full, lists: owned()(lists), chosen, hand, bare: kind === 'g', pick: (what, id) => { choose(what, id); if (what === 'place' || what === 'shade') setPlace(chosen.place).catch(() => panel && panel.mark('place', map)); else if (fp) redress(); } });
+      panel = sheet(stage, { within: full, lists: owned()(lists), chosen, hand, bare: kind === 'g', pick: (what, id) => { choose(what, id); if (what === 'place') tally('light.' + (id || 'icon')); if (what === 'place' || what === 'shade') setPlace(chosen.place).catch(() => panel && panel.mark('place', map)); else if (fp) redress(); } });
       gear.setAttribute('aria-expanded', 'true');
     } catch { /* it may be pressed again */ } finally { delete gear.dataset.busy; }
   }
@@ -493,7 +496,7 @@ export function mount(card, info, override) {
     layers[0].classList.add('on');
     if (calm) settle(); else { layers[0].addEventListener('transitionend', settle, { once: true, signal }); setTimeout(settle, 500); }   /* a fade the browser skipped still ends */
     delete chip.dataset.busy; chip.hidden = false; grip.hidden = saving && !hold; gear.hidden = saving; tell(); worker.postMessage({ t: 'seen', on: inView });
-    stage.dispatchEvent(new CustomEvent('skin3d', { bubbles: true, detail: stats })); tally('drawn');
+    stage.dispatchEvent(new CustomEvent('skin3d', { bubbles: true, detail: stats })); tally('3d.drawn'); if (since) tally('3d.in ' + (performance.now() - since)); since = 0;
     if (chosen.place && !saving) setPlace(chosen.place).catch(() => {});
     if (over) enter();
     /* with a pointer that can hover, have the showcase light ready before it is asked for */
@@ -642,7 +645,7 @@ export function mount(card, info, override) {
   /* Into the hand: the item turns from its icon's pose to the way the game holds it in first
      person, and is then the visitor's to turn from there, like any pose they dragged it to. */
   const onGrip = () => {
-    if (!ready || going) return; if (hand) return home(); tally('hand'); look(1, [0, 0], [0, 0], !calm); if (saving) plain(); else enterHands();
+    if (!ready || going) return; if (hand) return home(); tally('3d.hand'); look(1, [0, 0], [0, 0], !calm); if (saving) plain(); else enterHands();
   };
   const plain = () => { going = 0; delete grip.dataset.busy; if (!hold) { grip.hidden = true; return; } look(1, [0, 0], [0, 0], !calm); hand = 1; pinned = turned = true; tell(); yaw = 0; pitch = 0; light(); aim(true, calm); };
   const onChip = () => { if (!started) begin(); else if (!ready) return; else if (pinned) home(); else if (how.show === 'toggle') { show = show ? 0 : 1; aim(); } else if (!calm) worker.postMessage({ t: 'nod' }); };

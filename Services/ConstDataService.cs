@@ -108,6 +108,14 @@ namespace CSGOSkinAPI.Services
         public string ResolveSkinImage(uint defindex, uint paintindex)
             => _skinImages.TryGetValue($"{defindex}_{paintindex}", out var image) ? image : "";
 
+        // What a skin is called, from its key in the pictures ("7_44"): the weapon alone when it has no paint.
+        public string NameOfSkin(string key)
+        {
+            var ids = key.Split('_');
+            var weapon = _constData.Items?.GetValueOrDefault(ids[0]) ?? ids[0];
+            return ids[^1] == "0" ? weapon : $"{weapon} | {_constData.Skins?.GetValueOrDefault(ids[^1]) ?? ids[^1]}";
+        }
+
         // The catalog's picture of a skin that Steam's own icon shows as the bare weapon, to draw
         // in place of that icon; null for every other item. Steam's icon is the better picture
         // wherever it is right - it is of the copy's own wear, the catalog's of the skin at its
